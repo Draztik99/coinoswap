@@ -99,8 +99,8 @@ class PreparationGateTests(unittest.TestCase):
     def test_workflow_preserves_manual_emergency_and_facebook_schedule_gate(self):
         yaml = (Path(__file__).resolve().parents[2] /
                 ".github/workflows/daily-rates.yml").read_text()
-        self.assertIn("16,21,26,46,51,56 9-11", yaml)
-        self.assertIn("16,21,26 12", yaml)
+        self.assertIn('cron: "*/5 9-11 * * *"', yaml)
+        self.assertIn('cron: "0,5,10,15,20,25 12 * * *"', yaml)
         self.assertIn("python daily-rates/wait_until_prepare.py", yaml)
         self.assertIn("github.event_name == 'schedule'", yaml)
         self.assertIn("inputs.backup_trigger == true && inputs.emergency == false", yaml)
