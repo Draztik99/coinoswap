@@ -4,7 +4,7 @@ on:
     # GitHub-only redundancy: attempt every 5 minutes across all candidate
     # prewarm windows. The slot gate permits only today's randomized slot;
     # stale, late and duplicate assets remain prohibited.
-    # UTC 09:10..12:25 covers 11:30..14:30 SAST (UTC+2).
+    # UTC 09:00..12:25 provides up to 20 minutes of runner prewarm.
     # GitHub schedule is best-effort, not guaranteed; fail closed if late.
     - cron: "*/5 9-11 * * *"
     - cron: "0,5,10,15,20,25 12 * * *"
@@ -31,7 +31,7 @@ jobs:
       asset_generated: ${{ steps.save.outputs.asset_generated }}
       asset_commit: ${{ steps.save.outputs.asset_commit }}
     runs-on: ubuntu-latest
-    timeout-minutes: 26
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
