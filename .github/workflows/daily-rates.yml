@@ -1,14 +1,13 @@
 name: CoinoSwap Daily Rates (Generate Only)
 on:
   schedule:
-    # Trigger runner prewarming 14, 9 and 4 minutes BEFORE each candidate.
-    # Setup/fonts/dependencies finish before fresh quotes are collected.
-    # Every cron trigger is at least 5 min from its neighbour (GitHub minimum).
-    # UTC 09:16..12:26 covers all seven SAST slots 11:30..14:30.
-    # Only ONE randomized daily slot is allowed to generate; no old media.
-    # GitHub schedule remains best-effort: the collector must fail closed if late.
-    - cron: "16,21,26,46,51,56 9-11 * * *"
-    - cron: "16,21,26 12 * * *"
+    # GitHub-only redundancy: attempt every 5 minutes across all candidate
+    # prewarm windows. The slot gate permits only today's randomized slot;
+    # stale, late and duplicate assets remain prohibited.
+    # UTC 09:10..12:25 covers 11:30..14:30 SAST (UTC+2).
+    # GitHub schedule is best-effort, not guaranteed; fail closed if late.
+    - cron: "*/5 9-11 * * *"
+    - cron: "0,5,10,15,20,25 12 * * *"
   workflow_dispatch:
     inputs:
       emergency:
