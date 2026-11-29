@@ -59,7 +59,7 @@ class PreparationGateTests(unittest.TestCase):
                 self.assertEqual(self.evaluate(hour, minute)[0], False)
 
     def test_prewarmer_selects_early_but_fresh_price_window_is_unchanged(self):
-        for minute in (15, 16, 21, 25, 26, 27, 28):
+        for minute in (10, 15, 16, 21, 25, 26, 27, 28):
             with self.subTest(minute=minute):
                 selected, reason = self.evaluate(14, minute)
                 self.assertTrue(selected)
@@ -71,7 +71,7 @@ class PreparationGateTests(unittest.TestCase):
         self.assertEqual(seconds_until_fresh_window(moment(14, 28, 59)), 0)
 
     def test_prewarmer_never_opens_a_stale_or_cross_day_window(self):
-        for hour, minute in ((14, 14), (14, 29), (14, 30), (15, 1)):
+        for hour, minute in ((14, 9), (14, 29), (14, 30), (15, 1)):
             with self.subTest(hour=hour, minute=minute):
                 with self.assertRaisesRegex(PreparationBlocked, "prewarm/cutoff"):
                     seconds_until_fresh_window(moment(hour, minute))
