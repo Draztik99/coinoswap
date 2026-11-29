@@ -19,7 +19,7 @@ from posting_slots import expected_prepare_time, slot_for_date
 
 # Start a selected runner early enough to install dependencies BEFORE quote collection.
 # Quotes are still retrieved only during the original 4-minute freshness window.
-PREWARM_MINUTES = 15
+PREWARM_MINUTES = 20
 
 
 class PreparationBlocked(ValueError):
