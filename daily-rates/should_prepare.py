@@ -20,6 +20,7 @@ from posting_slots import expected_prepare_time, slot_for_date
 # Start a selected runner early enough to install dependencies BEFORE quote collection.
 # Quotes are still retrieved only during the original 4-minute freshness window.
 PREWARM_MINUTES = 20
+LATE_START_MINUTES = 7
 
 
 class PreparationBlocked(ValueError):
@@ -37,7 +38,7 @@ def seconds_until_fresh_window(now: datetime) -> int:
     hour, minute = slot_for_date(now.date())
     target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     earliest = target - timedelta(minutes=PREWARM_MINUTES)
-    cutoff = target - timedelta(minutes=1)
+    cutoff = target + timedelta(minutes=LATE_START_MINUTES)
     if not earliest <= now < cutoff:
         raise PreparationBlocked("outside today's selected prewarm/cutoff window")
     prep_hour, prep_minute = expected_prepare_time(now.date())
@@ -58,7 +59,7 @@ def decide_preparation(
     prep = expected_prepare_time(now.date())
     target_minutes = chosen[0] * 60 + chosen[1]
     now_minutes = now.hour * 60 + now.minute
-    selected = emergency or (target_minutes - PREWARM_MINUTES <= now_minutes < target_minutes - 1)
+    selected = emergency or (target_minutes - PREWARM_MINUTES <= now_minutes < target_minutes + LATE_START_MINUTES)
     if not selected:
         return False, "outside selected preparation window"
     day = now.date().isoformat()
@@ -105,7 +106,7 @@ def main() -> int:
         return 2
     print(
         f"Today {now.date()}: selected publication {chosen[0]:02}:{chosen[1]:02} SAST; "
-        f"prewarm up to {PREWARM_MINUTES} minutes ahead; fresh quotes start {prep[0]:02}:{prep[1]:02}, cutoff one minute before target. "
+        f"prewarm up to {PREWARM_MINUTES} minutes ahead; fresh quotes start {prep[0]:02}:{prep[1]:02}, late start allowed up to {LATE_START_MINUTES} minutes after target. "
         f"Run at {now:%H:%M:%S} SAST. selected={selected}; reason={reason}"
     )
     if "GITHUB_OUTPUT" in os.environ:

@@ -54,7 +54,7 @@ class PreparationGateTests(unittest.TestCase):
                 self.assertIn("not yet", reason)
 
     def test_too_early_and_late_fail_closed(self):
-        for hour, minute in ((14, 9), (14, 29), (14, 30), (2, 5), (15, 1)):
+        for hour, minute in ((14, 9), (14, 37), (2, 5), (15, 1)):
             with self.subTest(hour=hour, minute=minute):
                 self.assertEqual(self.evaluate(hour, minute)[0], False)
 
@@ -71,12 +71,18 @@ class PreparationGateTests(unittest.TestCase):
         self.assertEqual(seconds_until_fresh_window(moment(14, 28, 59)), 0)
 
     def test_prewarmer_never_opens_a_stale_or_cross_day_window(self):
-        for hour, minute in ((14, 9), (14, 29), (14, 30), (15, 1)):
+        for hour, minute in ((14, 9), (14, 37), (15, 1)):
             with self.subTest(hour=hour, minute=minute):
                 with self.assertRaisesRegex(PreparationBlocked, "prewarm/cutoff"):
                     seconds_until_fresh_window(moment(hour, minute))
         with self.assertRaisesRegex(PreparationBlocked, "clock"):
             seconds_until_fresh_window(datetime(2026, 11, 24, 14, 20))
+
+    def test_late_runner_uses_fresh_generation_window(self):
+        for minute in (29,30,35,36):
+            self.assertTrue(self.evaluate(14,minute)[0])
+            self.assertEqual(seconds_until_fresh_window(moment(14,minute)),0)
+        self.assertFalse(self.evaluate(14,37)[0])
 
     def test_existing_daily_pair_prevents_second_run_while_prewarming(self):
         self.write_pair()
@@ -100,7 +106,7 @@ class PreparationGateTests(unittest.TestCase):
         yaml = (Path(__file__).resolve().parents[2] /
                 ".github/workflows/daily-rates.yml").read_text()
         self.assertIn('cron: "*/5 9-11 * * *"', yaml)
-        self.assertIn('cron: "0,5,10,15,20,25 12 * * *"', yaml)
+        self.assertIn('cron: "0,5,10,15,20,25,30,35 12 * * *"', yaml)
         self.assertIn("python daily-rates/wait_until_prepare.py", yaml)
         self.assertIn("github.event_name == 'schedule'", yaml)
         self.assertIn("inputs.backup_trigger == true && inputs.emergency == false", yaml)

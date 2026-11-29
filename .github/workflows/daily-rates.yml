@@ -4,10 +4,10 @@ on:
     # GitHub-only redundancy: attempt every 5 minutes across all candidate
     # prewarm windows. The slot gate permits only today's randomized slot;
     # stale, late and duplicate assets remain prohibited.
-    # UTC 09:00..12:25 provides up to 20 minutes of runner prewarm.
+    # UTC 09:00..12:35 provides up to 20 minutes of runner prewarm.
     # GitHub schedule is best-effort, not guaranteed; fail closed if late.
     - cron: "*/5 9-11 * * *"
-    - cron: "0,5,10,15,20,25 12 * * *"
+    - cron: "0,5,10,15,20,25,30,35 12 * * *"
   workflow_dispatch:
     inputs:
       emergency:
@@ -109,7 +109,7 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && inputs.emergency == false)) && vars.COINOSWAP_FB_DAILY_PAUSED != 'true' && needs.prepare.outputs.asset_generated == 'true' && needs.prepare.result == 'success' }}
     needs: prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     environment: facebook-live
     steps:
       - uses: actions/checkout@v6

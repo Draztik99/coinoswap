@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import requests
 from render_rates import render
 from posting_slots import slot_for_date, expected_prepare_time
+from should_prepare import LATE_START_MINUTES
 
 SAST=ZoneInfo('Africa/Johannesburg')
 COINS={'BTC':(1,'XBTUSD',1.0),'ETH':(1027,'ETHUSD',1.0),'XMR':(328,'XMRUSD',2.0)}
@@ -89,8 +90,17 @@ def main():
         recovery_target=(now+timedelta(minutes=3)).replace(second=0,microsecond=0)
         if recovery_target.date()!=now.date(): raise Block('Emergency crosses SAST date')
         target_hour,target_minute=recovery_target.hour,recovery_target.minute
-    if not emergency and not (prepare_hour*60+prepare_minute <= now.hour*60+now.minute < target_hour*60+target_minute-1):
-        raise Block(f'Outside selected fresh-quote window {prepare_hour:02}:{prepare_minute:02} until one minute before target SAST for {target_hour:02}:{target_minute:02} post')
+    if not emergency:
+        nominal=now.replace(hour=target_hour,minute=target_minute,second=0,microsecond=0)
+        if not nominal-timedelta(minutes=4) <= now < nominal+timedelta(minutes=LATE_START_MINUTES):
+            raise Block('Outside selected fresh-price generation and late-start window')
+        # Delayed runner: collect NEW quotes and shift the target forward.
+        # Do not extend the age of previously collected quotes.
+        shifted=(now+timedelta(minutes=4)).replace(second=0,microsecond=0)
+        if shifted < now+timedelta(minutes=3): shifted+=timedelta(minutes=1)
+        actual=max(nominal,shifted)
+        if actual.date()!=now.date(): raise Block('Late target crosses SAST date')
+        target_hour,target_minute=actual.hour,actual.minute
     key=os.environ.get('CMC_API_KEY','').strip()
     if not key: raise Block('CMC_API_KEY Actions secret missing')
     primary=cmc(key)
