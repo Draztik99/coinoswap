@@ -105,6 +105,20 @@ def main():
     if not key: raise Block('CMC_API_KEY Actions secret missing')
     primary=cmc(key)
     secondary=kraken()
+    # Quote requests can take over a minute. Recalculate from the LAST response,
+    # rather than targeting a clock set before network I/O began.
+    if not emergency:
+        quote_finished = datetime.now(SAST)
+        safe_target = (quote_finished + timedelta(minutes=2)).replace(second=0, microsecond=0)
+        if safe_target < quote_finished + timedelta(minutes=2):
+            safe_target += timedelta(minutes=1)
+        original_target = now.replace(hour=slot_for_date(now.date())[0],
+                                      minute=slot_for_date(now.date())[1],
+                                      second=0, microsecond=0)
+        target = max(original_target, safe_target)
+        if target.date() != now.date():
+            raise Block('Fresh quote target crosses SAST date')
+        target_hour, target_minute = target.hour, target.minute
     audits={}
     display={}
     for sym,(_,_,limit) in COINS.items():
