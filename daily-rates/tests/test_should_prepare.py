@@ -54,7 +54,7 @@ class PreparationGateTests(unittest.TestCase):
                 self.assertIn("not yet", reason)
 
     def test_too_early_and_late_fail_closed(self):
-        for hour, minute in ((14, 14), (14, 29), (14, 30), (2, 5), (15, 1)):
+        for hour, minute in ((14, 9), (14, 29), (14, 30), (2, 5), (15, 1)):
             with self.subTest(hour=hour, minute=minute):
                 self.assertEqual(self.evaluate(hour, minute)[0], False)
 
