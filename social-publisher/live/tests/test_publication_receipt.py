@@ -76,9 +76,12 @@ class PublicationReceiptsTests(unittest.TestCase):
                 with self.assertRaises(ReceiptRejected):
                     self.verified(r={**result(),"public_url":url})
 
+    def test_120_second_receipt_grace(self):
+        self.verified(at_sast=datetime.fromisoformat("2026-11-24T19:21:00+02:00"))
+
     def test_time_must_match_sast_day_and_target(self):
         for timestamp in ("2026-11-25T00:01:00+02:00",
-                          "2026-11-24T19:21:00+02:00",
+                          "2026-11-24T19:21:01+02:00",
                           "2026-11-24T19:18:00+02:00"):
             with self.subTest(time=timestamp):
                 with self.assertRaises(ReceiptRejected):

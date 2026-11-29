@@ -84,7 +84,7 @@ def verified_receipt(
         delta = (stamp - target.astimezone(SAST)).total_seconds()
     except (TypeError, ValueError, OverflowError) as exc:
         raise ReceiptRejected("invalid source publication target") from exc
-    if not -5 <= delta <= 90:
+    if not -5 <= delta <= 120:
         raise ReceiptRejected("publication receipt outside the target window")
     return {
         "receipt_version": RECEIPT_VERSION,

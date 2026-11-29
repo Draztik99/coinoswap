@@ -85,7 +85,7 @@ def validate_asset_pair(audit_bytes: bytes, image_bytes: bytes, *, now: datetime
     target = _time(audit.get("target_sast"), "target_sast")
     if target.date() != now.date():
         raise AssetRejected("publication target date is not today")
-    if (now - target).total_seconds() > 60:
+    if (now - target).total_seconds() > 120:
         raise AssetRejected("publication target window expired")
     if (checked - target).total_seconds() > 0:
         raise AssetRejected("image was checked after publication target")

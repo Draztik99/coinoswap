@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 SAST = ZoneInfo("Africa/Johannesburg")
 MAX_WAIT_SECONDS = 240
-MAX_AFTER_TARGET_SECONDS = 25
+MAX_AFTER_TARGET_SECONDS = 120
 
 
 class WaitBlocked(ValueError):

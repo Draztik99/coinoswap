@@ -17,8 +17,8 @@ class WaitTargetTests(unittest.TestCase):
     def test_at_target_may_proceed(self):
         at = datetime.fromisoformat("2026-11-24T19:07:00+02:00")
         self.assertEqual(seconds_until_target(manifest(),now=at),0)
-    def test_25s_grace_but_no_extended_stale_publication(self):
-        at = datetime.fromisoformat("2026-11-24T19:07:25+02:00")
+    def test_120s_grace_but_no_extended_stale_publication(self):
+        at = datetime.fromisoformat("2026-11-24T19:09:00+02:00")
         self.assertEqual(seconds_until_target(manifest(),now=at),0)
         at += timedelta(seconds=1)
         with self.assertRaises(WaitBlocked):

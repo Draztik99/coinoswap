@@ -121,8 +121,9 @@ class AssetReaderTests(unittest.TestCase):
             self.check(r)
 
     def test_publication_window_expired(self):
+        self.check(now=NOW + timedelta(seconds=120))
         with self.assertRaisesRegex(AssetRejected, "window expired"):
-            self.check(now=NOW + timedelta(seconds=61))
+            self.check(now=NOW + timedelta(seconds=121))
 
     def test_price_string_must_match_audit(self):
         r = example_audit(self.image)
