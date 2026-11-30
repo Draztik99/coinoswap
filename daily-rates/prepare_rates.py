@@ -10,6 +10,19 @@ from should_prepare import LATE_START_MINUTES
 
 SAST=ZoneInfo('Africa/Johannesburg')
 COINS={'BTC':(1,'XBTUSD',1.0),'ETH':(1027,'ETHUSD',1.0),'XMR':(328,'XMRUSD',2.0)}
+# Small, deterministic daily variation. Calendar-day rotation guarantees that
+# consecutive Daily Rates posts never use the same introductory sentence.
+CAPTION_INTROS=(
+    'No need to check exchanges one by one.',
+    'Compare your options without hopping between exchanges.',
+    'A simpler way to check the market before you swap.',
+    'See your swap options together in one place.',
+    'Less searching, more choice for your next swap.',
+)
+
+def caption_intro(day):
+    return CAPTION_INTROS[day.toordinal() % len(CAPTION_INTROS)]
+
 SESSION=requests.Session()
 SESSION.headers.update({'User-Agent':'CoinoSwap-Daily-Rates/1.0'})
 
@@ -166,8 +179,10 @@ def main():
         if completed.date()!=now.date() or completed >= target-timedelta(minutes=1):
             raise Block('Image completed after preparation cutoff')
         image_hash=hashlib.sha256(temp.read_bytes()).hexdigest()
+        intro=caption_intro(now.date())
         text=(f"Your {now.day} {now.strftime('%B')} crypto price check 📊\n"
-              "$BTC, $ETH and $XMR.\n\nNo need to jump between exchanges.\n"
+              "$BTC, $ETH and $XMR.\n\n"
+              f"{intro}\n"
               "Compare offers and swap in one place.\n\nNo account needed.\n\n"
               "👉 coinoswap.com\n\n")
         record={'status':'VALIDATED','approval_state':'NOT_PUBLISHED',
@@ -181,9 +196,3 @@ def main():
         print('VALIDATED assets:',img,audit)
     finally:
         temp.unlink(missing_ok=True)
-
-if __name__=='__main__':
-    try: main()
-    except (Block,ValueError,KeyError,FileNotFoundError) as error:
-        print('FAIL CLOSED — DO NOT PUBLISH:',error,file=sys.stderr)
-        sys.exit(2)
