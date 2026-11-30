@@ -1,0 +1,70 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-11-30",
+  "checked_at_sast": "2026-11-30T12:26:03+02:00",
+  "target_sast": "2026-11-30T12:30:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 59579.68,
+      "coinmarketcap": {
+        "usd": 59579.675802735,
+        "updated_sast": "2026-11-30T12:25:05+02:00",
+        "age_seconds": 56.4
+      },
+      "kraken": {
+        "usd": 59599.5,
+        "updated_sast": "2026-11-30T12:25:57+02:00",
+        "age_seconds": 4.1
+      },
+      "deviation_pct": 0.03327,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1660.46,
+      "coinmarketcap": {
+        "usd": 1660.4649356221719,
+        "updated_sast": "2026-11-30T12:25:05+02:00",
+        "age_seconds": 56.4
+      },
+      "kraken": {
+        "usd": 1660.97,
+        "updated_sast": "2026-11-30T12:25:56+02:00",
+        "age_seconds": 4.8
+      },
+      "deviation_pct": 0.03042,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 388.99,
+      "coinmarketcap": {
+        "usd": 388.9903596415651,
+        "updated_sast": "2026-11-30T12:25:05+02:00",
+        "age_seconds": 56.4
+      },
+      "kraken": {
+        "usd": 385.07,
+        "updated_sast": "2026-11-30T12:25:52+02:00",
+        "age_seconds": 9.8
+      },
+      "deviation_pct": 1.00783,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "12:30",
+    "week_start_sast": "2026-11-30"
+  },
+  "image": {
+    "filename": "2026-11-30.png",
+    "sha256": "b01fc08b9e7d794c445555565c5b169f9d5bd22b45a821f1d32cecaa1ef37a41",
+    "width": 1536,
+    "height": 1024
+  },
+  "display_prices": {
+    "BTC": "$59,579.68",
+    "ETH": "$1,660.46",
+    "XMR": "$388.99"
+  },
+  "caption": "Your 30 November crypto price check 📊\n$BTC, $ETH and $XMR.\n\nNo need to jump between exchanges.\nCompare offers and swap in one place.\n\nNo account needed.\n\n👉 coinoswap.com\n\n"
+}
