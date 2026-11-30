@@ -1,4 +1,4 @@
-name: CoinoSwap Daily Rates (Generate Only)
+name: CoinoSwap Daily Rates — Generate + Direct Facebook
 on:
   schedule:
     # GitHub-only redundancy: attempt every 5 minutes across all candidate
