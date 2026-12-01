@@ -12,6 +12,13 @@ on:
       - "daily-rates/tests/**"
       - "social-publisher/live/tests/**"
       - "social-publisher/live/check_daily_receipt.py"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/daily-rates.yml"
+      - ".github/workflows/facebook-readonly-health.yml"
+      - ".github/workflows/facebook-daily-publication-audit.yml"
+      - ".github/workflows/facebook-recurring-release-tests.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +54,10 @@ jobs:
           assert "check_daily_receipt.py" in audit
           assert "secrets." not in audit
           assert "github.event_name == 'schedule'" in wf
-          assert "needs.prepare.outputs.asset_generated == 'true'" in wf
+          assert "(steps.save.outputs.asset_generated == 'true' || steps.slot.outputs.resume == 'true')" in wf
+          assert "vars.COINOSWAP_FB_DAILY_PAUSED != 'true'" in wf
+          publish_step = wf.split("python social-publisher/live/publish_cli.py --publish", 1)[0].rsplit("      - name:", 1)[-1]
+          assert "if: steps.source.outputs.sha != ''" in publish_step
           assert "publish_cli.py --publish" in wf
           print("Release gates and both read-only monitors verified.")
           PY
