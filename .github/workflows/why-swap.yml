@@ -13,6 +13,9 @@ on:
       approval:
         required: true
         type: string
+      request_date_sast:
+        required: true
+        type: string
 permissions:
   contents: write
 concurrency:
@@ -27,6 +30,14 @@ jobs:
     env:
       MANUAL: ${{ inputs.approval == 'I_APPROVE_COINOSWAP_WHY_SWAP_FB' && 'true' || 'false' }}
     steps:
+      - name: Confirm date of authorized one-time request
+        env:
+          REQUEST_DATE: ${{ inputs.request_date_sast }}
+        run: |
+          set -euo pipefail
+          if [ -n "$REQUEST_DATE" ]; then
+            test "$REQUEST_DATE" = "$(TZ=Africa/Johannesburg date +%F)"
+          fi
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
