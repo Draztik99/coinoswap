@@ -11,6 +11,14 @@ on:
         required: true
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      approval:
+        required: true
+        type: string
+      metricool_facebook_disabled:
+        required: true
+        type: boolean
 permissions:
   contents: write
 concurrency:
@@ -20,7 +28,7 @@ jobs:
   manual-rates:
     # Explicit approval AND acknowledgement of Metricool cutover.
     # No schedule and no push-triggered delivery.
-    if: github.ref == 'refs/heads/main' && inputs.approval == 'I_APPROVE_FRESH_COINOSWAP_DAILY_RATES_POST' && inputs.metricool_facebook_disabled == true
+    if: github.ref == 'refs/heads/main' && github.repository == 'Draztik99/coinoswap' && vars.COINOSWAP_FB_DAILY_PAUSED != 'true' && inputs.approval == 'I_APPROVE_FRESH_COINOSWAP_DAILY_RATES_POST' && inputs.metricool_facebook_disabled == true
     runs-on: ubuntu-latest
     timeout-minutes: 12
     environment: facebook-live
@@ -41,6 +49,14 @@ jobs:
           if test -f "docs/daily-rates/$day.json" || test -f "docs/daily-rates/$day.png"; then
             echo "Current-day asset already exists: no duplicate recovery."
             exit 2
+          fi
+          test ! -e "docs/daily-rates/facebook-publications/$day.json"
+          if git ls-remote --exit-code --refs origin "refs/tags/coinoswap-facebook-daily-rates-$day" >/dev/null; then
+            echo "::error::Daily Rates date already reserved; do not retry"
+            exit 2
+          else
+            status=$?
+            test "$status" -eq 2
           fi
       - name: Ensure official image fonts
         run: |
