@@ -1,0 +1,37 @@
+name: CoinoSwap Executable Publishing Integration (NO POST)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "daily-rates/**"
+      - "social-publisher/**"
+      - ".github/workflows/why-swap.yml"
+      - ".github/workflows/facebook-manual-request-20261201.yml"
+      - ".github/workflows/publishing-integration-tests.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install real rendering dependencies
+        run: |
+          if ! test -f /usr/share/fonts/truetype/lato/Lato-Black.ttf || ! test -f /usr/share/fonts/truetype/lato/Lato-Bold.ttf; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-lato
+          fi
+          python -m pip install -r daily-rates/requirements.txt
+      - name: Compile source code and execute isolated image plus mock Meta integration tests
+        run: |
+          python -m compileall -q daily-rates social-publisher
+          python -m unittest discover -s daily-rates/tests -v
+          python -m unittest discover -s social-publisher/live/tests -v
+          python -m unittest discover -s social-publisher/integration-tests -v
+      - name: Test independent Cloudflare trigger implementation
+        run: node --test infra/cloudflare-daily-rates-backup/src/index.test.mjs
