@@ -32,6 +32,8 @@ QUEUE = (
  ("TRX","TRON","Swapping TRX? Check multiple available offers in a single place before deciding."),
  ("USDC","USD Coin","Moving into or out of USDC? Compare available routes and choose the offer that works for you."),
  ("USDT","Tether","For your next USDT swap, explore exchange offers together instead of searching separately."),
+ ("DCR","Decred","Exploring DCR? Compare available exchange offers for your next swap without searching across multiple platforms."),
+ ("LTC","Litecoin","Ready to swap LTC? Explore available offers together and choose a route that suits you."),
 )
 class Block(RuntimeError): pass
 

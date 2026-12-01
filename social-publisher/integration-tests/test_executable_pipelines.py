@@ -55,7 +55,7 @@ class Pipeline(unittest.TestCase):
         Image.new("RGBA",why.LOGO_SIZE,(0,0,0,0)).save(logo_path,"PNG")
         logo_sha=hashlib.sha256(logo_path.read_bytes()).hexdigest()
         entries={}
-        for i in range(12):
+        for i in range(len(why.QUEUE)):
             key=why.coin_key(i)
             entries[key]={"sha256":make(key+".png",(10+i,20,30)),
                           "master_sha256":master,"logo_sha256":logo_sha,
@@ -70,7 +70,7 @@ class Pipeline(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             self.fixture_brand(root)
-            for i in range(12):
+            for i in range(len(why.QUEUE)):
                 png,brand=why.approved_artwork(root,i)
                 meta={"status":"VALIDATED","date_sast":DAY,"coin_key":why.coin_key(i),
                       "caption":why.caption(i),"brand":brand,
@@ -80,7 +80,13 @@ class Pipeline(unittest.TestCase):
                 with self.assertRaises(why.Block):
                     why.checked_asset(meta,png+b"x",i,DAY,root=root)
                 self.assertIn("We provide No-KYC options",why.caption(i))
-            self.assertEqual(len(set(why.caption(i).split("\n\n")[1] for i in range(12))),12)
+            self.assertEqual(len(set(why.caption(i).split("\n\n")[1] for i in range(len(why.QUEUE)))),len(why.QUEUE))
+    def test_extended_series_preserves_existing_order_and_unique_keys(self):
+        self.assertEqual([row[0] for row in why.QUEUE],
+                         ["SOL","TAO","LYX","ZEC","XLM","TON","DGB","KAS","BDX","TRX","USDC","USDT","DCR","LTC"])
+        self.assertEqual(why.coin_key(12),"13-DCR")
+        self.assertEqual(why.coin_key(13),"14-LTC")
+        self.assertEqual(len(set(why.coin_key(i) for i in range(len(why.QUEUE)))),len(why.QUEUE))
     def test_missing_master_holds_before_asset_or_network(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
