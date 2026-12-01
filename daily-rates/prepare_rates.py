@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 import requests
 from render_rates import render
 from posting_slots import slot_for_date, expected_prepare_time
-from should_prepare import LATE_START_MINUTES
 
 SAST=ZoneInfo('Africa/Johannesburg')
 COINS={'BTC':(1,'XBTUSD',1.0),'ETH':(1027,'ETHUSD',1.0),'XMR':(328,'XMRUSD',2.0)}
@@ -105,33 +104,18 @@ def main():
         target_hour,target_minute=recovery_target.hour,recovery_target.minute
     if not emergency:
         nominal=now.replace(hour=target_hour,minute=target_minute,second=0,microsecond=0)
-        if not nominal-timedelta(minutes=4) <= now < nominal+timedelta(minutes=LATE_START_MINUTES):
-            raise Block('Outside selected fresh-price generation and late-start window')
-        # Delayed runner: collect NEW quotes and shift the target forward.
-        # Do not extend the age of previously collected quotes.
-        shifted=(now+timedelta(minutes=4)).replace(second=0,microsecond=0)
-        if shifted < now+timedelta(minutes=3): shifted+=timedelta(minutes=1)
-        actual=max(nominal,shifted)
-        if actual.date()!=now.date(): raise Block('Late target crosses SAST date')
-        target_hour,target_minute=actual.hour,actual.minute
+        if not nominal-timedelta(minutes=4) <= now < nominal-timedelta(minutes=1):
+            raise Block('Outside selected fresh-price generation window; no shifted slot')
     key=os.environ.get('CMC_API_KEY','').strip()
     if not key: raise Block('CMC_API_KEY Actions secret missing')
     primary=cmc(key)
     secondary=kraken()
-    # Quote requests can take over a minute. Recalculate from the LAST response,
-    # rather than targeting a clock set before network I/O began.
-    if not emergency:
-        quote_finished = datetime.now(SAST)
-        safe_target = (quote_finished + timedelta(minutes=2)).replace(second=0, microsecond=0)
-        if safe_target < quote_finished + timedelta(minutes=2):
-            safe_target += timedelta(minutes=1)
-        original_target = now.replace(hour=slot_for_date(now.date())[0],
-                                      minute=slot_for_date(now.date())[1],
-                                      second=0, microsecond=0)
-        target = max(original_target, safe_target)
-        if target.date() != now.date():
-            raise Block('Fresh quote target crosses SAST date')
-        target_hour, target_minute = target.hour, target.minute
+    # Scheduled experiment targets are immutable; manual recovery is distinct.
+    quote_finished = datetime.now(SAST)
+    if emergency:
+        recovery_target=(quote_finished+timedelta(minutes=2,seconds=59)).replace(second=0,microsecond=0)
+        if recovery_target.date()!=now.date(): raise Block('Emergency crosses SAST date')
+        target_hour,target_minute=recovery_target.hour,recovery_target.minute
     audits={}
     display={}
     for sym,(_,_,limit) in COINS.items():
@@ -188,7 +172,7 @@ def main():
         record={'status':'VALIDATED','approval_state':'NOT_PUBLISHED',
                 'date_sast':date,'checked_at_sast':completed.isoformat(timespec='seconds'),
                 'target_sast':target.isoformat(timespec='seconds'),'coins':audits,
-                'experiment':{'slot_sast':f'{target_hour:02}:{target_minute:02}','week_start_sast':(now.date()-timedelta(days=now.weekday())).isoformat()},
+                'experiment':{'slot_sast':f'{slot_for_date(now.date())[0]:02}:{slot_for_date(now.date())[1]:02}', 'week_start_sast':(now.date()-timedelta(days=now.weekday())).isoformat(), 'eligible':not emergency, 'mode':'MANUAL_RECOVERY' if emergency else 'RANDOMIZED'},
                 'image':{'filename':img.name,'sha256':image_hash,'width':1536,'height':1024},
                 'display_prices':strings,'caption':text}
         temp.rename(img)

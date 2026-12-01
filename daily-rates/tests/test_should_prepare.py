@@ -116,11 +116,12 @@ class PreparationGateTests(unittest.TestCase):
         self.assertIn("git rebase origin/main", yaml)
         self.assertIn("fetch-depth: 0", yaml)
 
-    def test_generator_recalculates_target_after_quote_collection(self):
+    def test_generator_preserves_randomized_target_after_quote_collection(self):
         source = (Path(__file__).resolve().parents[1] / "prepare_rates.py").read_text()
         self.assertLess(source.index("secondary=kraken()"), source.index("quote_finished = datetime.now(SAST)"))
-        self.assertIn("safe_target = (quote_finished + timedelta(minutes=2))", source)
-        self.assertIn("target = max(original_target, safe_target)", source)
+        self.assertIn("no shifted slot", source)
+        self.assertNotIn("target = max(original_target, safe_target)", source)
+        self.assertIn("'eligible':not emergency", source)
         self.assertIn("remaining<=300", source)
         self.assertIn("completed >= target-timedelta(minutes=1)", source)
 
