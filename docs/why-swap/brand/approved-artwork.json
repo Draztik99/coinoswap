@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "status": "HOLD",
+  "reason": "Correct reference visually recovered; raw project artwork bytes unavailable for deployment. No substitute artwork allowed.",
+  "reference": {
+    "filename": "Solana Swaps Made Simple.png",
+    "description": "Popular Coin Series #1, cinematic three-dimensional Solana coin, orange and white typography, original CoinoSwap logo and website footer; use banner only, not the social caption mockup."
+  },
+  "master": null,
+  "artwork": {}
+}

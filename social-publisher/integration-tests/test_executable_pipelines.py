@@ -41,16 +41,60 @@ class Pipeline(unittest.TestCase):
                 self.assertEqual(asset.image_sha256,hashlib.sha256(png).hexdigest())
                 with Image.open(root/(DAY+".png")) as im: self.assertEqual(im.size,(1536,1024)); im.verify()
             finally: os.chdir(prev)
-    def test_series_real_image_all_coins_and_captions(self):
+    def fixture_brand(self,root):
+        # Synthetic fixtures ONLY. Never install these in the production registry.
+        brand=root/"brand"
+        brand.mkdir()
+        def make(name,color):
+            p=brand/name
+            Image.new("RGB",(1920,1080),color).save(p,"PNG")
+            return hashlib.sha256(p.read_bytes()).hexdigest()
+        master=make("master.png",(1,2,3))
+        entries={}
+        for i in range(12):
+            key=why.coin_key(i)
+            entries[key]={"sha256":make(key+".png",(10+i,20,30)),
+                          "master_sha256":master,"visual_review":"APPROVED"}
+        (brand/"approved-artwork.json").write_text(json.dumps({
+            "schema":1,"status":"APPROVED",
+            "master":{"sha256":master,"visual_review":"APPROVED"},"artwork":entries
+        }))
+    def test_series_exact_approved_image_and_captions(self):
         with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.fixture_brand(root)
             for i in range(12):
-                p=Path(tmp)/(DAY+"-"+why.coin_key(i)+".png")
-                why.draw(i,p)
-                png=p.read_bytes()
-                meta={"status":"VALIDATED","date_sast":DAY,"coin_key":why.coin_key(i),"caption":why.caption(i),"image":{"filename":p.name,"sha256":hashlib.sha256(png).hexdigest()}}
-                why.checked_asset(meta,png,i,DAY)
+                png,brand=why.approved_artwork(root,i)
+                meta={"status":"VALIDATED","date_sast":DAY,"coin_key":why.coin_key(i),
+                      "caption":why.caption(i),"brand":brand,"image":{"filename":DAY+"-"+why.coin_key(i)+".png","sha256":hashlib.sha256(png).hexdigest()}}
+                why.checked_asset(meta,png,i,DAY,root=root)
+                with self.assertRaises(why.Block):
+                    why.checked_asset(meta,png+b"x",i,DAY,root=root)
                 self.assertIn("We provide No-KYC options",why.caption(i))
             self.assertEqual(len(set(why.caption(i).split("\n\n")[1] for i in range(12))),12)
+    def test_missing_master_holds_before_asset_or_network(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with self.assertRaises(why.Block): why.prepare(root,NOW)
+            self.assertFalse((root/"assets").exists())
+            meta=Mock()
+            ledger=Mock()
+            fetch=Mock()
+            env={"GITHUB_REF":"refs/heads/main","GITHUB_REPOSITORY":"Draztik99/coinoswap","WHY_SWAP_APPROVAL":why.APPROVAL,"COINOSWAP_METRICOOL_FB_DISABLED":"confirmed","COINOSWAP_FB_PAGE_ACCESS_TOKEN":SECRET}
+            with self.assertRaises(why.Block):
+                why.publish(root,NOW,COMMIT,True,env=env,opener=meta,reservation=ledger,fetch=fetch)
+            meta.open.assert_not_called()
+            ledger._reserve_tag.assert_not_called()
+            fetch.assert_not_called()
+    def test_wrong_coin_and_tampered_master_block(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.fixture_brand(root)
+            brand=root/"brand"
+            (brand/"02-TAO.png").write_bytes((brand/"01-SOL.png").read_bytes())
+            with self.assertRaises(why.Block): why.approved_artwork(root,1)
+            (brand/"master.png").write_bytes(b"invalid")
+            with self.assertRaises(why.Block): why.approved_artwork(root,0)
     def test_series_mocked_transport_and_persistent_queue(self):
         class Meta(FakeMeta):
             def open(self,req,timeout):
@@ -61,6 +105,7 @@ class Pipeline(unittest.TestCase):
                 return super().open(req,timeout)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
+            self.fixture_brand(root)
             data=why.prepare(root,NOW)
             png=(root/"assets"/data["image"]["filename"]).read_bytes()
             meta=Meta()

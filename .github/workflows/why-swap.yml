@@ -48,11 +48,6 @@ jobs:
         run: |
           git fetch origin main
           git checkout --detach origin/main
-      # Brand hold: the previous programmatic renderer was not the approved creative.
-      - name: Block unapproved Why Swap artwork before publishing
-        run: |
-          echo "::error::Why Swap publishing held: restore the actual user-approved template and verify visual fidelity before enabling."
-          exit 2
       - name: Install image dependencies
         run: |
           if ! test -f /usr/share/fonts/truetype/lato/Lato-Black.ttf || ! test -f /usr/share/fonts/truetype/lato/Lato-Bold.ttf; then
@@ -60,7 +55,8 @@ jobs:
             sudo apt-get install -y fonts-lato
           fi
           python -m pip install -r daily-rates/requirements.txt
-      - name: Prepare the next unposted coin (NO POST)
+      # The publisher fails closed unless the original master AND the exact per-coin artwork pass the approval registry and byte-level checksum checks.
+      - name: Prepare next coin from visually approved artwork only (NO POST)
         id: prepare
         run: |
           set -euo pipefail

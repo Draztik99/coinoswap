@@ -67,37 +67,49 @@ def next_coin(root, day):
         seen_days.add(published)
     return None if day in seen_days else selected
 
-def draw(index, output):
-    from PIL import Image, ImageDraw, ImageFont
-    ticker,name,_=QUEUE[index]
-    im=Image.new("RGB",(1920,1080),(13,15,19))
-    d=ImageDraw.Draw(im)
-    for x in range(1920):
-        glow=int(25*max(0,1-abs(x-1430)/800))
-        d.line((x,0,x,1080),fill=(13+glow,15+glow//2,19+glow//4))
-    def font(size,bold=True):
-        return ImageFont.truetype("/usr/share/fonts/truetype/lato/Lato-"+("Black" if bold else "Bold")+".ttf",size)
-    orange="#ff8b24"
-    d.rounded_rectangle((88,92,650,166),radius=25,fill="#252324",outline=orange,width=3)
-    d.text((116,109),f"POPULAR COIN SERIES #{index+1}",font=font(39),fill=orange)
-    d.text((100,253),"WHY SWAP",font=font(105),fill="white")
-    size=112
-    while d.textlength(name.upper(),font=font(size))>1030: size-=4
-    d.text((100,382),name.upper(),font=font(size),fill=orange)
-    d.text((100,530),"ON COINOSWAP?",font=font(75),fill="white")
-    d.line((100,718,840,718),fill=orange,width=6)
-    d.text((100,808),"CoinoSwap",font=font(66),fill="white")
-    d.text((103,902),"coinoswap.com",font=font(36,False),fill="#b5b9c4")
-    d.ellipse((1180,185,1810,815),fill="#26262e",outline=orange,width=13)
-    d.ellipse((1210,215,1780,785),fill="#181b24",outline="#6c5240",width=4)
-    if ticker=="SOL":
-        for y,color in ((365,"#60f8bd"),(475,"#8c76ff"),(585,"#37dbc2")):
-            d.polygon([(1320,y),(1660,y),(1605,y+65),(1265,y+65)],fill=color)
-    else:
-        d.text((1495,500),ticker,font=font(135),fill=orange,anchor="mm")
-    d.text((1495,872),"$"+ticker,font=font(52),fill="white",anchor="mm")
-    output.parent.mkdir(parents=True,exist_ok=True)
-    im.save(output,"PNG",optimize=True)
+# No runtime image generator or substitute design is permitted.
+# The exact visually reviewed PNG bytes are copied unchanged.
+def _brand_png(path, expected_sha):
+    from PIL import Image
+    if not isinstance(expected_sha,str) or re.fullmatch(r"[0-9a-f]{64}",expected_sha) is None:
+        raise Block("brand asset SHA-256 missing or invalid")
+    if not path.is_file() or path.is_symlink() or path.stat().st_size>10_000_000:
+        raise Block("approved brand PNG missing or invalid")
+    png=path.read_bytes()
+    if hashlib.sha256(png).hexdigest()!=expected_sha:
+        raise Block("approved brand PNG checksum mismatch")
+    with Image.open(io.BytesIO(png)) as im:
+        if im.format!="PNG" or im.size!=(1920,1080):
+            raise Block("approved artwork must be a 1920x1080 PNG")
+        im.verify()
+    return png
+
+def approved_artwork(root,index):
+    brand=Path(root)/"brand"
+    registry=brand/"approved-artwork.json"
+    if not registry.is_file() or registry.is_symlink() or registry.stat().st_size>64_000:
+        raise Block("Why Swap brand registry unavailable")
+    data=json.loads(registry.read_text(encoding="utf-8"))
+    if not isinstance(data,dict) or data.get("schema")!=1 or data.get("status")!="APPROVED":
+        raise Block("Why Swap brand hold: approved master not installed")
+    master=data.get("master")
+    if not isinstance(master,dict) or master.get("visual_review")!="APPROVED":
+        raise Block("original master visual approval missing")
+    master_sha=master.get("sha256")
+    _brand_png(brand/"master.png",master_sha)
+    key=coin_key(index)
+    entries=data.get("artwork")
+    if not isinstance(entries,dict):
+        raise Block("approved artwork inventory missing")
+    entry=entries.get(key)
+    if not isinstance(entry,dict) or entry.get("visual_review")!="APPROVED" or entry.get("master_sha256")!=master_sha:
+        raise Block("no visually approved artwork for "+key)
+    digest=entry.get("sha256")
+    for other,record in entries.items():
+        if other!=key and isinstance(record,dict) and record.get("sha256")==digest:
+            raise Block("same artwork assigned to different coins")
+    png=_brand_png(brand/(key+".png"),digest)
+    return png,{"master_sha256":master_sha,"artwork_sha256":digest,"coin_key":key}
 
 def prepare(root, now):
     day=now.date().isoformat()
@@ -108,15 +120,20 @@ def prepare(root, now):
     png=folder/(day+"-"+key+".png")
     manifest=png.with_suffix(".json")
     if png.exists() or manifest.exists(): raise Block("existing asset: do not overwrite")
-    draw(index,png)
-    digest=hashlib.sha256(png.read_bytes()).hexdigest()
-    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index),
+    approved,brand=approved_artwork(root,index)
+    png.parent.mkdir(parents=True,exist_ok=True)
+    with png.open('xb') as out: out.write(approved)
+    digest=hashlib.sha256(approved).hexdigest()
+    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index),"brand":brand,
           "image":{"filename":png.name,"sha256":digest,"width":1920,"height":1080}}
     manifest.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return data
 
-def checked_asset(data, png, index, day):
+def checked_asset(data, png, index, day, *, root):
     from PIL import Image
+    approved,brand=approved_artwork(root,index)
+    if png!=approved or data.get('brand')!=brand:
+        raise Block('publication image does not match approved brand artwork')
     expected=day+"-"+coin_key(index)+".png"
     meta=data.get("image",{})
     if (data.get("status")!="VALIDATED" or data.get("date_sast")!=day or data.get("coin_key")!=coin_key(index)
@@ -153,6 +170,8 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
     if index is None: raise Block("already published today or queue complete")
     key=coin_key(index)
     base=f"https://raw.githubusercontent.com/Draztik99/coinoswap/{sha}/docs/why-swap/assets/{day}-{key}"
+    # Block before any external read, reservation, or provider interaction.
+    approved_artwork(root,index)
     if fetch is None:
         def fetch(url, limit):
             with urlopen(Request(url,headers={"User-Agent":"CoinoSwap-WhySwap/1.0"}),timeout=10) as response:
@@ -160,7 +179,7 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
     raw=fetch(base+".json",256_000)
     if len(raw)>256_000: raise Block("oversized source manifest")
     data=json.loads(raw)
-    digest=checked_asset(data,fetch(base+".png",10_000_000),index,day)
+    digest=checked_asset(data,fetch(base+".png",10_000_000),index,day,root=root)
     clock=clock or (lambda:datetime.now(SAST))
     target=now.replace(hour=10,minute=30,second=0,microsecond=0)
     def in_window():
@@ -197,7 +216,7 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
              "coin_key":key,"date_sast":day,"published_at_sast":clock().isoformat(timespec="seconds"),
              "mode":"MANUAL" if manual else "SCHEDULED","target_sast":None if manual else target.isoformat(),
              "provider_post_id":confirmed.provider_post_id,"public_url":confirmed.public_url,
-             "source_commit":sha,"source_image_sha256":digest,"day_reservation":day_tag,"coin_reservation":coin_tag,
+             "source_commit":sha,"source_image_sha256":digest,"brand":data["brand"],"day_reservation":day_tag,"coin_reservation":coin_tag,
              "github_run_id":env.get("GITHUB_RUN_ID")}
     path=root/"facebook-publications"/(key+".json")
     path.parent.mkdir(parents=True,exist_ok=True)
