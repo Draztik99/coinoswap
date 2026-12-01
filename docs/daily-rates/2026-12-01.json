@@ -1,0 +1,72 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-01",
+  "checked_at_sast": "2026-12-01T15:24:45+02:00",
+  "target_sast": "2026-12-01T15:27:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 60792.14,
+      "coinmarketcap": {
+        "usd": 60792.13552463746,
+        "updated_sast": "2026-12-01T15:24:05+02:00",
+        "age_seconds": 38.7
+      },
+      "kraken": {
+        "usd": 60777.7,
+        "updated_sast": "2026-12-01T15:24:43+02:00",
+        "age_seconds": 0.4
+      },
+      "deviation_pct": 0.02375,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1704.49,
+      "coinmarketcap": {
+        "usd": 1704.4866699977315,
+        "updated_sast": "2026-12-01T15:24:05+02:00",
+        "age_seconds": 38.7
+      },
+      "kraken": {
+        "usd": 1704.02,
+        "updated_sast": "2026-12-01T15:24:41+02:00",
+        "age_seconds": 2.6
+      },
+      "deviation_pct": 0.02738,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 385.65,
+      "coinmarketcap": {
+        "usd": 385.6475654602793,
+        "updated_sast": "2026-12-01T15:24:05+02:00",
+        "age_seconds": 38.7
+      },
+      "kraken": {
+        "usd": 384.45,
+        "updated_sast": "2026-12-01T15:24:09+02:00",
+        "age_seconds": 34.9
+      },
+      "deviation_pct": 0.31053,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "13:30",
+    "week_start_sast": "2026-11-30",
+    "eligible": false,
+    "mode": "MANUAL_RECOVERY"
+  },
+  "image": {
+    "filename": "2026-12-01.png",
+    "sha256": "fbcb8bc60b82d1caf492ad8da513577ad38568e37e3d6571ad77ab108cf40040",
+    "width": 1536,
+    "height": 1024
+  },
+  "display_prices": {
+    "BTC": "$60,792.14",
+    "ETH": "$1,704.49",
+    "XMR": "$385.65"
+  },
+  "caption": "Your 1 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nCompare your options without hopping between exchanges.\nCompare offers and swap in one place.\n\nNo account needed.\n\n👉 coinoswap.com\n\n"
+}
