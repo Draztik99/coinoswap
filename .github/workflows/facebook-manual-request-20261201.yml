@@ -1,0 +1,62 @@
+name: CoinoSwap One-Time Authorized Manual Facebook Request — 2026-12-01
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/social-requests/2026-12-01.json"
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-authorized-request-20261201
+  cancel-in-progress: false
+jobs:
+  authorize:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      authorized: ${{ steps.request.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Verify the one-time request was newly added and is valid today
+        id: request
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(TZ=Africa/Johannesburg date +%F)" = 2026-12-01
+          git diff --name-only --diff-filter=A "$BEFORE" "$AFTER" -- docs/social-requests/2026-12-01.json | grep -Fx 'docs/social-requests/2026-12-01.json'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          request=json.loads(Path('docs/social-requests/2026-12-01.json').read_text())
+          assert request == {
+              'date_sast':'2026-12-01',
+              'daily_rates':'I_APPROVE_FRESH_COINOSWAP_DAILY_RATES_POST',
+              'why_swap':'I_APPROVE_COINOSWAP_WHY_SWAP_FB',
+              'metricool_facebook_disabled':True,
+              'instagram_paused':True,
+              'scope':'ONE_FACEBOOK_POST_PER_SERIES'
+          }
+          PY
+          echo "authorized=true" >> "$GITHUB_OUTPUT"
+  daily-rates:
+    needs: authorize
+    if: needs.authorize.outputs.authorized == 'true'
+    uses: ./.github/workflows/facebook-fresh-daily-rates-manual.yml
+    with:
+      approval: I_APPROVE_FRESH_COINOSWAP_DAILY_RATES_POST
+      metricool_facebook_disabled: true
+      request_date_sast: '2026-12-01'
+    secrets: inherit
+  why-swap:
+    needs: [authorize, daily-rates]
+    if: always() && needs.authorize.outputs.authorized == 'true'
+    uses: ./.github/workflows/why-swap.yml
+    with:
+      approval: I_APPROVE_COINOSWAP_WHY_SWAP_FB
+      request_date_sast: '2026-12-01'
+    secrets: inherit
