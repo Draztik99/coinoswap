@@ -196,3 +196,11 @@ def main():
         print('VALIDATED assets:',img,audit)
     finally:
         temp.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Block as exc:
+        print(f"BLOCKED: {exc}", file=sys.stderr)
+        sys.exit(2)
