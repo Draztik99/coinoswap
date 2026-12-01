@@ -1,0 +1,17 @@
+{
+  "status": "PUBLISHED",
+  "verification": "META_PAGE_PHOTO_READBACK",
+  "page_id": "108130358772133",
+  "coin_key": "01-SOL",
+  "date_sast": "2026-12-01",
+  "published_at_sast": "2026-12-01T15:27:32+02:00",
+  "mode": "MANUAL",
+  "target_sast": null,
+  "provider_post_id": "108130358772133_1144557755135992",
+  "public_url": "https://www.facebook.com/photo.php?fbid=1144557725135995&set=a.537392199185887&type=3",
+  "source_commit": "2714e7bd5cc2889573d3be5fbbfab3b88425558d",
+  "source_image_sha256": "209b2bf982c71a9fb4c0f82b3de9cb067a06fc57ea3154db62c33baf76a91f58",
+  "day_reservation": "coinoswap-facebook-why-swap-day-2026-12-01",
+  "coin_reservation": "coinoswap-facebook-why-swap-coin-01-SOL",
+  "github_run_id": "46655980788"
+}
