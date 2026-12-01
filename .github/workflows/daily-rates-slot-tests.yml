@@ -45,3 +45,20 @@ jobs:
                   assert before[0]*60+before[1]==slot[0]*60+slot[1]-4
                   print(day,'SAST publish',f'{slot[0]:02}:{slot[1]:02}','prepare',f'{before[0]:02}:{before[1]:02}')
           PY
+
+      - name: Guard against a silent no-op price generator (NO NETWORK, NO POST)
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          tree = ast.parse(Path("daily-rates/prepare_rates.py").read_text())
+          guarded = False
+          for node in tree.body:
+              if isinstance(node, ast.If) and isinstance(node.test, ast.Compare):
+                  if (isinstance(node.test.left, ast.Name) and node.test.left.id == "__name__"
+                      and any(isinstance(c, ast.Constant) and c.value == "__main__" for c in node.test.comparators)):
+                      guarded = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "main"
+                                    for n in ast.walk(node))
+          assert guarded, "prepare_rates.py must invoke main() when executed as a script"
+          print("Generator entrypoint is present; script cannot silently exit without generating.")
+          PY
