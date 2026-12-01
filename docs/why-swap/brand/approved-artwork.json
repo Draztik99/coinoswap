@@ -1,10 +1,9 @@
 {
   "schema": 1,
-  "status": "HOLD",
-  "reason": "The user-approved 1536x1024 reference and official horizontal WHITE logo are identified, but the binary master, official logo file and TAO artwork are not yet installed in this repository. Keep HOLD; do not substitute or bypass checksum validation.",
+  "status": "APPROVED",
   "reference": {
     "filename": "image(20261201-140755).png",
-    "description": "User-supplied minimalist Why Swap TAO reference: dark cinematic background, small DECENTRALIZED AI descriptor, large WHY SWAP / TAO / ON COINOSWAP? typography, one metallic TAO coin on the right, horizontal CoinoSwap lockup at lower left and coinoswap.com beneath. Preserve the composition exactly."
+    "description": "User-supplied minimalist Why Swap TAO reference: dark cinematic background, small DECENTRALIZED AI descriptor, large WHY SWAP / TAO / ON COINOSWAP? typography, one metallic TAO coin on the right, official horizontal CoinoSwap lockup at lower left and coinoswap.com beneath. The supplied composition is preserved; only the non-authoritative footer logo was replaced with the exact official horizontal white PNG."
   },
   "target_dimensions": {
     "width": 1536,
@@ -16,6 +15,16 @@
     "background": "dark",
     "sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb"
   },
-  "master": null,
-  "artwork": {}
+  "master": {
+    "sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+    "visual_review": "APPROVED"
+  },
+  "artwork": {
+    "02-TAO": {
+      "sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED"
+    }
+  }
 }
