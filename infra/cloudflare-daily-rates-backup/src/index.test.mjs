@@ -56,3 +56,16 @@ test("non-204 status and network errors fail without claiming publication",async
   await assert.rejects(()=>runScheduledBackup({scheduledTime:utc(12,21)},env,
     async()=>{throw new Error("private response");}),/request unavailable/);
 });
+test("Why Swap uses weekday-only scheduled mode without manual approval",async()=>{
+  let calls=0;
+  const dispatch=async(url,options)=>{
+    calls++;
+    assert.match(url,/why-swap\.yml\/dispatches$/);
+    assert.deepEqual(JSON.parse(options.body),{ref:"main",inputs:{backup_trigger:"true"}});
+    return {status:204};
+  };
+  for(const date of ["2026-12-02T08:11:00Z","2026-12-02T08:19:00Z","2026-12-05T08:11:00Z"]){
+    await runScheduledBackup({scheduledTime:Date.parse(date)},{GITHUB_ACTIONS_TOKEN:"mock"},dispatch);
+  }
+  assert.equal(calls,2);
+});

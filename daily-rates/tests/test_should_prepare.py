@@ -80,8 +80,9 @@ class PreparationGateTests(unittest.TestCase):
 
     def test_late_runner_uses_fresh_generation_window(self):
         for minute in (29,30,35,36):
-            self.assertTrue(self.evaluate(14,minute)[0])
-            self.assertEqual(seconds_until_fresh_window(moment(14,minute)),0)
+            self.assertFalse(self.evaluate(14,minute)[0])
+            with self.assertRaises(PreparationBlocked):
+                seconds_until_fresh_window(moment(14,minute))
         self.assertFalse(self.evaluate(14,37)[0])
 
     def test_existing_daily_pair_prevents_second_run_while_prewarming(self):

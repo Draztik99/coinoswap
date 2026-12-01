@@ -6,8 +6,13 @@ on:
     inputs:
       approval:
         description: "I_APPROVE_COINOSWAP_WHY_SWAP_FB for a single manual Facebook post"
-        required: true
+        required: false
         type: string
+      backup_trigger:
+        description: "Scheduled Worker dispatch; enforce the weekday publication window"
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       approval:
@@ -23,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true' && (github.event_name == 'schedule' || inputs.approval == 'I_APPROVE_COINOSWAP_WHY_SWAP_FB')
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && !inputs.approval) || inputs.approval == 'I_APPROVE_COINOSWAP_WHY_SWAP_FB')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: facebook-live
@@ -46,7 +51,7 @@ jobs:
           python-version: "3.12"
       - name: Synchronize latest durable state before selecting a coin
         run: |
-          git fetch origin main
+          git fetch --tags origin main
           git checkout --detach origin/main
       - name: Install image dependencies
         run: |
@@ -55,6 +60,19 @@ jobs:
             sudo apt-get install -y fonts-lato
           fi
           python -m pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
+      - name: Reconcile held coin against Meta before choosing the next coin
+        env:
+          COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          python social-publisher/live/why_swap_reconcile.py
+          git add docs/why-swap/facebook-publications/
+          if ! git diff --cached --quiet; then
+            git -c user.name="CoinoSwap Why Swap Bot" -c user.email="coinoswap-why-swap@users.noreply.github.com" commit -m "Record reconciled Why Swap publication"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
       # The publisher fails closed unless the original master AND the exact per-coin artwork pass the approval registry and byte-level checksum checks.
       - name: Prepare next coin from visually approved artwork only (NO POST)
         id: prepare
@@ -76,7 +94,7 @@ jobs:
           git config user.name "CoinoSwap Why Swap Bot"
           git config user.email "coinoswap-why-swap@users.noreply.github.com"
           git add "docs/why-swap/assets/$ASSET" "docs/why-swap/assets/${ASSET%.png}.json"
-          git commit -m "Prepare validated Why Swap source $ASSET"
+          if ! git diff --cached --quiet; then git commit -m "Prepare validated Why Swap source $ASSET"; fi
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main

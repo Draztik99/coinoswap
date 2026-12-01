@@ -26,15 +26,15 @@ concurrency:
   group: coinoswap-daily-rates
   cancel-in-progress: false
 jobs:
-  prepare:
-    outputs:
-      asset_generated: ${{ steps.save.outputs.asset_generated }}
-      asset_commit: ${{ steps.save.outputs.asset_commit }}
+  publish-facebook:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Draztik99/coinoswap'
+    environment: facebook-live
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
@@ -99,33 +99,19 @@ jobs:
           echo "::error::Validated image not saved after safe push retries; no Facebook post" >&2
           exit 1
 
-  publish-facebook:
-    # APPROVED 2026-11-24: one recurring direct Facebook photo daily,
-    # only after a freshly generated, checksum-validated rate image.
-    # Metricool is Instagram-only; never re-enable Facebook there.
-    # Normal manual dispatch remains generator-only. Only explicit backup mode
-    # with emergency=false may follow scheduled rules, randomized window, and
-    # the same identity, freshness, unique tag and Facebook pause safeguards.
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && inputs.emergency == false)) && vars.COINOSWAP_FB_DAILY_PAUSED != 'true' && needs.prepare.outputs.asset_generated == 'true' && needs.prepare.result == 'success' }}
-    needs: prepare
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: facebook-live
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.prepare.outputs.asset_commit }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
+      - name: Select immutable eligible source for delivery
+        id: source
+        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && inputs.emergency == false)) && vars.COINOSWAP_FB_DAILY_PAUSED != 'true' && (steps.save.outputs.asset_generated == 'true' || steps.slot.outputs.resume == 'true')
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Wait for the official SAST publication time (NO POST)
+        if: steps.source.outputs.sha != ''
         run: |
           day=$(TZ=Africa/Johannesburg date +%F)
           python social-publisher/live/wait_for_rates_target.py --audit "docs/daily-rates/$day.json"
       - name: Publish verified Facebook photo exactly once (NO RETRIES)
+        if: steps.source.outputs.sha != ''
         env:
-          SOURCE_SHA: ${{ needs.prepare.outputs.asset_commit }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
           APPROVAL_PHRASE: "I_APPROVE_SINGLE_COINOSWAP_FB_POST"
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
           COINOSWAP_FB_LIVE_ENABLED: "true"
@@ -134,8 +120,9 @@ jobs:
           set -o pipefail
           python social-publisher/live/publish_cli.py --publish --commit-sha "$SOURCE_SHA" | tee "$RUNNER_TEMP/coinoswap_fb_verified_result.json"
       - name: Commit independently verified Facebook receipt (NO POST)
+        if: steps.source.outputs.sha != ''
         env:
-          SOURCE_SHA: ${{ needs.prepare.outputs.asset_commit }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           day=$(TZ=Africa/Johannesburg date +%F)
           python social-publisher/live/publication_receipt.py \

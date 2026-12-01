@@ -12,7 +12,7 @@ import math
 import re
 import struct
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -35,6 +35,7 @@ class ValidatedAsset:
     image_sha256: str
     caption: str
     display_prices: dict[str, str]
+    quote_expires_at: datetime | None = None
 
 
 def _time(value: object, field: str) -> datetime:
@@ -85,7 +86,7 @@ def validate_asset_pair(audit_bytes: bytes, image_bytes: bytes, *, now: datetime
     target = _time(audit.get("target_sast"), "target_sast")
     if target.date() != now.date():
         raise AssetRejected("publication target date is not today")
-    if (now - target).total_seconds() > 120:
+    if (now - target).total_seconds() > 60:
         raise AssetRejected("publication target window expired")
     if (checked - target).total_seconds() > 0:
         raise AssetRejected("image was checked after publication target")
@@ -114,6 +115,7 @@ def validate_asset_pair(audit_bytes: bytes, image_bytes: bytes, *, now: datetime
         raise AssetRejected("price data missing")
     if set(coins) != set(SUPPORTED) or set(display) != set(SUPPORTED):
         raise AssetRejected("wrong coin list")
+    expiries = []
     for sym, threshold in SUPPORTED.items():
         coin = coins[sym]
         if not isinstance(coin, dict):
@@ -136,6 +138,7 @@ def validate_asset_pair(audit_bytes: bytes, image_bytes: bytes, *, now: datetime
             raise AssetRejected(f"{sym}: audit threshold violation")
         for source_name, quote in (("CoinMarketCap", a), ("Kraken", b)):
             stamp = _time(quote.get("updated_sast"), f"{sym} {source_name}")
+            expiries.append(stamp + timedelta(minutes=5))
             age = (now - stamp).total_seconds()
             if not -30 <= age <= 300:
                 raise AssetRejected(f"{sym}: {source_name} quote stale/future at posting")
@@ -150,6 +153,7 @@ def validate_asset_pair(audit_bytes: bytes, image_bytes: bytes, *, now: datetime
         image_sha256=digest.lower(),
         caption=caption.strip(),
         display_prices=dict(display),
+        quote_expires_at=min(expiries),
     )
 
 

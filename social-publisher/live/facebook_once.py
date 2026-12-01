@@ -40,6 +40,8 @@ class DeliveryResult:
     reservation_tag: str | None = None
     provider_post_id: str | None = None
     public_url: str | None = None
+    sent_at_sast: str | None = None
+    verified_at_sast: str | None = None
 
 
 def _get_json(opener, url: str, token: str, *, allowed: set[str]) -> dict:
@@ -160,6 +162,8 @@ def publish_once(
             now.astimezone(SAST) - target
         ).total_seconds() <= 60:
             return DeliveryResult("BLOCKED", "posting window expired before reservation")
+        if asset.quote_expires_at is None or now > asset.quote_expires_at:
+            return DeliveryResult("BLOCKED", "quote expired before reservation")
         tag = reservation.reserve(asset.date_sast)
         if tag != "coinoswap-facebook-daily-rates-" + asset.date_sast:
             return DeliveryResult("BLOCKED", "reservation record not confirmed")
@@ -171,6 +175,8 @@ def publish_once(
     # tag push consumed too much time, do not send late; retain the tag.
     try:
         just_before_send = clock()
+        if just_before_send > asset.quote_expires_at:
+            return DeliveryResult("RESERVED_NO_POST", "quote expired before send", reservation_tag=tag)
         if (just_before_send.tzinfo is None or just_before_send.utcoffset() is None
                 or not 0 <= (just_before_send.astimezone(SAST) - target).total_seconds() <= 60):
             return DeliveryResult("RESERVED_NO_POST", "reservation held; posting window elapsed",
@@ -210,7 +216,9 @@ def publish_once(
         receipt = verify_facebook_photo(photo_id, photo)
         return DeliveryResult("PUBLISHED", "Facebook Page photo independently verified",
                               reservation_tag=tag, provider_post_id=receipt.provider_post_id,
-                              public_url=receipt.public_url)
+                              public_url=receipt.public_url,
+                              sent_at_sast=just_before_send.isoformat(),
+                              verified_at_sast=clock().isoformat())
     except (HTTPError, URLError, OSError, TimeoutError, ValueError, ContractRejected,
             UnicodeError, json.JSONDecodeError, TypeError):
         return DeliveryResult("UNKNOWN", "reserved date; delivery outcome requires manual reconciliation",

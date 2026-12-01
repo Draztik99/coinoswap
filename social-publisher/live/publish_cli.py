@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None, *, env=None) -> int:
         manifest, image = fetch_pinned_pair(
             commit_sha=args.commit_sha, date_sast=now.date().isoformat(),
             recovery=args.recovery)
-        asset = validate_asset_pair(manifest, image, now=now)
+        asset = validate_asset_pair(manifest, image, now=datetime.now(SAST))
     except (AssetRejected, OSError):
         return _result("BLOCKED", "official current-day image validation failed")
     result = publish_once(

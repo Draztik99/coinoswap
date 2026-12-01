@@ -9,7 +9,7 @@ import hashlib
 import json
 import struct
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -73,8 +73,16 @@ def audit_source(*, date_sast: str, directory: Path) -> dict:
             "sha256": sha.lower(), "social_posts_created": 0}
 
 
+def latest_due_day(now, hour, minute):
+    local = now.astimezone(ZoneInfo("Africa/Johannesburg"))
+    day = local.date()
+    if (local.hour, local.minute) < (hour, minute):
+        day -= timedelta(days=1)
+    return day.isoformat()
+
+
 def main() -> int:
-    today = datetime.now(ZoneInfo("Africa/Johannesburg")).date().isoformat()
+    today = latest_due_day(datetime.now(ZoneInfo("Africa/Johannesburg")),14,41)
     try:
         result = audit_source(date_sast=today, directory=Path("docs/daily-rates"))
     except SourceMissing as exc:
