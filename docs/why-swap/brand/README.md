@@ -26,3 +26,7 @@ BLACK files are for light backgrounds:
 Unzip this package at the repository root so the files land under `docs/why-swap/brand/`. Commit the complete folder to `main` in one change. Do not upload only the JSON file. The merged publisher code checks the exact 1536 × 1024 image size, the official horizontal-white logo filename and 2048 × 558 dimensions, all SHA-256 hashes, and the per-coin/master/logo bindings before any Meta read, reservation or POST.
 
 **Only TAO is approved in this bundle.** The next coin after TAO is LYX; it will remain blocked until its own reviewed 1536 × 1024 artwork is added to the registry. Instagram remains paused and this workflow never uses Metricool.
+
+## Master format approval — 1 December 2026
+
+The user approved the shared visual format for all coins; do not request individual creative approvals for routine coin variants. Keep the TAO master composition, dimensions, typography, background, coin placement, official horizontal WHITE logo and website footer fixed. Only the descriptor, ticker and verified coin-face artwork may change. Technical verification and checksum registration remain mandatory; an approved master format is not permission to publish a missing, incorrect, invented or unverified image. Prepare and verify each production asset without requesting a new user design approval. The current Facebook-only queue is SOL, TAO, LYX, ZEC, XLM, TON, DGB, KAS, BDX, TRX, USDC, USDT, DCR, LTC. The new entries are appended to preserve all historical coin keys and receipts. No Instagram or Metricool publishing.
