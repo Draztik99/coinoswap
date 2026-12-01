@@ -1,13 +1,16 @@
-# CoinoSwap Why Swap — TAO deployment bundle
+# CoinoSwap Why Swap — complete production artwork registry
 
-This bundle is built from the user-approved **1536 × 1024** Why Swap reference screenshot. The only visual correction is replacing the non-authoritative footer mark with the exact official horizontal WHITE CoinoSwap logo PNG.
+This production bundle uses the user-approved **1536 × 1024** TAO master format. The shared format was approved on 1 December 2026; routine coin variants do not require individual creative approval.
 
-## Installed assets
+## Production assets
 
-- `master.png` — approved reference/master image.
-- `02-TAO.png` — exact TAO image to publish. It is byte-identical to `master.png` because the approved reference itself is the TAO composition.
-- `logos/` — original official transparent logo PNGs, retaining their filenames.
-- `approved-artwork.json` — pins the master, TAO artwork and official horizontal white logo by SHA-256.
+- `master.png` — approved master artwork and fixed background/layout.
+- `02-TAO.png` — exact approved TAO image; byte-identical to `master.png`.
+- `logos/` — original official transparent CoinoSwap logo PNGs. The template uses the exact horizontal WHITE lockup for dark backgrounds.
+- `approved-artwork.json` — checksum-pinned registry for TAO and every remaining coin.
+- `social-publisher/live/why_swap_artwork.py` — deterministic renderer for the 12 post-TAO coin variants. It renders 1536 × 1024 PNGs from the approved master, preserves the official footer, and changes only the descriptor, ticker and coin-face mark.
+
+The registry includes **all 12 remaining coins**: LYX, ZEC, XLM, TON, DGB, KAS, BDX, TRX, USDC, USDT, DCR and LTC. Each variant is bound to the approved master and official horizontal-white logo hashes and has its own expected rendered-PNG SHA-256. The publisher renders and verifies the next image before any Meta feed read, reservation or POST, then saves the exact PNG as an immutable dated source asset.
 
 ## Logo variants — filename is authoritative
 
@@ -21,12 +24,15 @@ BLACK files are for light backgrounds:
 - `2025 Color and Black CoinoSwap PNG - LOGO-02(2).png` — horizontal black.
 - `2025 Color and Black CoinoSwap PNG - LOGO-03.png` — standalone symbol.
 
-## Deployment
+## Publishing safeguards
 
-Unzip this package at the repository root so the files land under `docs/why-swap/brand/`. Commit the complete folder to `main` in one change. Do not upload only the JSON file. The merged publisher code checks the exact 1536 × 1024 image size, the official horizontal-white logo filename and 2048 × 558 dimensions, all SHA-256 hashes, and the per-coin/master/logo bindings before any Meta read, reservation or POST.
+- Facebook direct publishing only.
+- Instagram remains paused; this workflow never uses Metricool.
+- All artwork is rendered and checksum-validated before any Meta read, day/coin reservation or POST.
+- A missing or altered master, logo, render specification or output checksum fails closed.
+- The queue preserves historical coin keys and receipts: SOL, TAO, LYX, ZEC, XLM, TON, DGB, KAS, BDX, TRX, USDC, USDT, DCR, LTC.
+- SOL already has its historical verified publication receipt; TAO remains the next coin after SOL. All artwork after TAO is now registered, so the queue does not stop at LYX.
 
-**Only TAO is approved in this bundle.** The next coin after TAO is LYX; it will remain blocked until its own reviewed 1536 × 1024 artwork is added to the registry. Instagram remains paused and this workflow never uses Metricool.
+## Runtime dependencies
 
-## Master format approval — 1 December 2026
-
-The user approved the shared visual format for all coins; do not request individual creative approvals for routine coin variants. Keep the TAO master composition, dimensions, typography, background, coin placement, official horizontal WHITE logo and website footer fixed. Only the descriptor, ticker and verified coin-face artwork may change. Technical verification and checksum registration remain mandatory; an approved master format is not permission to publish a missing, incorrect, invented or unverified image. Prepare and verify each production asset without requesting a new user design approval. The current Facebook-only queue is SOL, TAO, LYX, ZEC, XLM, TON, DGB, KAS, BDX, TRX, USDC, USDT, DCR, LTC. The new entries are appended to preserve all historical coin keys and receipts. No Instagram or Metricool publishing.
+The Why Swap workflow installs `opencv-python-headless==4.13.0.92` alongside `Pillow==12.3.0`. The renderer uses OpenCV inpainting to remove only the old ticker, descriptor and coin-face mark before drawing the approved variant. The master logo/footer and gold coin rim remain intact.

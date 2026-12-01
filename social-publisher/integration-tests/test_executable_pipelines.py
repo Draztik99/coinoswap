@@ -134,12 +134,18 @@ class Pipeline(unittest.TestCase):
             with self.assertRaises(why.Block): why.approved_artwork(root,1)
         else:
             self.assertEqual(registry.get("status"),"APPROVED")
-            next_day=(datetime.now(SAST).date()+timedelta(days=1))
-            while next_day.weekday()>=5: next_day+=timedelta(days=1)
-            next_index=why.next_coin(root,next_day.isoformat())
-            if next_index is not None:
-                self.assertIn(why.coin_key(next_index),registry.get("artwork",{}))
-                why.approved_artwork(root,next_index)
+            expected=[why.coin_key(i) for i in range(1,len(why.QUEUE))]
+            self.assertEqual(set(expected),set(registry.get("artwork",{})))
+            rendered_hashes=set()
+            for index,key in enumerate(expected,start=1):
+                png,brand=why.approved_artwork(root,index)
+                self.assertEqual(hashlib.sha256(png).hexdigest(),registry["artwork"][key]["sha256"])
+                self.assertNotIn(registry["artwork"][key]["sha256"],rendered_hashes)
+                rendered_hashes.add(registry["artwork"][key]["sha256"])
+                with Image.open(__import__("io").BytesIO(png)) as im:
+                    self.assertEqual(im.size,(1536,1024))
+                    self.assertEqual(im.format,"PNG")
+                    im.verify()
     def test_series_mocked_transport_and_persistent_queue(self):
         class Meta(FakeMeta):
             def open(self,req,timeout):

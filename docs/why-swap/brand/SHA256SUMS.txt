@@ -1,6 +1,6 @@
 d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57  02-TAO.png
-681b4c1c3b9f1f9f8a2640331127b2c69c98d05b141bb72974f573dd7b0fedba  README.md
-fa6c4c4bc763c3808da3923a3b5d99c270e853750061ffe1a3e1b7e76f10db2c  approved-artwork.json
+4fe89322a8549e7ade373019516287977ee55896fb4d4bb1436d644d9d5f7521  README.md
+78f495e8fd65c3509981632ac95ab0f22e71e8d8880d68aff0b7706bc2f23160  approved-artwork.json
 e250a877a7fb4c8d764fc2ebb755451c8eea9826ef6f95297fbed0e475affb5a  logos/2025 Color and Black CoinoSwap PNG - LOGO-01(20261201-140509).png
 a317ff6a9cc9d64af28ddd52a389c7563dadc4d8f218be5d206ece9d457af86d  logos/2025 Color and Black CoinoSwap PNG - LOGO-02(2).png
 05368bd0cdb7e36a9a79c724a44787f886aaba8b48731c3e7a7109f92be32f86d  logos/2025 Color and Black CoinoSwap PNG - LOGO-03.png

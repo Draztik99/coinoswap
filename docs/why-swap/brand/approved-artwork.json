@@ -3,7 +3,7 @@
   "status": "APPROVED",
   "reference": {
     "filename": "image(20261201-140755).png",
-    "description": "User-supplied minimalist Why Swap TAO reference: dark cinematic background, small DECENTRALIZED AI descriptor, large WHY SWAP / TAO / ON COINOSWAP? typography, one metallic TAO coin on the right, official horizontal CoinoSwap lockup at lower left and coinoswap.com beneath. The supplied composition is preserved; only the non-authoritative footer logo was replaced with the exact official horizontal white PNG."
+    "description": "User-approved 1536 x 1024 CoinoSwap Why Swap TAO master format. All subsequent coin variants retain the same dark cinematic background, typography hierarchy, orange ticker, metallic coin placement, exact official horizontal white CoinoSwap lockup and coinoswap.com footer."
   },
   "target_dimensions": {
     "width": 1536,
@@ -25,6 +25,138 @@
       "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED"
+    },
+    "03-LYX": {
+      "sha256": "bfe705c09c47eeab398cea6a6897f57559646423dfb15d05144d0dacba625041",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "LYX",
+        "descriptor": "CREATOR ECONOMY"
+      }
+    },
+    "04-ZEC": {
+      "sha256": "e4da155ffb64678f659dd766826b98a200aa2a811282f22f12aaed017d2bdd9c",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "ZEC",
+        "descriptor": "PRIVACY-FOCUSED"
+      }
+    },
+    "05-XLM": {
+      "sha256": "ced586bb31a372dc1443451ce8dca6567d3e370388fe9aee65f6a7aad8481085",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "XLM",
+        "descriptor": "GLOBAL PAYMENTS"
+      }
+    },
+    "06-TON": {
+      "sha256": "9d5a7bed307d756c5bc2cb1f213df74dd861df55a3f12b1f44b5f86d05cebae4",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "TON",
+        "descriptor": "DIGITAL ASSET NETWORK"
+      }
+    },
+    "07-DGB": {
+      "sha256": "65cdd7a566b210ba86051ad17fa1e40f84f4380c49281599043d3aaacbb95afc",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "DGB",
+        "descriptor": "FAST & SECURE"
+      }
+    },
+    "08-KAS": {
+      "sha256": "43d1459206bb41a8048e08d605e93220904a3bfcc1cd8dd144ac0d6827fd05d7",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "KAS",
+        "descriptor": "HIGH-SPEED LAYER 1"
+      }
+    },
+    "09-BDX": {
+      "sha256": "0fff880700e19323e3d1071eab6eed89d2854dba11c653ac9b85b6069de30117",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "BDX",
+        "descriptor": "PRIVATE & SECURE"
+      }
+    },
+    "10-TRX": {
+      "sha256": "f9cbe156d9521cc98d0827f46ad189f5d5bf1399cb173e582f7a1d3c6802794d",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "TRX",
+        "descriptor": "DECENTRALIZED NETWORK"
+      }
+    },
+    "11-USDC": {
+      "sha256": "e62337130bdbec94b34b05b66b893c0fd581f1cba5887b59c8f424b98b4ca267",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "USDC",
+        "descriptor": "DIGITAL DOLLAR"
+      }
+    },
+    "12-USDT": {
+      "sha256": "143a9b1d20acd3e44b10f06848dfdee1bea3def206f04417a69ab28f6d3701b1",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "USDT",
+        "descriptor": "STABLECOIN"
+      }
+    },
+    "13-DCR": {
+      "sha256": "5691b4da39e99b04edd37f73e98f53fc180568a52251fddebca80a06676ce8e0",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "DCR",
+        "descriptor": "DECENTRALIZED GOVERNANCE"
+      }
+    },
+    "14-LTC": {
+      "sha256": "6d00d00d4ff7049d3c4f36653e5bb25fd331372c32c98854f3fa62ce92f183c4",
+      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+      "visual_review": "APPROVED",
+      "render": {
+        "type": "master_template_v1",
+        "ticker": "LTC",
+        "descriptor": "ORIGINAL ALTCOIN"
+      }
     }
   }
 }

@@ -13,6 +13,7 @@ from facebook_health import GRAPH_ME_URL, _RejectRedirects, _safe_token
 from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
 from receipts import facebook_verify_spec, verify_facebook_photo
 from tag_ledger import TagReservation, ReservationBlocked
+from why_swap_artwork import render_variant
 
 ROOT = Path("docs/why-swap")
 APPROVAL = "I_APPROVE_COINOSWAP_WHY_SWAP_FB"
@@ -120,7 +121,29 @@ def approved_artwork(root,index):
     for other,record in entries.items():
         if other!=key and isinstance(record,dict) and record.get("sha256")==digest:
             raise Block("same artwork assigned to different coins")
-    png=_brand_png(brand/(key+".png"),digest,ARTWORK_SIZE,"approved "+key+" artwork")
+    png_path=brand/(key+".png")
+    if png_path.is_file():
+        png=_brand_png(png_path,digest,ARTWORK_SIZE,"approved "+key+" artwork")
+    else:
+        spec=entry.get("render")
+        if (not isinstance(spec,dict) or spec.get("type")!="master_template_v1"
+            or spec.get("ticker")!=QUEUE[index][0]
+            or not isinstance(spec.get("descriptor"),str)
+            or not spec.get("descriptor") or len(spec.get("descriptor"))>40):
+            raise Block("approved artwork file or valid master-template render spec missing for "+key)
+        try:
+            png=render_variant(brand/"master.png",spec["ticker"],spec["descriptor"])
+        except Exception:
+            raise Block("could not render approved master-template artwork for "+key) from None
+        if len(png)>10_000_000:
+            raise Block("rendered artwork exceeds size limit for "+key)
+        if hashlib.sha256(png).hexdigest()!=digest:
+            raise Block("rendered artwork checksum mismatch for "+key)
+        from PIL import Image
+        with Image.open(io.BytesIO(png)) as im:
+            if im.format!="PNG" or im.size!=ARTWORK_SIZE:
+                raise Block("rendered artwork must be a 1536x1024 PNG for "+key)
+            im.verify()
     return png,{"master_sha256":master_sha,"artwork_sha256":digest,
                 "logo_sha256":logo_sha,"logo_variant":"horizontal_white","coin_key":key}
 
