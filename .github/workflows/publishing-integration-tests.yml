@@ -9,6 +9,15 @@ on:
       - ".github/workflows/why-swap.yml"
       - ".github/workflows/facebook-manual-request-20261201.yml"
       - ".github/workflows/publishing-integration-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "daily-rates/**"
+      - "social-publisher/**"
+      - "docs/why-swap/brand/**"
+      - ".github/workflows/why-swap.yml"
+      - ".github/workflows/facebook-manual-request-20261201.yml"
+      - ".github/workflows/publishing-integration-tests.yml"
   workflow_dispatch:
 permissions:
   contents: read

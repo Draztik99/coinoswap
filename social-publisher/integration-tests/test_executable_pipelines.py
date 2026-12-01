@@ -47,16 +47,23 @@ class Pipeline(unittest.TestCase):
         brand.mkdir()
         def make(name,color):
             p=brand/name
-            Image.new("RGB",(1920,1080),color).save(p,"PNG")
+            Image.new("RGB",why.ARTWORK_SIZE,color).save(p,"PNG")
             return hashlib.sha256(p.read_bytes()).hexdigest()
         master=make("master.png",(1,2,3))
+        logo_path=brand/why.LOGO_FILENAME
+        logo_path.parent.mkdir(parents=True,exist_ok=True)
+        Image.new("RGBA",why.LOGO_SIZE,(0,0,0,0)).save(logo_path,"PNG")
+        logo_sha=hashlib.sha256(logo_path.read_bytes()).hexdigest()
         entries={}
         for i in range(12):
             key=why.coin_key(i)
             entries[key]={"sha256":make(key+".png",(10+i,20,30)),
-                          "master_sha256":master,"visual_review":"APPROVED"}
+                          "master_sha256":master,"logo_sha256":logo_sha,
+                          "visual_review":"APPROVED"}
         (brand/"approved-artwork.json").write_text(json.dumps({
             "schema":1,"status":"APPROVED",
+            "logo":{"filename":why.LOGO_FILENAME,"variant":"horizontal_white",
+                    "background":"dark","sha256":logo_sha},
             "master":{"sha256":master,"visual_review":"APPROVED"},"artwork":entries
         }))
     def test_series_exact_approved_image_and_captions(self):
@@ -66,7 +73,9 @@ class Pipeline(unittest.TestCase):
             for i in range(12):
                 png,brand=why.approved_artwork(root,i)
                 meta={"status":"VALIDATED","date_sast":DAY,"coin_key":why.coin_key(i),
-                      "caption":why.caption(i),"brand":brand,"image":{"filename":DAY+"-"+why.coin_key(i)+".png","sha256":hashlib.sha256(png).hexdigest()}}
+                      "caption":why.caption(i),"brand":brand,
+                      "image":{"filename":DAY+"-"+why.coin_key(i)+".png","sha256":hashlib.sha256(png).hexdigest(),
+                               "width":why.ARTWORK_SIZE[0],"height":why.ARTWORK_SIZE[1]}}
                 why.checked_asset(meta,png,i,DAY,root=root)
                 with self.assertRaises(why.Block):
                     why.checked_asset(meta,png+b"x",i,DAY,root=root)
@@ -95,6 +104,36 @@ class Pipeline(unittest.TestCase):
             with self.assertRaises(why.Block): why.approved_artwork(root,1)
             (brand/"master.png").write_bytes(b"invalid")
             with self.assertRaises(why.Block): why.approved_artwork(root,0)
+    def test_wrong_logo_variant_or_tampered_logo_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.fixture_brand(root)
+            registry=root/"brand"/"approved-artwork.json"
+            data=json.loads(registry.read_text())
+            data["logo"]["variant"]="horizontal_black"
+            registry.write_text(json.dumps(data))
+            with self.assertRaises(why.Block): why.approved_artwork(root,1)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.fixture_brand(root)
+            logo=root/"brand"/why.LOGO_FILENAME
+            logo.write_bytes(b"tampered")
+            with self.assertRaises(why.Block): why.approved_artwork(root,1)
+    def test_production_registry_is_fail_closed_until_real_artwork_is_installed(self):
+        root=ROOT/"docs"/"why-swap"
+        registry=json.loads((root/"brand"/"approved-artwork.json").read_text())
+        if registry.get("status")=="HOLD":
+            self.assertIsNone(registry.get("master"))
+            self.assertEqual(registry.get("artwork"),{})
+            with self.assertRaises(why.Block): why.approved_artwork(root,1)
+        else:
+            self.assertEqual(registry.get("status"),"APPROVED")
+            next_day=(datetime.now(SAST).date()+timedelta(days=1))
+            while next_day.weekday()>=5: next_day+=timedelta(days=1)
+            next_index=why.next_coin(root,next_day.isoformat())
+            if next_index is not None:
+                self.assertIn(why.coin_key(next_index),registry.get("artwork",{}))
+                why.approved_artwork(root,next_index)
     def test_series_mocked_transport_and_persistent_queue(self):
         class Meta(FakeMeta):
             def open(self,req,timeout):

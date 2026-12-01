@@ -1,10 +1,20 @@
 {
   "schema": 1,
   "status": "HOLD",
-  "reason": "Correct reference visually recovered; raw project artwork bytes unavailable for deployment. No substitute artwork allowed.",
+  "reason": "The user-approved 1536x1024 reference and official horizontal WHITE logo are identified, but the binary master, official logo file and TAO artwork are not yet installed in this repository. Keep HOLD; do not substitute or bypass checksum validation.",
   "reference": {
-    "filename": "Solana Swaps Made Simple.png",
-    "description": "Popular Coin Series #1, cinematic three-dimensional Solana coin, orange and white typography, original CoinoSwap logo and website footer; use banner only, not the social caption mockup."
+    "filename": "image(20261201-140755).png",
+    "description": "User-supplied minimalist Why Swap TAO reference: dark cinematic background, small DECENTRALIZED AI descriptor, large WHY SWAP / TAO / ON COINOSWAP? typography, one metallic TAO coin on the right, horizontal CoinoSwap lockup at lower left and coinoswap.com beneath. Preserve the composition exactly."
+  },
+  "target_dimensions": {
+    "width": 1536,
+    "height": 1024
+  },
+  "logo": {
+    "filename": "logos/2025 Color and White CoinoSwap PNG - LOGO_Horizontal - LOGO(2).png",
+    "variant": "horizontal_white",
+    "background": "dark",
+    "sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb"
   },
   "master": null,
   "artwork": {}

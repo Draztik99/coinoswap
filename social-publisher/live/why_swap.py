@@ -16,6 +16,9 @@ from tag_ledger import TagReservation, ReservationBlocked
 
 ROOT = Path("docs/why-swap")
 APPROVAL = "I_APPROVE_COINOSWAP_WHY_SWAP_FB"
+ARTWORK_SIZE = (1536, 1024)
+LOGO_SIZE = (2048, 558)
+LOGO_FILENAME = "logos/2025 Color and White CoinoSwap PNG - LOGO_Horizontal - LOGO(2).png"
 QUEUE = (
  ("SOL","Solana","Looking to move into or out of SOL? Explore multiple exchange offers together and choose an option that suits your next swap."),
  ("TAO","Bittensor","Exploring TAO? Compare available swap offers without checking exchanges one by one."),
@@ -69,18 +72,18 @@ def next_coin(root, day):
 
 # No runtime image generator or substitute design is permitted.
 # The exact visually reviewed PNG bytes are copied unchanged.
-def _brand_png(path, expected_sha):
+def _brand_png(path, expected_sha, expected_size, label):
     from PIL import Image
     if not isinstance(expected_sha,str) or re.fullmatch(r"[0-9a-f]{64}",expected_sha) is None:
-        raise Block("brand asset SHA-256 missing or invalid")
+        raise Block(label+" SHA-256 missing or invalid")
     if not path.is_file() or path.is_symlink() or path.stat().st_size>10_000_000:
-        raise Block("approved brand PNG missing or invalid")
+        raise Block(label+" missing or invalid")
     png=path.read_bytes()
     if hashlib.sha256(png).hexdigest()!=expected_sha:
-        raise Block("approved brand PNG checksum mismatch")
+        raise Block(label+" checksum mismatch")
     with Image.open(io.BytesIO(png)) as im:
-        if im.format!="PNG" or im.size!=(1920,1080):
-            raise Block("approved artwork must be a 1920x1080 PNG")
+        if im.format!="PNG" or im.size!=expected_size:
+            raise Block(f"{label} must be a {expected_size[0]}x{expected_size[1]} PNG")
         im.verify()
     return png
 
@@ -96,20 +99,28 @@ def approved_artwork(root,index):
     if not isinstance(master,dict) or master.get("visual_review")!="APPROVED":
         raise Block("original master visual approval missing")
     master_sha=master.get("sha256")
-    _brand_png(brand/"master.png",master_sha)
+    _brand_png(brand/"master.png",master_sha,ARTWORK_SIZE,"approved master artwork")
+    logo=data.get("logo")
+    if (not isinstance(logo,dict) or logo.get("filename")!=LOGO_FILENAME
+        or logo.get("variant")!="horizontal_white" or logo.get("background")!="dark"):
+        raise Block("dark Why Swap template requires the official horizontal white CoinoSwap logo")
+    logo_sha=logo.get("sha256")
+    _brand_png(brand/LOGO_FILENAME,logo_sha,LOGO_SIZE,"official horizontal white logo")
     key=coin_key(index)
     entries=data.get("artwork")
     if not isinstance(entries,dict):
         raise Block("approved artwork inventory missing")
     entry=entries.get(key)
-    if not isinstance(entry,dict) or entry.get("visual_review")!="APPROVED" or entry.get("master_sha256")!=master_sha:
-        raise Block("no visually approved artwork for "+key)
+    if (not isinstance(entry,dict) or entry.get("visual_review")!="APPROVED"
+        or entry.get("master_sha256")!=master_sha or entry.get("logo_sha256")!=logo_sha):
+        raise Block("no visually approved artwork bound to the master and official logo for "+key)
     digest=entry.get("sha256")
     for other,record in entries.items():
         if other!=key and isinstance(record,dict) and record.get("sha256")==digest:
             raise Block("same artwork assigned to different coins")
-    png=_brand_png(brand/(key+".png"),digest)
-    return png,{"master_sha256":master_sha,"artwork_sha256":digest,"coin_key":key}
+    png=_brand_png(brand/(key+".png"),digest,ARTWORK_SIZE,"approved "+key+" artwork")
+    return png,{"master_sha256":master_sha,"artwork_sha256":digest,
+                "logo_sha256":logo_sha,"logo_variant":"horizontal_white","coin_key":key}
 
 def prepare(root, now):
     day=now.date().isoformat()
@@ -125,7 +136,7 @@ def prepare(root, now):
     with png.open('xb') as out: out.write(approved)
     digest=hashlib.sha256(approved).hexdigest()
     data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index),"brand":brand,
-          "image":{"filename":png.name,"sha256":digest,"width":1920,"height":1080}}
+          "image":{"filename":png.name,"sha256":digest,"width":ARTWORK_SIZE[0],"height":ARTWORK_SIZE[1]}}
     manifest.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return data
 
@@ -138,10 +149,12 @@ def checked_asset(data, png, index, day, *, root):
     meta=data.get("image",{})
     if (data.get("status")!="VALIDATED" or data.get("date_sast")!=day or data.get("coin_key")!=coin_key(index)
         or data.get("caption")!=caption(index) or meta.get("filename")!=expected
-        or meta.get("sha256")!=hashlib.sha256(png).hexdigest() or len(png)>10_000_000):
+        or meta.get("sha256")!=hashlib.sha256(png).hexdigest()
+        or meta.get("width")!=ARTWORK_SIZE[0] or meta.get("height")!=ARTWORK_SIZE[1]
+        or len(png)>10_000_000):
         raise Block("invalid pinned series source")
     with Image.open(io.BytesIO(png)) as im:
-        if im.format!="PNG" or im.size!=(1920,1080): raise Block("invalid image dimensions")
+        if im.format!="PNG" or im.size!=ARTWORK_SIZE: raise Block("invalid image dimensions")
         im.verify()
     return meta["sha256"]
 
