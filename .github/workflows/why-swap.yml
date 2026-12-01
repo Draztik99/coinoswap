@@ -48,6 +48,11 @@ jobs:
         run: |
           git fetch origin main
           git checkout --detach origin/main
+      # Brand hold: the previous programmatic renderer was not the approved creative.
+      - name: Block unapproved Why Swap artwork before publishing
+        run: |
+          echo "::error::Why Swap publishing held: restore the actual user-approved template and verify visual fidelity before enabling."
+          exit 2
       - name: Install image dependencies
         run: |
           if ! test -f /usr/share/fonts/truetype/lato/Lato-Black.ttf || ! test -f /usr/share/fonts/truetype/lato/Lato-Bold.ttf; then
