@@ -88,10 +88,22 @@ def inspect(day: str, root: Path = SOURCE) -> dict:
     if not isinstance(sha,str) or re.fullmatch("[0-9a-f]{40}",sha) is None:
         raise MissingVerifiedPublication("SOURCE_COMMIT_INVALID")
     return {"date_sast":day,"platform":"facebook","status":"VERIFIED_PUBLICATION_RECEIPT",
-            "provider_post_id":post,"public_url":link}
+            "provider_post_id":post,"public_url":link,
+            "mode":source.get("experiment",{}).get("mode","UNCLASSIFIED"),
+            "target_sast":source.get("target_sast"),"published_at_sast":posted.get("published_at_sast")}
 
 def main() -> int:
-    day=datetime.now(SAST).date().isoformat()
+    sys.path.insert(0,str(Path(__file__).resolve().parents[2] / "daily-rates"))
+    from check_source import latest_due_day
+    from posting_slots import slot_for_date
+    now = datetime.now(SAST)
+    if "--slot" in sys.argv:
+        h, m = slot_for_date(now.date())
+        if not 180 <= (now-now.replace(hour=h,minute=m,second=0,microsecond=0)).total_seconds() < 1800:
+            return 0
+        day = now.date().isoformat()
+    else:
+        day = latest_due_day(now,14,55)
     try:
         result=inspect(day)
     except MissingVerifiedPublication as exc:

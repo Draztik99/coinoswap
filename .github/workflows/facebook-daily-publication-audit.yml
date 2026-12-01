@@ -4,6 +4,7 @@ on:
   # Independent of ChatGPT's 14:59 Instagram/FB receipt audit.
   schedule:
     - cron: "55 12 * * *"
+    - cron: "5,35 9-12 * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,8 +15,17 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: main
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Require a verified CoinoSwap Facebook post receipt for today's SAST date (NO POST)
-        run: python social-publisher/live/check_daily_receipt.py
+        env:
+          SLOT_CHECK: ${{ github.event.schedule == '5,35 9-12 * * *' }}
+        run: |
+          if [ "$SLOT_CHECK" = true ]; then
+            python social-publisher/live/check_daily_receipt.py --slot
+          else
+            python social-publisher/live/check_daily_receipt.py
+          fi

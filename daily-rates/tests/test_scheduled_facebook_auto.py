@@ -32,9 +32,9 @@ class RecurringFacebookSafetyTests(unittest.TestCase):
         self.assertIn("default: true",self.content)
         self.assertNotIn("repository_dispatch:",self.content)
         self.assertIn("vars.COINOSWAP_FB_DAILY_PAUSED != 'true'", self.job)
-        self.assertIn("needs.prepare.outputs.asset_generated == 'true'", self.job)
-        self.assertIn("needs.prepare.result == 'success'", self.job)
-        self.assertIn("needs: prepare", self.job)
+        self.assertIn("steps.save.outputs.asset_generated == 'true'", self.job)
+        self.assertIn("steps.slot.outputs.resume == 'true'", self.job)
+        self.assertNotIn("needs: prepare", self.job)
         self.assertIn("environment: facebook-live", self.job)
         self.assertIn("APPROVAL_PHRASE:", self.job)
 
@@ -58,10 +58,10 @@ class RecurringFacebookSafetyTests(unittest.TestCase):
         self.assertIn("github.event_name == 'schedule'", self.job)
 
     def test_fresh_immutable_source_mandatory(self):
-        self.assertIn("asset_generated: ${{ steps.save.outputs.asset_generated }}", self.content)
-        self.assertIn("asset_commit: ${{ steps.save.outputs.asset_commit }}", self.content)
+        self.assertEqual(self.job.count("if: steps.source.outputs.sha != ''"),3)
+        self.assertIn("id: source",self.job)
         self.assertIn('echo "asset_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"', self.content)
-        self.assertIn("ref: ${{ needs.prepare.outputs.asset_commit }}", self.job)
+        self.assertIn("SOURCE_SHA: ${{ steps.source.outputs.sha }}", self.job)
         self.assertIn("wait_for_rates_target.py", self.job)
         self.assertIn('publish_cli.py --publish --commit-sha "$SOURCE_SHA"', self.job)
 
@@ -77,13 +77,13 @@ class RecurringFacebookSafetyTests(unittest.TestCase):
         self.assertIn('git push origin HEAD:main',self.job)
         self.assertIn("Do not retry publishing",self.job)
         # Git retry is for the receipt only, after the independent FB POST.
-        self.assertLess(self.job.index('publish_cli.py --publish'),self.job.index('for attempt in 1 2 3'))
+        self.assertLess(self.job.index('publish_cli.py --publish'),self.job.rindex('for attempt in 1 2 3'))
         self.assertEqual(self.job.count('publish_cli.py --publish'),1)
 
     def test_publish_never_starts_without_source_commit(self):
-        self.assertIn("if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule'",self.job)
+        self.assertIn("if: github.ref == 'refs/heads/main'",self.job)
         self.assertIn("inputs.backup_trigger == true && inputs.emergency == false",self.job)
-        self.assertIn("needs.prepare.outputs.asset_generated == 'true'",self.job)
+        self.assertIn("steps.save.outputs.asset_generated == 'true'",self.job)
 
     def test_ig_watchers_remain_outside_github(self):
         self.assertNotIn("instagram_business_content_publish",self.job.lower())

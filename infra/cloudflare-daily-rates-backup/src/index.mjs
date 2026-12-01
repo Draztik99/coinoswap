@@ -21,8 +21,15 @@ export function isExpectedTrigger(scheduledTime) {
     && (hour !== 12 || (minute === 21 || minute === 26));
 }
 
+function whySwapTrigger(time) {
+  const d = new Date(time);
+  return Number.isFinite(time) && d.getUTCDay() >= 1 && d.getUTCDay() <= 5
+    && d.getUTCHours() === 8 && [11, 19].includes(d.getUTCMinutes());
+}
+
 export async function runScheduledBackup(event, env, fetchFn = fetch) {
-  if (!event || !isExpectedTrigger(event.scheduledTime)) {
+  const whySwap = whySwapTrigger(event?.scheduledTime);
+  if (!event || (!whySwap && !isExpectedTrigger(event.scheduledTime))) {
     return { status: "SKIPPED_UNEXPECTED_TIME" };
   }
   const token = env?.GITHUB_ACTIONS_TOKEN;
@@ -33,13 +40,14 @@ export async function runScheduledBackup(event, env, fetchFn = fetch) {
 
   const payload = JSON.stringify({
     ref: "main",
-    inputs: { emergency: "false", backup_trigger: "true" },
+    inputs: whySwap ? {backup_trigger:"true"} : { emergency: "false", backup_trigger: "true" },
   });
   // This credential needs fine-grained Actions:write on ONLY Draztik99/coinoswap.
   // It is never sent to Meta, GitHub logs, the dashboard or browser clients.
   let response;
   try {
-    response = await fetchFn(GITHUB_WORKFLOW_DISPATCH, {
+    const endpoint = whySwap ? GITHUB_WORKFLOW_DISPATCH.replace("daily-rates.yml", "why-swap.yml") : GITHUB_WORKFLOW_DISPATCH;
+    response = await fetchFn(endpoint, {
       method: "POST",
       headers: {
         Authorization: "Bearer " + token,

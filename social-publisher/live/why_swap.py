@@ -147,7 +147,7 @@ def approved_artwork(root,index):
     return png,{"master_sha256":master_sha,"artwork_sha256":digest,
                 "logo_sha256":logo_sha,"logo_variant":"horizontal_white","coin_key":key}
 
-def prepare(root, now):
+def prepare(root, now, manual=False):
     day=now.date().isoformat()
     index=next_coin(root,day)
     if index is None: return None
@@ -155,13 +155,20 @@ def prepare(root, now):
     folder=root/"assets"
     png=folder/(day+"-"+key+".png")
     manifest=png.with_suffix(".json")
-    if png.exists() or manifest.exists(): raise Block("existing asset: do not overwrite")
+    if png.exists() or manifest.exists():
+        existing = json.loads(manifest.read_text())
+        checked_asset(existing, png.read_bytes(), index, day, root=root)
+        if existing.get("mode") != ("MANUAL" if manual else "SCHEDULED"):
+            raise Block("existing source belongs to a different publishing mode")
+        return existing
     approved,brand=approved_artwork(root,index)
     png.parent.mkdir(parents=True,exist_ok=True)
     with png.open('xb') as out: out.write(approved)
     digest=hashlib.sha256(approved).hexdigest()
     data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index),"brand":brand,
           "image":{"filename":png.name,"sha256":digest,"width":ARTWORK_SIZE[0],"height":ARTWORK_SIZE[1]}}
+    data["mode"] = "MANUAL" if manual else "SCHEDULED"
+    data["target_sast"] = None if manual else now.replace(hour=10,minute=30,second=0,microsecond=0).isoformat()
     manifest.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return data
 
@@ -231,10 +238,12 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
     if not in_window(): raise Block("publication window expired before reservation")
     reservation=reservation or TagReservation(Path.cwd())
     day_tag="coinoswap-facebook-why-swap-day-"+day
-    coin_tag="coinoswap-facebook-why-swap-coin-"+key
+    coin_tag="coinoswap-facebook-why-swap-coin-"+key+"-"+day
     if reservation._reserve_tag(day_tag,request_id=None)!=day_tag: raise Block("day reservation failed")
     if reservation._reserve_tag(coin_tag,request_id=None)!=coin_tag: raise Block("coin reservation failed")
-    if not in_window(): raise Block("reservation held but slot expired; reconcile manually")
+    if not in_window():
+        reservation._reserve_tag("coinoswap-why-swap-unsent-"+coin_tag,request_id=None)
+        raise Block("slot expired before send; confirmed unsent reservation recorded")
     spec=facebook_page_photo(COINOSWAP_PAGE_ID,data["caption"],base+".png")
     req=Request(PAGE_POST_ENDPOINT,method="POST",data=urlencode({"url":spec.body["url"],"caption":spec.body["caption"],"published":"true"}).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"})
     try:
@@ -270,10 +279,12 @@ def main():
     now=datetime.now(SAST)
     if args.mode=="prepare":
         target=now.replace(hour=10,minute=30,second=0,microsecond=0)
-        if not args.manual and (now.weekday()>=5 or not target-timedelta(minutes=20)<=now<target):
+        if not args.manual and now.weekday()<5 and now >= target and next_coin(ROOT,now.date().isoformat()) is not None:
+            raise Block("scheduled preparation missed 10:30 SAST; check the scheduled receipt")
+        if not args.manual and (now.weekday()>=5 or now < target-timedelta(minutes=20)):
             print("Nonselected trigger; no assets or posts")
             return 0
-        result=prepare(ROOT,now)
+        result=prepare(ROOT,now,args.manual)
         if result:
             print(json.dumps(result,ensure_ascii=False))
             if os.environ.get("GITHUB_OUTPUT"):

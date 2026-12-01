@@ -17,8 +17,8 @@ class WaitTargetTests(unittest.TestCase):
     def test_at_target_may_proceed(self):
         at = datetime.fromisoformat("2026-11-24T19:07:00+02:00")
         self.assertEqual(seconds_until_target(manifest(),now=at),0)
-    def test_120s_grace_but_no_extended_stale_publication(self):
-        at = datetime.fromisoformat("2026-11-24T19:09:00+02:00")
+    def test_60s_grace_but_no_extended_stale_publication(self):
+        at = datetime.fromisoformat("2026-11-24T19:08:00+02:00")
         self.assertEqual(seconds_until_target(manifest(),now=at),0)
         at += timedelta(seconds=1)
         with self.assertRaises(WaitBlocked):
@@ -31,7 +31,7 @@ class WaitTargetTests(unittest.TestCase):
             {"status":"NOT_VALIDATED",**{k:v for k,v in manifest().items() if k!="status"}},
             {**manifest(),"date_sast":"2026-11-23"},
             manifest(target="2026-11-25T00:00:00+02:00"),
-            manifest(checked="2026-11-24T19:09:00+02:00"),
+            manifest(checked="2026-11-24T19:08:00+02:00"),
             {},
         ):
             with self.subTest(item=item):

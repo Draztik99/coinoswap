@@ -26,6 +26,7 @@ def asset():
     return ValidatedAsset(
         date_sast=DAY, target_sast="2026-11-25T12:30:00+02:00",
         image_sha256="a" * 64, caption="CoinoSwap BTC ETH XMR daily rates",
+        quote_expires_at=datetime.fromisoformat("2026-11-25T12:31:00+02:00"),
         display_prices={"BTC":"$1", "ETH":"$2", "XMR":"$3"},
     )
 

@@ -20,7 +20,7 @@ from posting_slots import expected_prepare_time, slot_for_date
 # Start a selected runner early enough to install dependencies BEFORE quote collection.
 # Quotes are still retrieved only during the original 4-minute freshness window.
 PREWARM_MINUTES = 20
-LATE_START_MINUTES = 7
+GENERATION_CUTOFF_MINUTES = 1
 
 
 class PreparationBlocked(ValueError):
@@ -38,7 +38,7 @@ def seconds_until_fresh_window(now: datetime) -> int:
     hour, minute = slot_for_date(now.date())
     target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     earliest = target - timedelta(minutes=PREWARM_MINUTES)
-    cutoff = target + timedelta(minutes=LATE_START_MINUTES)
+    cutoff = target - timedelta(minutes=GENERATION_CUTOFF_MINUTES)
     if not earliest <= now < cutoff:
         raise PreparationBlocked("outside today's selected prewarm/cutoff window")
     prep_hour, prep_minute = expected_prepare_time(now.date())
@@ -59,7 +59,7 @@ def decide_preparation(
     prep = expected_prepare_time(now.date())
     target_minutes = chosen[0] * 60 + chosen[1]
     now_minutes = now.hour * 60 + now.minute
-    selected = emergency or (target_minutes - PREWARM_MINUTES <= now_minutes < target_minutes + LATE_START_MINUTES)
+    selected = emergency or (target_minutes - PREWARM_MINUTES <= now_minutes < target_minutes - GENERATION_CUTOFF_MINUTES)
     if not selected:
         return False, "outside selected preparation window"
     day = now.date().isoformat()
@@ -94,6 +94,22 @@ def decide_preparation(
     return False, "already generated and checksum-verified: no duplicate"
 
 
+def resumable(now, assets_dir=Path("docs/daily-rates")):
+    day = now.date().isoformat()
+    h, m = slot_for_date(now.date())
+    target = now.replace(hour=h, minute=m, second=0, microsecond=0)
+    if not target - timedelta(minutes=4) <= now <= target + timedelta(seconds=60):
+        return False
+    manifest = assets_dir / (day + ".json")
+    if not manifest.exists() or (assets_dir / "facebook-publications" / (day + ".json")).exists():
+        return False
+    audit = json.loads(manifest.read_text())
+    experiment = audit.get("experiment", {})
+    return (audit.get("status") == "VALIDATED" and audit.get("date_sast") == day
+            and audit.get("target_sast") == target.isoformat() and experiment.get("eligible") is True
+            and experiment.get("mode") == "RANDOMIZED" and (assets_dir / (day + ".png")).is_file())
+
+
 def main() -> int:
     now = datetime.now(ZoneInfo("Africa/Johannesburg"))
     chosen = slot_for_date(now.date())
@@ -106,12 +122,13 @@ def main() -> int:
         return 2
     print(
         f"Today {now.date()}: selected publication {chosen[0]:02}:{chosen[1]:02} SAST; "
-        f"prewarm up to {PREWARM_MINUTES} minutes ahead; fresh quotes start {prep[0]:02}:{prep[1]:02}, late start allowed up to {LATE_START_MINUTES} minutes after target. "
+        f"prewarm up to {PREWARM_MINUTES} minutes ahead; fresh quotes start {prep[0]:02}:{prep[1]:02}, generation closes one minute before target. "
         f"Run at {now:%H:%M:%S} SAST. selected={selected}; reason={reason}"
     )
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
             handle.write("selected=" + ("true" if selected else "false") + "\n")
+            handle.write("resume=" + ("true" if not emergency and resumable(now) else "false") + "\n")
             handle.write("reason=" + reason + "\n")
     return 0
 

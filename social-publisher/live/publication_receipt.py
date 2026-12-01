@@ -75,6 +75,16 @@ def verified_receipt(
     if not isinstance(at_sast, datetime) or at_sast.tzinfo is None or at_sast.utcoffset() is None:
         raise ReceiptRejected("timezone-aware publication timestamp required")
     stamp = at_sast.astimezone(SAST)
+    delivery_times = {}
+    if provider_result.get("sent_at_sast"):
+        sent = datetime.fromisoformat(provider_result["sent_at_sast"])
+        verified = datetime.fromisoformat(provider_result["verified_at_sast"])
+        if sent.utcoffset() is None or verified.utcoffset() is None or verified < sent:
+            raise ReceiptRejected("invalid delivery timestamps")
+        stamp = sent.astimezone(SAST)
+        delivery_times = {"sent_at_sast":stamp.isoformat(), "verified_at_sast":verified.isoformat(),
+                          "mode":source_audit.get("experiment",{}).get("mode","UNCLASSIFIED"),
+                          "target_sast":source_audit.get("target_sast")}
     if stamp.date().isoformat() != date_sast:
         raise ReceiptRejected("publication timestamp is for a different SAST date")
     try:
@@ -87,6 +97,7 @@ def verified_receipt(
     if not -5 <= delta <= 120:
         raise ReceiptRejected("publication receipt outside the target window")
     return {
+        **delivery_times,
         "receipt_version": RECEIPT_VERSION,
         "date_sast": date_sast,
         "platform": "facebook",
