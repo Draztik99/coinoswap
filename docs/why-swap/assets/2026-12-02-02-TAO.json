@@ -1,0 +1,21 @@
+{
+  "status": "VALIDATED",
+  "date_sast": "2026-12-02",
+  "coin_key": "02-TAO",
+  "caption": "Why swap Bittensor ($TAO) on CoinoSwap? ⚡\n\nExploring TAO? Compare available swap offers without checking exchanges one by one.\n\n✅ We provide No-KYC options, depending on the provider and route.\n✅ Compare available exchange offers in one place.\n✅ No CoinoSwap account needed.\n\n🔄 Ready to swap TAO? Visit https://www.coinoswap.com\n\n#TAO #CoinoSwap #CryptoSwap",
+  "brand": {
+    "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+    "artwork_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "02-TAO"
+  },
+  "image": {
+    "filename": "2026-12-02-02-TAO.png",
+    "sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+    "width": 1536,
+    "height": 1024
+  },
+  "mode": "MANUAL",
+  "target_sast": null
+}
