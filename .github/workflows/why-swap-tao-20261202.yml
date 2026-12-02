@@ -1,0 +1,28 @@
+name: CoinoSwap authorized TAO Facebook post for 2 December
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/why-swap-tao-20261202.yml']
+permissions:
+  contents: write
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - name: Verify one-time request date and TAO queue position
+        run: |
+          set -euo pipefail
+          test "$(TZ=Africa/Johannesburg date +%F)" = 2026-12-02
+          git diff --name-only --diff-filter=A HEAD^ HEAD -- .github/workflows/why-swap-tao-20261202.yml | grep -Fx '.github/workflows/why-swap-tao-20261202.yml'
+          test -f docs/why-swap/facebook-publications/01-SOL.json
+          test ! -e docs/why-swap/facebook-publications/02-TAO.json
+  why-swap:
+    needs: request
+    uses: ./.github/workflows/why-swap.yml
+    with:
+      approval: I_APPROVE_COINOSWAP_WHY_SWAP_FB
+      request_date_sast: '2026-12-02'
+    secrets: inherit
