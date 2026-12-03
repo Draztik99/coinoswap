@@ -11,6 +11,7 @@ class BackupClockTests(unittest.TestCase):
         request = {"date_sast": "2026-12-04", "mode": "scheduled"}
         now = datetime(2026, 12, 4, 10, 5, tzinfo=SAST)
         self.assertEqual(delay_for(request, now), 300)
+        self.assertEqual(delay_for(request, now.replace(hour=9, minute=56)), 840)
         self.assertEqual(delay_for(request, now.replace(minute=18)), 0)
         for outside in (now.replace(minute=28), now.replace(day=5), now.replace(hour=9)):
             with self.assertRaises(ValueError):

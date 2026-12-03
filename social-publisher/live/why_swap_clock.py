@@ -16,9 +16,9 @@ def delay_for(request, now):
         return None
     if request != {"date_sast": day, "mode": "scheduled"}:
         raise ValueError("Invalid or expired Why Swap clock request")
-    if now.weekday() >= 5 or not local_time(10) <= now.time() < local_time(10, 28):
+    if now.weekday() >= 5 or not local_time(9, 45) <= now.time() < local_time(10, 28):
         raise ValueError("Outside the Why Swap preparation window")
-    opens = now.replace(minute=10, second=0, microsecond=0)
+    opens = now.replace(hour=10, minute=10, second=0, microsecond=0)
     return max(0, (opens - now).total_seconds())
 
 
