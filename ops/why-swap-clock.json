@@ -1,1 +1,4 @@
-{"date_sast":"2026-12-03","mode":"verify"}
+{
+  "date_sast": "2026-12-03",
+  "mode": "verify"
+}
