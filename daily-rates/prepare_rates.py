@@ -1,5 +1,6 @@
 """Fail-closed CoinoSwap price/image preparation. NEVER publishes to social media."""
 import os,sys,json,math,hashlib
+import time
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from zoneinfo import ZoneInfo
@@ -92,6 +93,29 @@ def kraken():
         out[sym]=checked(sym,'Kraken',last[0],last[2],unix=True)
     return out
 
+def scheduled_quotes(key, target):
+    """Collect a pair that can survive the full 60-second publication window."""
+    minimum_stamp = target + timedelta(seconds=60) - timedelta(minutes=5)
+    cutoff = target - timedelta(minutes=1)
+    while True:
+        try:
+            primary, secondary = cmc(key), kraken()
+            for symbol in COINS:
+                for observation in (primary[symbol], secondary[symbol]):
+                    stamp = datetime.fromisoformat(observation['updated_sast'])
+                    if not minimum_stamp <= stamp <= target:
+                        raise Block(f'{symbol} quote expires during the posting window')
+                price = primary[symbol]['usd']
+                if 100 * abs(price - secondary[symbol]['usd']) / price > COINS[symbol][2]:
+                    raise Block(f'{symbol} source deviation exceeds limit')
+            return primary, secondary
+        except Block:
+            # Retry read-only providers while there is still time to render and commit.
+            if datetime.now(SAST) + timedelta(seconds=25) >= cutoff:
+                raise
+            time.sleep(15)
+
+
 def main():
     now=datetime.now(SAST)
     emergency=os.environ.get('EMERGENCY_RATES','').lower()=='true'
@@ -108,8 +132,10 @@ def main():
             raise Block('Outside selected fresh-price generation window; no shifted slot')
     key=os.environ.get('CMC_API_KEY','').strip()
     if not key: raise Block('CMC_API_KEY Actions secret missing')
-    primary=cmc(key)
-    secondary=kraken()
+    if emergency:
+        primary, secondary = cmc(key), kraken()
+    else:
+        primary, secondary = scheduled_quotes(key, nominal)
     # Scheduled experiment targets are immutable; manual recovery is distinct.
     quote_finished = datetime.now(SAST)
     if emergency:

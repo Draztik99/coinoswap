@@ -1,0 +1,28 @@
+name: CoinoSwap Why Swap independent clock
+on:
+  push:
+    branches: [main]
+    paths: ['ops/why-swap-clock.json']
+permissions:
+  contents: read
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      day: ${{ steps.clock.outputs.day }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: clock
+        run: python social-publisher/live/why_swap_clock.py
+  wake-publisher:
+    needs: clock
+    if: needs.clock.outputs.day != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/why-swap.yml
+    with:
+      approval: ''
+      backup_trigger: true
+      request_date_sast: ${{ needs.clock.outputs.day }}
+    secrets: inherit

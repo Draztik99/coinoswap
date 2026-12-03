@@ -119,7 +119,7 @@ class PreparationGateTests(unittest.TestCase):
 
     def test_generator_preserves_randomized_target_after_quote_collection(self):
         source = (Path(__file__).resolve().parents[1] / "prepare_rates.py").read_text()
-        self.assertLess(source.index("secondary=kraken()"), source.index("quote_finished = datetime.now(SAST)"))
+        self.assertLess(source.index("primary, secondary = scheduled_quotes(key, nominal)"), source.index("quote_finished = datetime.now(SAST)"))
         self.assertIn("no shifted slot", source)
         self.assertNotIn("target = max(original_target, safe_target)", source)
         self.assertIn("'eligible':not emergency", source)
