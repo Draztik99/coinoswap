@@ -15,6 +15,10 @@ on:
         default: false
   workflow_call:
     inputs:
+      backup_trigger:
+        required: false
+        type: boolean
+        default: false
       approval:
         required: true
         type: string
@@ -28,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && !inputs.approval) || inputs.approval == 'I_APPROVE_COINOSWAP_WHY_SWAP_FB')
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true' && (github.event_name == 'schedule' || ((github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.request_date_sast != '')) && inputs.backup_trigger == true && !inputs.approval) || inputs.approval == 'I_APPROVE_COINOSWAP_WHY_SWAP_FB')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: facebook-live
