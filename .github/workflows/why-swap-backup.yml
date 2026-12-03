@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       day: ${{ steps.clock.outputs.day }}
+      read_only: ${{ steps.clock.outputs.read_only }}
     steps:
       - uses: actions/checkout@v6
       - id: clock
@@ -23,6 +24,7 @@ jobs:
     uses: ./.github/workflows/why-swap.yml
     with:
       approval: ''
+      read_only: ${{ needs.clock.outputs.read_only == 'true' }}
       backup_trigger: true
       request_date_sast: ${{ needs.clock.outputs.day }}
     secrets: inherit
