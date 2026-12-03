@@ -15,13 +15,18 @@ on:
         default: false
   workflow_call:
     inputs:
+      read_only:
+        required: false
+        type: boolean
+        default: false
       backup_trigger:
         required: false
         type: boolean
         default: false
       approval:
-        required: true
+        required: false
         type: string
+        default: ""
       request_date_sast:
         required: true
         type: string
@@ -64,7 +69,16 @@ jobs:
             sudo apt-get install -y fonts-lato
           fi
           python -m pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
+      - name: Verify live Page identity and upcoming approved artwork (NO POST)
+        if: inputs.read_only == true
+        env:
+          COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python social-publisher/facebook_health.py --check
+          python social-publisher/facebook_page_preflight.py --check
+          python social-publisher/live/why_swap_preflight.py
       - name: Reconcile held coin against Meta before choosing the next coin
+        if: inputs.read_only != true
         env:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
         run: |
@@ -80,6 +94,7 @@ jobs:
       # The publisher fails closed unless the original master AND the exact per-coin artwork pass the approval registry and byte-level checksum checks.
       - name: Prepare next coin from visually approved artwork only (NO POST)
         id: prepare
+        if: inputs.read_only != true
         run: |
           set -euo pipefail
           if [ "$MANUAL" = true ]; then

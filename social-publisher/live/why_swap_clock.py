@@ -26,7 +26,10 @@ def main():
     request = json.loads(Path("ops/why-swap-clock.json").read_text())
     delay = delay_for(request, datetime.now(SAST))
     if delay is None:
-        print("Read-only clock check received. Publisher skipped.")
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            print("day=" + request["date_sast"], file=output)
+            print("read_only=true", file=output)
+        print("Read-only publisher verification requested.")
         return
     if delay:
         time.sleep(delay)
