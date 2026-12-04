@@ -145,6 +145,10 @@ class Pipeline(unittest.TestCase):
                 with Image.open(__import__("io").BytesIO(png)) as im:
                     self.assertEqual(im.size,(1536,1024))
                     self.assertEqual(im.format,"PNG")
+                    # Clear space after the official wordmark must stay dark.
+                    # This catches the pale duplicate p edge in the old master.
+                    clear_space = Image.open(__import__("io").BytesIO(png)).convert("RGB").crop((454, 785, 465, 825))
+                    self.assertLess(max(clear_space.tobytes()), 64)
                     im.verify()
     def test_series_mocked_transport_and_persistent_queue(self):
         class Meta(FakeMeta):

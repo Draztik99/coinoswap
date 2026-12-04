@@ -3,7 +3,8 @@
   "status": "APPROVED",
   "reference": {
     "filename": "image(20261201-140755).png",
-    "description": "User-approved 1536 x 1024 CoinoSwap Why Swap TAO master format. All subsequent coin variants retain the same dark cinematic background, typography hierarchy, orange ticker, metallic coin placement, exact official horizontal white CoinoSwap lockup and coinoswap.com footer."
+    "description": "User-approved 1536 x 1024 CoinoSwap Why Swap TAO master format. All subsequent coin variants retain the same dark cinematic background, typography hierarchy, orange ticker, metallic coin placement, exact official horizontal white CoinoSwap lockup and coinoswap.com footer.",
+    "logo_repair": "Removed the duplicate pale edge after the final p in the CoinoSwap wordmark on 4 December 2026."
   },
   "target_dimensions": {
     "width": 1536,
@@ -16,30 +17,27 @@
     "sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb"
   },
   "master": {
-    "sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+    "sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
     "visual_review": "APPROVED"
   },
   "artwork": {
     "02-TAO": {
-      "sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED"
     },
     "03-LYX": {
-      "sha256": "bfe705c09c47eeab398cea6a6897f57559646423dfb15d05144d0dacba625041",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "caf4c1e47f7c1bfd05e071030bd57c1d7537489ce590cc86a509f67469c35612",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
-      "render": {
-        "type": "master_template_v1",
-        "ticker": "LYX",
-        "descriptor": "CREATOR ECONOMY"
-      }
+      "logo_reference": "https://assets.coingecko.com/coins/images/31010/large/LYX.png?1696529847",
+      "reference_evidence": "LUKSO official lsp-smart-contracts deployments/chains-mainnet.json identifies this icon for chainId 42, currencySymbol LYX."
     },
     "04-ZEC": {
-      "sha256": "e4da155ffb64678f659dd766826b98a200aa2a811282f22f12aaed017d2bdd9c",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "1841686bfb6ec0ac0d5ded5568049cb9fe39ccfa085a1e7737cdb7bb17ca5d51",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -49,8 +47,8 @@
       }
     },
     "05-XLM": {
-      "sha256": "ced586bb31a372dc1443451ce8dca6567d3e370388fe9aee65f6a7aad8481085",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "b3faafe0345ae55868bdc0b373eaa58a85900b1ed209e6a6f110236da329e8cd",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -60,8 +58,8 @@
       }
     },
     "06-TON": {
-      "sha256": "9d5a7bed307d756c5bc2cb1f213df74dd861df55a3f12b1f44b5f86d05cebae4",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "cbe3963adf999ecff88b4384324164713c9e6ea40ea39b4bb819036b12c34e62",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -71,8 +69,8 @@
       }
     },
     "07-DGB": {
-      "sha256": "65cdd7a566b210ba86051ad17fa1e40f84f4380c49281599043d3aaacbb95afc",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "a9b298868ab12f339088749dcb93fa48db8b0f4be21f17a1172fa3d679fbe2e2",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -82,8 +80,8 @@
       }
     },
     "08-KAS": {
-      "sha256": "43d1459206bb41a8048e08d605e93220904a3bfcc1cd8dd144ac0d6827fd05d7",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "42bfd22878f153ab0ff27c1fe1370a1b628d4104d6194d342b6349e6f4beee07",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -93,8 +91,8 @@
       }
     },
     "09-BDX": {
-      "sha256": "0fff880700e19323e3d1071eab6eed89d2854dba11c653ac9b85b6069de30117",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "9e85403867136b4c5cace999a135cf002ba376984a4eaae994210fa345f63a9a",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -104,8 +102,8 @@
       }
     },
     "10-TRX": {
-      "sha256": "f9cbe156d9521cc98d0827f46ad189f5d5bf1399cb173e582f7a1d3c6802794d",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "0688ede401c942f56d0c2c0a75edea7dc8b3fcc3d248d48b64eba81ad72d82ab",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -115,8 +113,8 @@
       }
     },
     "11-USDC": {
-      "sha256": "e62337130bdbec94b34b05b66b893c0fd581f1cba5887b59c8f424b98b4ca267",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "d11c156ad4d88bb73c315329acc19bc3fbde60285ca54fd69427c5299f0f9f7b",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -126,8 +124,8 @@
       }
     },
     "12-USDT": {
-      "sha256": "143a9b1d20acd3e44b10f06848dfdee1bea3def206f04417a69ab28f6d3701b1",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "b67e260aae4c92b127df736630f2c7ace3e1645bbad6d64c2dac0ae78f995b6a",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -137,8 +135,8 @@
       }
     },
     "13-DCR": {
-      "sha256": "5691b4da39e99b04edd37f73e98f53fc180568a52251fddebca80a06676ce8e0",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "e881768a33204b331ffd715ed6dc664641b5c3583939a35fedfc53fcd880405b",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {
@@ -148,8 +146,8 @@
       }
     },
     "14-LTC": {
-      "sha256": "6d00d00d4ff7049d3c4f36653e5bb25fd331372c32c98854f3fa62ce92f183c4",
-      "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+      "sha256": "a736c96022cbba705bd5914c038486ebb90c0bef33de54928951c1fe1f7a2f2e",
+      "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
       "visual_review": "APPROVED",
       "render": {

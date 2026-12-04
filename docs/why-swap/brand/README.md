@@ -36,3 +36,7 @@ BLACK files are for light backgrounds:
 ## Runtime dependencies
 
 The Why Swap workflow installs `opencv-python-headless==4.13.0.92` alongside `Pillow==12.3.0`. The renderer uses OpenCV inpainting to remove only the old ticker, descriptor and coin-face mark before drawing the approved variant. The master logo/footer and gold coin rim remain intact.
+
+The master wordmark was repaired on 4 December 2026 to remove a pale duplicate edge after the final p. Remaining variants inherit this repaired footer. Historical dated sources and publication receipts retain their original checksums.
+
+The corrected 03-LYX.png uses the rounded LYX token emblem referenced by LUKSO in its official chain configuration, replacing the approximate drawn hexagon.
