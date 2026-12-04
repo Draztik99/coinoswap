@@ -1,0 +1,20 @@
+{
+  "date_sast": "2026-12-04",
+  "github_run_id": "47310489501",
+  "github_run_url": "https://github.com/Draztik99/coinoswap/actions/runs/47310489501",
+  "mode": "RANDOMIZED",
+  "page_id": "108130358772133",
+  "platform": "facebook",
+  "provider_post_id": "108130358772133_1147532928171808",
+  "public_url": "https://www.facebook.com/photo.php?fbid=1147532914838476&set=a.537392199185887&type=3",
+  "published_at_sast": "2026-12-04T12:00:03+02:00",
+  "receipt_version": 1,
+  "reservation_tag": "coinoswap-facebook-daily-rates-2026-12-04",
+  "sent_at_sast": "2026-12-04T12:00:03.216409+02:00",
+  "source_commit": "ea8482f57d839b407aa89236b86fc4f9a40ecd9c",
+  "source_image_sha256": "3b71eb6bc8a51b33444c2586846fadb859d938f6eb790ac507920ac4b66f140c",
+  "status": "PUBLISHED",
+  "target_sast": "2026-12-04T12:00:00+02:00",
+  "verification": "META_PAGE_PHOTO_READBACK",
+  "verified_at_sast": "2026-12-04T12:00:07.621859+02:00"
+}
