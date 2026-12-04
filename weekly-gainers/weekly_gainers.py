@@ -16,7 +16,7 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
 import requests
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'social-publisher'))
@@ -128,7 +128,10 @@ def render(coins, now, logos):
         y = 210 + index * 140
         icon = logos[coin['id']].convert('RGBA')
         icon.thumbnail((78, 78), Image.Resampling.LANCZOS)
-        canvas.paste(icon, (930 + (78-icon.width)//2, y-39 + (78-icon.height)//2), icon)
+        mask = Image.new('L', icon.size, 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, icon.width-1, icon.height-1), fill=255)
+        mask = ImageChops.multiply(mask, icon.getchannel('A'))
+        canvas.paste(icon, (930 + (78-icon.width)//2, y-39 + (78-icon.height)//2), mask)
         gain = f"+{coin['gain']:.1f}%"
         gain_font = fitted(draw, gain, 280, 58)
         draw.text((1825, y), gain, font=gain_font, fill='#FFA400', anchor='rm')
@@ -210,6 +213,8 @@ def publish(now, sha, manual=False):
         current = datetime.now(SAST)
         age = (current-datetime.fromisoformat(data['prepared_at_sast'])).total_seconds()
         return (current.date().isoformat() == day and 0 <= age <= 900
+                and all(-60 <= (current-datetime.fromisoformat(c['quote_updated_at'])).total_seconds() <= 900
+                        for c in data['coins'])
                 and (manual or (current.weekday() == 4 and 0 <= (current-target).total_seconds() <= 300)))
     if not in_window():
         raise Block('outside Friday 15:00 SAST publication window or stale data')
