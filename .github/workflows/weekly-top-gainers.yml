@@ -45,7 +45,6 @@ jobs:
       - name: Read-only deployment readiness (push and unapproved manual runs)
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')
         env:
-          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
         run: |
           python social-publisher/facebook_health.py --check
@@ -68,8 +67,6 @@ jobs:
           fi
       - name: Prepare fresh ranked data and artwork
         if: steps.gate.outputs.selected == 'true'
-        env:
-          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
         run: |
           if [ "$MANUAL" = true ]; then
             python weekly-gainers/weekly_gainers.py prepare --manual

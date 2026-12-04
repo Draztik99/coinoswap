@@ -47,16 +47,16 @@ def caption(coins):
     master = CAPTION.read_text(encoding='utf-8').strip().split('\n\n')
     if len(master) != 3:
         raise Block('master caption must contain heading, five rows and footer')
-    rows = '\n'.join(f"{c['name']} ${c['symbol']} +{c['gain']:.1f}%" for c in coins)
+    rows = '\n'.join(f"{c['name']} ${c['symbol'].lstrip('$')} +{c['gain']:.1f}%" for c in coins)
     return master[0] + '\n\n' + rows + '\n\n' + master[2]
 
 
 def select_coins(payload, now):
     if int(payload.get('status', {}).get('error_code', -1)) != 0:
-        raise Block('CoinMarketCap API returned an error')
+        raise Block('market data API returned an error')
     records = payload.get('data')
     if not isinstance(records, list):
-        raise Block('CoinMarketCap ranked listing missing')
+        raise Block('ranked market listing missing')
     eligible = []
     ranks = set()
     ids = set()
@@ -75,7 +75,7 @@ def select_coins(payload, now):
         if not isinstance(usd, dict):
             raise Block('USD quote missing')
         stamp = datetime.fromisoformat(usd['last_updated'].replace('Z', '+00:00'))
-        if stamp.tzinfo is None or not -60 <= (now - stamp).total_seconds() <= 900:
+        if stamp.tzinfo is None or not -60 <= (now - stamp).total_seconds() <= 86400:
             raise Block('stale ranked market snapshot')
         change = usd.get('percent_change_7d')
         if change is None:  # New listings without seven-day history are ineligible.
@@ -88,15 +88,18 @@ def select_coins(payload, now):
         name, symbol, asset_id = row.get('name'), row.get('symbol'), row.get('id')
         if (not isinstance(name, str) or not name.strip() or len(name) > 120
                 or not isinstance(symbol, str) or not symbol.isprintable() or not 1 <= len(symbol) <= 40
-                or type(asset_id) is not int or asset_id <= 0):
+                or not ((type(asset_id) is int and asset_id > 0) or
+                        (isinstance(asset_id, str) and re.fullmatch(r'[a-z0-9-]+', asset_id)))):
             raise Block('invalid coin identity')
-        eligible.append(dict(id=asset_id, name=name, symbol=symbol, gain=gain,
+        eligible.append(dict(id=asset_id, name=name, symbol=symbol, gain=gain, logo_url=row.get('image'),
                              market_cap_rank=rank, quote_updated_at=stamp.isoformat()))
     if ranks != set(range(1, 301)):
         raise Block('incomplete top-300 market-cap listing')
     winners = sorted(eligible, key=lambda c: (-c['gain'], c['market_cap_rank']))[:5]
     if len(winners) != 5:
         raise Block('fewer than five positive seven-day gainers')
+    if any((now-datetime.fromisoformat(c['quote_updated_at'])).total_seconds() > 900 for c in winners):
+        raise Block('selected gainer quote is stale')
     return winners
 
 
@@ -139,17 +142,32 @@ def render(coins, now, logos):
 
 
 def prepare(now):
-    key = os.environ.get('CMC_API_KEY', '').strip()
-    if not key:
-        raise Block('CMC_API_KEY secret missing')
-    response = requests.get('https://pro-api.coinmarketcap.com/v3/cryptocurrency/listings/latest',
-        params={'start': 1, 'limit': 300, 'sort': 'market_cap', 'sort_dir': 'desc', 'convert': 'USD'},
-        headers={'X-CMC_PRO_API_KEY': key}, timeout=25)
-    response.raise_for_status()
-    coins = select_coins(response.json(), datetime.now(SAST))
+    records = []
+    for page, count in ((1, 250), (2, 250)):
+        for attempt in range(3):
+            response = requests.get('https://api.coingecko.com/api/v3/coins/markets',
+                params={'vs_currency': 'usd', 'order': 'market_cap_desc', 'per_page': count,
+                        'page': page, 'price_change_percentage': '7d'}, timeout=25)
+            if response.status_code != 429 or attempt == 2:
+                break
+            time.sleep(20)
+        response.raise_for_status()
+        page_rows = response.json()
+        if not isinstance(page_rows, list):
+            raise Block('CoinGecko market listing missing')
+        records.extend(page_rows)
+    normalized = {'status': {'error_code': 0}, 'data': [dict(
+        id=row['id'], name=row['name'], symbol=row['symbol'].upper(), image=row['image'],
+        cmc_rank=row.get('market_cap_rank'), quote={'USD': dict(last_updated=row['last_updated'],
+        percent_change_7d=row.get('price_change_percentage_7d_in_currency'))}) for row in records]}
+    coins = select_coins(normalized, datetime.now(SAST))
     logos = {}
     for coin in coins:
-        response = requests.get(f"https://s2.coinmarketcap.com/static/img/coins/128x128/{coin['id']}.png", timeout=15)
+        from urllib.parse import urlsplit
+        location = urlsplit(coin['logo_url'])
+        if location.scheme != 'https' or location.hostname not in {'coin-images.coingecko.com', 'assets.coingecko.com'}:
+            raise Block('unrecognized provider logo host')
+        response = requests.get(coin['logo_url'], timeout=15)
         response.raise_for_status()
         if len(response.content) > 1_000_000:
             raise Block('coin logo response too large')
@@ -158,7 +176,7 @@ def prepare(now):
     png = render(coins, now, logos)
     data = dict(status='VALIDATED', date_sast=now.date().isoformat(),
         target_sast=target_for(now).isoformat(), prepared_at_sast=datetime.now(SAST).isoformat(),
-        source='CoinMarketCap', universe='market_cap_rank_1_to_300', period='7d', coins=coins,
+        source='CoinGecko', universe='market_cap_rank_1_to_300', period='7d', coins=coins,
         caption=caption(coins), image_sha256=hashlib.sha256(png).hexdigest(),
         template_sha256=hashlib.sha256(TEMPLATE.read_bytes()).hexdigest())
     ROOT.mkdir(parents=True, exist_ok=True)
