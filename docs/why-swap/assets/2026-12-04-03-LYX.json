@@ -1,0 +1,21 @@
+{
+  "status": "VALIDATED",
+  "date_sast": "2026-12-04",
+  "coin_key": "03-LYX",
+  "caption": "Why swap LUKSO ($LYX) on CoinoSwap? ⚡\n\nPlanning your next LYX swap? Discover available routes side by side before choosing.\n\n✅ We provide No-KYC options, depending on the provider and route.\n✅ Compare available exchange offers in one place.\n✅ No CoinoSwap account needed.\n\n🔄 Ready to swap LYX? Visit https://www.coinoswap.com\n\n#LYX #CoinoSwap #CryptoSwap",
+  "brand": {
+    "master_sha256": "d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57",
+    "artwork_sha256": "bfe705c09c47eeab398cea6a6897f57559646423dfb15d05144d0dacba625041",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "03-LYX"
+  },
+  "image": {
+    "filename": "2026-12-04-03-LYX.png",
+    "sha256": "bfe705c09c47eeab398cea6a6897f57559646423dfb15d05144d0dacba625041",
+    "width": 1536,
+    "height": 1024
+  },
+  "mode": "SCHEDULED",
+  "target_sast": "2026-12-04T10:30:00+02:00"
+}
