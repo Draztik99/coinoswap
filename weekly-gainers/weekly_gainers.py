@@ -75,7 +75,7 @@ def select_coins(payload, now):
         if not isinstance(usd, dict):
             raise Block('USD quote missing')
         stamp = datetime.fromisoformat(usd['last_updated'].replace('Z', '+00:00'))
-        if stamp.tzinfo is None or not -60 <= (now - stamp).total_seconds() <= 86400:
+        if stamp.tzinfo is None or (now - stamp).total_seconds() < -60:
             raise Block('stale ranked market snapshot')
         change = usd.get('percent_change_7d')
         if change is None:  # New listings without seven-day history are ineligible.

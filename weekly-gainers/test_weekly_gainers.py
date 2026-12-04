@@ -26,7 +26,7 @@ class WeeklyGainersTests(unittest.TestCase):
             select_coins(self.payload, self.now)
 
     def test_stale_snapshot_blocks(self):
-        self.payload['data'][0]['quote']['USD']['last_updated'] = '2026-12-10T10:00:00+02:00'
+        self.payload['data'][-1]['quote']['USD']['last_updated'] = '2026-12-10T10:00:00+02:00'
         with self.assertRaises(Block):
             select_coins(self.payload, self.now)
 
