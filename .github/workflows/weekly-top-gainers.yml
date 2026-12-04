@@ -1,0 +1,134 @@
+name: CoinoSwap Weekly Top Gainers — Direct Facebook
+on:
+  schedule:
+    # Prewarm the runner for Friday 15:00 SAST (13:00 UTC).
+    - cron: '40,45,50,55 12 * * 5'
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: 'For an immediate manual post, type I_APPROVE_COINOSWAP_WEEKLY_GAINERS_FB'
+        type: string
+        default: ''
+  push:
+    branches: [main]
+    paths:
+      - 'weekly-gainers/**'
+      - '.github/workflows/weekly-top-gainers.yml'
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-facebook-weekly-gainers
+  cancel-in-progress: false
+jobs:
+  weekly-gainers:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WEEKLY_GAINERS_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    environment: facebook-live
+    timeout-minutes: 35
+    env:
+      MANUAL: ${{ inputs.approval == 'I_APPROVE_COINOSWAP_WEEKLY_GAINERS_FB' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install existing rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-lato
+          pip install -r daily-rates/requirements.txt
+      - name: Validate selection and rendering offline
+        run: python -m unittest discover -s weekly-gainers -p 'test_*.py'
+      - name: Read-only deployment readiness (push and unapproved manual runs)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')
+        env:
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+          COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python social-publisher/facebook_health.py --check
+          python weekly-gainers/weekly_gainers.py prepare --manual
+          echo 'Fresh top-300 data, five provider logos, master renderer and Page identity verified. No post sent by readiness check.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain readiness preview
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-gainers-readiness
+          path: docs/weekly-gainers/
+      - name: Check slot and durable reservation
+        id: gate
+        if: github.event_name == 'schedule' || env.MANUAL == 'true'
+        run: |
+          if [ "$MANUAL" = true ]; then
+            python weekly-gainers/weekly_gainers.py gate --manual
+          else
+            python weekly-gainers/weekly_gainers.py gate
+          fi
+      - name: Prepare fresh ranked data and artwork
+        if: steps.gate.outputs.selected == 'true'
+        env:
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+        run: |
+          if [ "$MANUAL" = true ]; then
+            python weekly-gainers/weekly_gainers.py prepare --manual
+          else
+            python weekly-gainers/weekly_gainers.py prepare
+          fi
+      - name: Persist immutable weekly image and audit
+        id: save
+        if: steps.gate.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name 'CoinoSwap Weekly Gainers Bot'
+          git config user.email 'coinoswap-weekly-gainers@users.noreply.github.com'
+          day=$(TZ=Africa/Johannesburg date +%F)
+          git add "docs/weekly-gainers/$day.png" "docs/weekly-gainers/$day.json"
+          git commit -m "Prepare Weekly Top Gainers $day"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Publish at Friday 15:00 SAST and verify Facebook (one send)
+        if: steps.save.outputs.sha != ''
+        env:
+          SOURCE_SHA: ${{ steps.save.outputs.sha }}
+          WEEKLY_GAINERS_APPROVAL: I_APPROVE_COINOSWAP_WEEKLY_GAINERS_FB
+          COINOSWAP_METRICOOL_FB_DISABLED: confirmed
+          COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "$MANUAL" = true ]; then
+            python weekly-gainers/weekly_gainers.py publish --manual --commit-sha "$SOURCE_SHA"
+          else
+            python weekly-gainers/weekly_gainers.py publish --commit-sha "$SOURCE_SHA"
+          fi
+      - name: Persist verified Facebook receipt
+        if: steps.save.outputs.sha != ''
+        run: |
+          set -euo pipefail
+          git add docs/weekly-gainers/facebook-publications/
+          git commit -m 'Record verified Weekly Top Gainers Facebook publication'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          echo 'Facebook may already be live. Inspect receipt artifacts before any retry.' >&2
+          exit 1
+      - name: Retain source and receipts even if persistence fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-gainers-source-and-receipts
+          path: docs/weekly-gainers/
+          if-no-files-found: ignore
+      - name: Record failure for operator
+        if: failure()
+        run: echo 'Weekly Top Gainers failed. Inspect logs and any durable reservation before another publication attempt.' >> "$GITHUB_STEP_SUMMARY"
