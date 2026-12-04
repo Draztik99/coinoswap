@@ -1,0 +1,72 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-04",
+  "checked_at_sast": "2026-12-04T11:56:48+02:00",
+  "target_sast": "2026-12-04T12:00:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 50457.09,
+      "coinmarketcap": {
+        "usd": 50457.089097180324,
+        "updated_sast": "2026-12-04T11:56:03+02:00",
+        "age_seconds": 44.0
+      },
+      "kraken": {
+        "usd": 50468.4,
+        "updated_sast": "2026-12-04T11:56:46+02:00",
+        "age_seconds": 0.2
+      },
+      "deviation_pct": 0.02242,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1543.18,
+      "coinmarketcap": {
+        "usd": 1543.1806723940233,
+        "updated_sast": "2026-12-04T11:56:03+02:00",
+        "age_seconds": 44.0
+      },
+      "kraken": {
+        "usd": 1543.03,
+        "updated_sast": "2026-12-04T11:56:43+02:00",
+        "age_seconds": 4.1
+      },
+      "deviation_pct": 0.00976,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 343.77,
+      "coinmarketcap": {
+        "usd": 343.77346039516465,
+        "updated_sast": "2026-12-04T11:56:03+02:00",
+        "age_seconds": 44.0
+      },
+      "kraken": {
+        "usd": 342.23,
+        "updated_sast": "2026-12-04T11:56:46+02:00",
+        "age_seconds": 1.1
+      },
+      "deviation_pct": 0.44898,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "12:00",
+    "week_start_sast": "2026-11-30",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-04.png",
+    "sha256": "3b71eb6bc8a51b33444c2586846fadb859d938f6eb790ac507920ac4b66f140c",
+    "width": 1536,
+    "height": 1024
+  },
+  "display_prices": {
+    "BTC": "$50,457.09",
+    "ETH": "$1,543.18",
+    "XMR": "$343.77"
+  },
+  "caption": "Your 4 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nLess searching, more choice for your next swap.\nCompare offers and swap in one place.\n\nNo account needed.\n\n👉 coinoswap.com\n\n"
+}
