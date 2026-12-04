@@ -21,9 +21,8 @@ def png_chunk(kind, data):
     )
 
 
-def official_size_png():
-    """Valid 1536x1024 true-color PNG, built entirely with Python stdlib."""
-    width, height = 1536, 1024
+def official_size_png(width=1536, height=1024):
+    """Valid true-color PNG, built entirely with Python stdlib."""
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     scanlines = (b"\x00" + (b"\x00" * (width * 3))) * height
     return (
@@ -121,9 +120,18 @@ class AssetReaderTests(unittest.TestCase):
             self.check(r)
 
     def test_publication_window_expired(self):
-        self.check(now=NOW + timedelta(seconds=120))
+        self.check(now=NOW + timedelta(seconds=60))
         with self.assertRaisesRegex(AssetRejected, "window expired"):
-            self.check(now=NOW + timedelta(seconds=121))
+            self.check(now=NOW + timedelta(seconds=61))
+
+    def test_new_landscape_master_dimensions(self):
+        image = official_size_png(1920, 1080)
+        record = example_audit(image)
+        record['image'].update(width=1920, height=1080)
+        self.check(record, image=image)
+        record['image']['width'] = 1536
+        with self.assertRaisesRegex(AssetRejected, 'dimensions differ'):
+            self.check(record, image=image)
 
     def test_price_string_must_match_audit(self):
         r = example_audit(self.image)

@@ -21,6 +21,7 @@ SUPPORTED = {"BTC": 1.0, "ETH": 1.0, "XMR": 2.0}
 MAX_AUDIT_BYTES = 256_000
 MAX_IMAGE_BYTES = 10_000_000
 EXPECTED_SIZE = (1536, 1024)
+SUPPORTED_SIZES = {EXPECTED_SIZE, (1920, 1080)}
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -104,7 +105,7 @@ def validate_asset_pair(audit_bytes: bytes, image_bytes: bytes, *, now: datetime
     if len(image_bytes) < 33 or image_bytes[:8] != PNG_SIGNATURE or image_bytes[12:16] != b"IHDR":
         raise AssetRejected("image is not a PNG with IHDR")
     width, height = struct.unpack(">II", image_bytes[16:24])
-    if (width, height) != EXPECTED_SIZE:
+    if (width, height) not in SUPPORTED_SIZES:
         raise AssetRejected("unexpected PNG dimensions")
     if image_meta.get("width") != width or image_meta.get("height") != height:
         raise AssetRejected("PNG dimensions differ from audit")

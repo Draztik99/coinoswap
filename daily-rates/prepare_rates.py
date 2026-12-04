@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from zoneinfo import ZoneInfo
 import requests
-from render_rates import render
+from render_rates import render, OUTPUT_SIZE
 from posting_slots import slot_for_date, expected_prepare_time
 
 SAST=ZoneInfo('Africa/Johannesburg')
@@ -199,7 +199,7 @@ def main():
                 'date_sast':date,'checked_at_sast':completed.isoformat(timespec='seconds'),
                 'target_sast':target.isoformat(timespec='seconds'),'coins':audits,
                 'experiment':{'slot_sast':f'{slot_for_date(now.date())[0]:02}:{slot_for_date(now.date())[1]:02}', 'week_start_sast':(now.date()-timedelta(days=now.weekday())).isoformat(), 'eligible':not emergency, 'mode':'MANUAL_RECOVERY' if emergency else 'RANDOMIZED'},
-                'image':{'filename':img.name,'sha256':image_hash,'width':1536,'height':1024},
+                'image':{'filename':img.name,'sha256':image_hash,'width':OUTPUT_SIZE[0],'height':OUTPUT_SIZE[1]},
                 'display_prices':strings,'caption':text}
         temp.rename(img)
         audit.write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')

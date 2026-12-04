@@ -39,7 +39,7 @@ class Pipeline(unittest.TestCase):
                 self.assertTrue(obj["experiment"]["eligible"])
                 asset=validate_asset_pair(raw,png,now=NOW+timedelta(minutes=4))
                 self.assertEqual(asset.image_sha256,hashlib.sha256(png).hexdigest())
-                with Image.open(root/(DAY+".png")) as im: self.assertEqual(im.size,(1536,1024)); im.verify()
+                with Image.open(root/(DAY+".png")) as im: self.assertEqual(im.size,(1920,1080)); im.verify()
             finally: os.chdir(prev)
     def fixture_brand(self,root):
         # Synthetic fixtures ONLY. Never install these in the production registry.

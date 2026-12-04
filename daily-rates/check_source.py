@@ -52,7 +52,7 @@ def audit_source(*, date_sast: str, directory: Path) -> dict:
     if len(png) < 33 or not png.startswith(b"\x89PNG\r\n\x1a\n") or png[12:16] != b"IHDR":
         raise SourceMissing("invalid PNG header")
     dimensions = struct.unpack(">II", png[16:24])
-    if dimensions != (1536, 1024) or meta.get("width") != 1536 or meta.get("height") != 1024:
+    if dimensions not in {(1536, 1024), (1920, 1080)} or (meta.get("width"), meta.get("height")) != dimensions:
         raise SourceMissing("unexpected source image dimensions")
     timestamps = []
     for name in ("checked_at_sast", "target_sast"):

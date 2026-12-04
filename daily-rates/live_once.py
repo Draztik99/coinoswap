@@ -3,7 +3,7 @@ import os,sys,json,hashlib
 from datetime import datetime,timedelta
 from pathlib import Path
 from prepare_rates import SAST,COINS,cmc,kraken,Block
-from render_rates import render
+from render_rates import render, OUTPUT_SIZE
 
 def main():
     now=datetime.now(SAST)
@@ -47,7 +47,7 @@ def main():
                 "date_sast":today,"checked_at_sast":done.isoformat(timespec="seconds"),
                 "expires_at_sast":earliest_expiry.isoformat(timespec="seconds"),
                 "coins":results,"display_prices":display,
-                "image":{"filename":final.name,"sha256":digest,"width":1536,"height":1024},
+                "image":{"filename":final.name,"sha256":digest,"width":OUTPUT_SIZE[0],"height":OUTPUT_SIZE[1]},
                 "caption":caption,
                 "publication_note":"User explicitly authorized final live Facebook and Instagram test. Asset generation DOES NOT publish."}
         temporary.rename(final)

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from PIL import Image, UnidentifiedImageError
 
 SOURCE_DIMS = (1536, 1024)
+SUPPORTED_DIMS = {SOURCE_DIMS, (1920, 1080)}
 MAX_X_PNG = 5_000_000
 MAX_FB_PNG = 10_000_000
 MAX_IG_JPEG = 8_000_000
@@ -47,7 +48,7 @@ def prepare_media(source_png: bytes, expected_sha256: str) -> PreparedMedia:
         raise MediaRejected("official PNG too large for Facebook 10 MB image limit")
     try:
         with Image.open(io.BytesIO(source_png)) as decoded:
-            if decoded.format != "PNG" or decoded.size != SOURCE_DIMS:
+            if decoded.format != "PNG" or decoded.size not in SUPPORTED_DIMS:
                 raise MediaRejected("official image format/dimensions do not match")
             decoded.verify()   # validates PNG CRC and decode boundaries
         with Image.open(io.BytesIO(source_png)) as decoded:
@@ -67,7 +68,7 @@ def prepare_media(source_png: bytes, expected_sha256: str) -> PreparedMedia:
         raise MediaRejected("Instagram JPEG size invalid")
     try:
         with Image.open(io.BytesIO(jpeg)) as check:
-            if check.format != "JPEG" or check.size != SOURCE_DIMS:
+            if check.format != "JPEG" or check.size != (width, height):
                 raise MediaRejected("Instagram JPEG decode/size mismatch")
             if check.getexif():
                 raise MediaRejected("unexpected JPEG EXIF")

@@ -3,7 +3,7 @@ import os,sys,json,hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 from prepare_rates import SAST,COINS,cmc,kraken,Block
-from render_rates import render
+from render_rates import render, OUTPUT_SIZE
 
 def main():
     key=os.environ.get("CMC_API_KEY","").strip()
@@ -52,7 +52,7 @@ def main():
        'checked_at_sast':checked_at.isoformat(timespec='seconds'),
        'prices':checks,
        'display_prices':render_prices,
-       'image':{'filename':image.name,'sha256':sha,'width':1536,'height':1024},
+       'image':{'filename':image.name,'sha256':sha,'width':OUTPUT_SIZE[0],'height':OUTPUT_SIZE[1]},
        'caption':caption,
        'warning':'Review preview only. Prices must be REFRESHED AND REVALIDATED before publishing. This workflow does not publish.'
     }
