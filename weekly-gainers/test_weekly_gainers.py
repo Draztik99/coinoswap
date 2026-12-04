@@ -30,6 +30,11 @@ class WeeklyGainersTests(unittest.TestCase):
         with self.assertRaises(Block):
             select_coins(self.payload, self.now)
 
+    def test_unicode_symbols_are_valid_market_records(self):
+        self.payload['data'][-1]['symbol'] = '币安人生'
+        coins = select_coins(self.payload, self.now)
+        self.assertEqual(coins[0]['symbol'], '币安人生')
+
     def test_long_names_render_to_standard_social_size(self):
         coins = select_coins(self.payload, self.now)
         coins[0]['name'] = 'Quantum Resistant Ledger'

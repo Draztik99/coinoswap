@@ -87,7 +87,7 @@ def select_coins(payload, now):
             continue
         name, symbol, asset_id = row.get('name'), row.get('symbol'), row.get('id')
         if (not isinstance(name, str) or not name.strip() or len(name) > 120
-                or not isinstance(symbol, str) or not re.fullmatch(r'[A-Za-z0-9._-]{1,25}', symbol)
+                or not isinstance(symbol, str) or not symbol.isprintable() or not 1 <= len(symbol) <= 40
                 or type(asset_id) is not int or asset_id <= 0):
             raise Block('invalid coin identity')
         eligible.append(dict(id=asset_id, name=name, symbol=symbol, gain=gain,
@@ -268,12 +268,12 @@ def main():
             if now.weekday() != 4 or not target-timedelta(minutes=25) <= now < target+timedelta(minutes=3):
                 raise Block('outside Friday preparation window')
             while datetime.now(SAST) < target-timedelta(minutes=4):
-                time.sleep(min(30, (target-timedelta(minutes=4)-datetime.now(SAST)).total_seconds()))
+                time.sleep(max(0, min(30, (target-timedelta(minutes=4)-datetime.now(SAST)).total_seconds())))
         prepare(datetime.now(SAST))
         return
     if not args.manual:
         while datetime.now(SAST) < target:
-            time.sleep(min(30, (target-datetime.now(SAST)).total_seconds()))
+            time.sleep(max(0, min(30, (target-datetime.now(SAST)).total_seconds())))
     publish(datetime.now(SAST), args.commit_sha, args.manual)
 
 
