@@ -1,10 +1,11 @@
-d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57  02-TAO.png
-9f27635d9e81815b87b30aa208bb3aefad9cda9ad9a1787c78d43238ce22005a  README.md
-78f495e8fd65c3509981632ac95ab0f22e71e8d8880d68aff0b7706bc2f23160  approved-artwork.json
+5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a  02-TAO.png
+caf4c1e47f7c1bfd05e071030bd57c1d7537489ce590cc86a509f67469c35612  03-LYX.png
+e5c3fcce8f322284eb3c96d4ee4fff833f800705c10e0b134e55bd4716ff066a  README.md
+1393ad808bdc2304415bd023e5170f23a7cefd6363f89e6099ef6f9b991d0579  approved-artwork.json
 e250a877a7fb4c8d764fc2ebb755451c8eea9826ef6f95297fbed0e475affb5a  logos/2025 Color and Black CoinoSwap PNG - LOGO-01(20261201-140509).png
 a317ff6a9cc9d64af28ddd52a389c7563dadc4d8f218be5d206ece9d457af86d  logos/2025 Color and Black CoinoSwap PNG - LOGO-02(2).png
-05368bd0cdb7e36a9a79c724a44787f886aaba8b48731c3e7a7109f92be32f86d  logos/2025 Color and Black CoinoSwap PNG - LOGO-03.png
+05368bd0cdb7e36a9a79c724a44787f886aaba8b48731c3e7a7109f92be32f86  logos/2025 Color and Black CoinoSwap PNG - LOGO-03.png
 609d2ab84ba9491dfe56bb8aa6775220a85173168b7a0aef9acdc8ea82fb83b1  logos/2025 Color and White CoinoSwap PNG - LOGO-01(1).png
-05368bd0cdb7e36a9a79c724a44787f886aaba8b48731c3e7a7109f92be32f86d  logos/2025 Color and White CoinoSwap PNG - LOGO-03.png
+05368bd0cdb7e36a9a79c724a44787f886aaba8b48731c3e7a7109f92be32f86  logos/2025 Color and White CoinoSwap PNG - LOGO-03.png
 980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb  logos/2025 Color and White CoinoSwap PNG - LOGO_Horizontal - LOGO(2).png
-d1c06fea1ac4aa18bf13a6603c0714f5a82636d15d43bbacbcf669110e338f57  master.png
+5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a  master.png
