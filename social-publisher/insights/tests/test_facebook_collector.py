@@ -222,6 +222,8 @@ class FacebookCollectorTests(unittest.TestCase):
             (directory/(filename+'.json')).write_text(json.dumps(receipt))
         class MultiPostGraph(FakeGraph):
             def open(self, req, timeout):
+                if getattr(self, 'unavailable', False) and (PAGE_ID+'_112' in req.full_url or '/112?' in req.full_url):
+                    raise HTTPError(req.full_url, 403, 'unavailable fixture', {}, None)
                 if req.full_url == GRAPH_ME_URL or '/insights?' in req.full_url:
                     return super().open(req, timeout)
                 self.requests.append(req)
@@ -230,8 +232,14 @@ class FacebookCollectorTests(unittest.TestCase):
                 pid = urlsplit(req.full_url).path.rsplit('/',1)[-1]
                 return Response({'id':pid, 'from':{'id':PAGE_ID}})
         graph = MultiPostGraph()
+        graph.unavailable = True
+        partial = collect(token=SECRET, now=NOW, root=daily, output=self.out, opener=graph)
+        self.assertEqual(partial['status'], 'PARTIAL_COLLECTION')
+        self.assertEqual(partial['snapshots_created'], 2)
+        self.assertEqual(partial['unavailable_posts'][0]['provider_post_id'], PAGE_ID+'_112')
+        graph.unavailable = False
         result = collect(token=SECRET, now=NOW, root=daily, output=self.out, opener=graph)
-        self.assertEqual(result['snapshots_created'], 3)
+        self.assertEqual(result['snapshots_created'], 1)
         files = list(self.out.glob('**/*.json'))
         self.assertEqual(len(files), 3)
         snapshots = [json.loads(p.read_text()) for p in files]

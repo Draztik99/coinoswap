@@ -90,6 +90,58 @@ def _read_verified_photo(opener, receipt: dict, token: str) -> tuple[dict, str]:
     return response, photo_id
 
 
+def _collect_post(opener, receipt, token, now):
+    pid = receipt["provider_post_id"]
+    url = f"https://graph.facebook.com/{META_API_VERSION}/{pid}?" + urlencode({"fields":POST_FIELDS})
+    insight_url = f"https://graph.facebook.com/{META_API_VERSION}/{pid}/insights?" + urlencode({"metric":METRIC})
+    photo_id = None
+    fallback = False
+    try:
+        post = graph_get(opener, url=url, token=token, allowlist={url})
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError,
+            UnicodeError, json.JSONDecodeError, CollectorUnavailable):
+        # Graph Page-post metrics may reject a photo-backed Page story.
+        # The actual live publisher already proved that PHOTO readback works.
+        try:
+            photo, photo_id = _read_verified_photo(opener, receipt, token)
+        except (HTTPError, URLError, OSError, TimeoutError, ValueError,
+                UnicodeError, json.JSONDecodeError, CollectorUnavailable,
+                ContractRejected):
+            raise CollectorUnavailable("Meta photo and post readback unavailable; no analytics saved") from None
+        fallback = True
+        # Only construct the Page post identity from a verified photo story.
+        post = {"id": photo["page_story_id"], "from": photo["from"]}
+        count_fields = "id,reactions.limit(0).summary(true),comments.limit(0).summary(true),shares"
+        counts_url = (f"https://graph.facebook.com/{META_API_VERSION}/{photo_id}?"
+                      + urlencode({"fields":count_fields}))
+        try:
+            counts = graph_get(opener, url=counts_url, token=token, allowlist={counts_url})
+            if counts.get("id") == photo_id:
+                post.update({key:counts[key] for key in ("reactions", "comments", "shares")
+                             if key in counts})
+        except (HTTPError, URLError, OSError, TimeoutError, ValueError,
+                UnicodeError, json.JSONDecodeError, CollectorUnavailable):
+            # Unknown counts intentionally remain NULL, never zero.
+            pass
+    insights = None
+    insights_target = photo_id if fallback else pid
+    insight_url = (f"https://graph.facebook.com/{META_API_VERSION}/{insights_target}/insights?"
+                   + urlencode({"metric":METRIC}))
+    try:
+        insights = graph_get(opener, url=insight_url, token=token, allowlist={insight_url})
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError,
+            UnicodeError, json.JSONDecodeError, CollectorUnavailable):
+        # Optional metric may be deprecated or denied; leave views=N/A.
+        pass
+    try:
+        snap = facebook_post_snapshot(post, receipt, collected_at=now, media_insights=insights)
+        if fallback:
+            snap["source"] = "Meta Graph API v27.0 verified photo readback"
+    except AnalyticsError:
+        raise CollectorUnavailable("provider metrics failed provenance validation") from None
+    return snap
+
+
 def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
             output: Path = OUTPUT_DIR, opener=None) -> dict:
     if not _safe_token(token):
@@ -117,6 +169,7 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
     except ReceiptError as exc:
         raise CollectorUnavailable(str(exc)) from exc
     prepared = []
+    unavailable = []
     eligible_count = 0
     skipped_existing = 0
     skipped_outside_window = 0
@@ -132,56 +185,13 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
             # A day's snapshot is immutable; re-running must never change it.
             skipped_existing += 1
             continue
-        pid = receipt["provider_post_id"]
-        url = f"https://graph.facebook.com/{META_API_VERSION}/{pid}?" + urlencode({"fields":POST_FIELDS})
-        insight_url = f"https://graph.facebook.com/{META_API_VERSION}/{pid}/insights?" + urlencode({"metric":METRIC})
-        photo_id = None
-        fallback = False
         try:
-            post = graph_get(opener, url=url, token=token, allowlist={url})
-        except (HTTPError, URLError, OSError, TimeoutError, ValueError,
-                UnicodeError, json.JSONDecodeError, CollectorUnavailable):
-            # Graph Page-post metrics may reject a photo-backed Page story.
-            # The actual live publisher already proved that PHOTO readback works.
-            try:
-                photo, photo_id = _read_verified_photo(opener, receipt, token)
-            except (HTTPError, URLError, OSError, TimeoutError, ValueError,
-                    UnicodeError, json.JSONDecodeError, CollectorUnavailable,
-                    ContractRejected):
-                raise CollectorUnavailable("Meta photo and post readback unavailable; no analytics saved") from None
-            fallback = True
-            # Only construct the Page post identity from a verified photo story.
-            post = {"id": photo["page_story_id"], "from": photo["from"]}
-            count_fields = "id,reactions.limit(0).summary(true),comments.limit(0).summary(true),shares"
-            counts_url = (f"https://graph.facebook.com/{META_API_VERSION}/{photo_id}?"
-                          + urlencode({"fields":count_fields}))
-            try:
-                counts = graph_get(opener, url=counts_url, token=token, allowlist={counts_url})
-                if counts.get("id") == photo_id:
-                    post.update({key:counts[key] for key in ("reactions", "comments", "shares")
-                                 if key in counts})
-            except (HTTPError, URLError, OSError, TimeoutError, ValueError,
-                    UnicodeError, json.JSONDecodeError, CollectorUnavailable):
-                # Unknown counts intentionally remain NULL, never zero.
-                pass
-        insights = None
-        insights_target = photo_id if fallback else pid
-        insight_url = (f"https://graph.facebook.com/{META_API_VERSION}/{insights_target}/insights?"
-                       + urlencode({"metric":METRIC}))
-        try:
-            insights = graph_get(opener, url=insight_url, token=token, allowlist={insight_url})
-        except (HTTPError, URLError, OSError, TimeoutError, ValueError,
-                UnicodeError, json.JSONDecodeError, CollectorUnavailable):
-            # Optional metric may be deprecated or denied; leave views=N/A.
-            pass
-        try:
-            snap = facebook_post_snapshot(post, receipt, collected_at=now, media_insights=insights)
-            if fallback:
-                snap["source"] = "Meta Graph API v27.0 verified photo readback"
-        except AnalyticsError:
-            raise CollectorUnavailable("provider metrics failed provenance validation") from None
+            snap = _collect_post(opener, receipt, token, now)
+        except CollectorUnavailable as exc:
+            unavailable.append({'provider_post_id': receipt['provider_post_id'], 'reason': str(exc)})
+            continue
         prepared.append((destination, snap))
-    # Validate ALL responses before writing ANY snapshot to disk.
+    # Each saved snapshot has passed receipt and Meta identity checks.
     for dest, snapshot in prepared:
         dest.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -190,7 +200,10 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
                 handle.write("\n")
         except FileExistsError:
             raise CollectorUnavailable("immutable daily analytics snapshot already exists") from None
-    return {"status":"COLLECTED","snapshots_created":len(prepared),
+    if unavailable and not prepared and not skipped_existing:
+        raise CollectorUnavailable('Meta analytics unavailable for all eligible posts')
+    return {"status":"PARTIAL_COLLECTION" if unavailable else "COLLECTED",
+            "unavailable_posts":unavailable,"snapshots_created":len(prepared),
             "posts_eligible":eligible_count,
             "snapshots_already_present":skipped_existing,
             "receipts_outside_collection_window":skipped_outside_window,
@@ -201,7 +214,7 @@ def main() -> int:
     try:
         result = collect(token=os.getenv(TOKEN_ENV,""), now=datetime.now(SAST))
         print(json.dumps(result, sort_keys=True))
-        return 0
+        return 2 if result['status'] == 'PARTIAL_COLLECTION' else 0
     except CollectorUnavailable as exc:
         # Never print a raw provider error, response body, or API credentials.
         print(json.dumps({"status":"COLLECTION_BLOCKED","reason":str(exc),
