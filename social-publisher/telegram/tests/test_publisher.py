@@ -1,0 +1,86 @@
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch, MagicMock
+from datetime import datetime, timedelta
+
+spec = importlib.util.spec_from_file_location('telegram_publisher', Path(__file__).resolve().parents[1] / 'publisher.py')
+p = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(p)
+
+class TelegramSafety(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 6, 12, 0, tzinfo=p.SAST)
+        self.image = b'\x89PNG\r\n\x1a\nfixture'
+        self.digest = hashlib.sha256(self.image).hexdigest()
+        self.receipt = dict(status='PUBLISHED', verification='META_PAGE_PHOTO_READBACK',
+            github_run_id='123', date_sast='2026-12-06', published_at_sast=self.now.isoformat(),
+            source_commit='a' * 40, source_image_sha256=self.digest)
+        self.audit = dict(status='VALIDATED', date_sast='2026-12-06', image={'sha256': self.digest}, caption='Compare BTC < ETH & XMR',
+            coins={coin: {'coinmarketcap': {'updated_sast': (self.now - timedelta(minutes=2)).isoformat()}} for coin in ('BTC','ETH','XMR')})
+    def load(self, series='daily-rates'):
+        with patch.object(p.subprocess, 'check_output', side_effect=[json.dumps(self.audit).encode(), self.image]):
+            return p.source_for(Path('/unused'), series, self.receipt, self.now, '123')
+    def test_footer_links_and_html_escape(self):
+        text = p.make_caption('Swap <BTC> & ETH')
+        self.assertIn('&lt;BTC&gt; &amp; ETH', text)
+        for _, url in p.FOOTER_LINKS:
+            self.assertEqual(text.count('href="' + url + '"'), 1)
+    def test_caption_limit_fails_without_truncation(self):
+        with self.assertRaises(p.Block): p.make_caption('a' * 1024)
+    def test_same_day_source_verified_by_both_checksums(self):
+        self.assertEqual(self.load()[1], self.image)
+        self.receipt['source_image_sha256'] = '0' * 64
+        with self.assertRaises(p.Block): self.load()
+    def test_old_receipt_is_not_replayed(self):
+        self.receipt['published_at_sast'] = (self.now - timedelta(minutes=11)).isoformat()
+        self.assertIsNone(self.load())
+    def test_wrong_run_is_not_replayed(self):
+        self.receipt['github_run_id'] = '456'
+        self.assertIsNone(self.load())
+    def test_stale_prices_block_send(self):
+        self.audit['coins']['XMR']['coinmarketcap']['updated_sast'] = (self.now - timedelta(minutes=6)).isoformat()
+        with self.assertRaises(p.Block): self.load()
+    def test_unverified_receipt_blocks_send(self):
+        self.receipt['status'] = 'UNKNOWN'
+        with self.assertRaises(p.Block): self.load()
+    def test_weekly_uses_flat_image_checksum(self):
+        self.audit['image_sha256'] = self.audit.pop('image')['sha256']
+        self.assertIsNotNone(self.load('weekly-gainers'))
+    def test_why_swap_uses_exact_coin_source(self):
+        self.receipt['coin_key'] = '04-ZEC'
+        self.assertIsNotNone(self.load('why-swap'))
+        self.receipt['coin_key'] = '../escape'
+        with self.assertRaises(p.Block): self.load('why-swap')
+    def test_wrong_channel_or_missing_post_permission(self):
+        api = MagicMock()
+        api.call.side_effect = [{'is_bot': True, 'id': 7, 'username': 'coinoswapsocialbot'},
+            {'id': -100, 'title': 'Wrong channel', 'type': 'channel'}]
+        with self.assertRaises(p.Block): p.preflight(api, '@channel')
+        api.call.side_effect = [{'is_bot': True, 'id': 7, 'username': 'coinoswapsocialbot'},
+            {'id': -100, 'title': 'CoinoSwap | Exchange News', 'type': 'channel'},
+            {'status': 'administrator', 'can_post_messages': False}]
+        with self.assertRaises(p.Block): p.preflight(api, '@channel')
+    def test_reservation_precedes_only_send_and_unknown_has_no_retry(self):
+        order = []
+        api = MagicMock()
+        def send(*args, **kwargs):
+            order.append('send')
+            raise p.Block('unknown')
+        api.call.side_effect = send
+        with tempfile.TemporaryDirectory() as d, patch.object(p.subprocess, 'run', return_value=MagicMock(returncode=2)), patch.object(p.TagReservation, '_reserve_tag', side_effect=lambda *a, **k: order.append('reserve')):
+            with self.assertRaises(p.Block):
+                p.publish(Path(d), api, {'id': -100}, 'daily-rates', self.receipt, self.load(), self.now)
+        self.assertEqual(order, ['reserve', 'send'])
+        self.assertEqual(api.call.call_count, 1)
+    def test_existing_remote_reservation_does_not_send(self):
+        api = MagicMock()
+        with tempfile.TemporaryDirectory() as d, patch.object(p.subprocess, 'run', return_value=MagicMock(returncode=0)):
+            p.publish(Path(d), api, {'id': -100}, 'daily-rates', self.receipt, self.load(), self.now)
+        api.call.assert_not_called()
+
+if __name__ == '__main__': unittest.main()
