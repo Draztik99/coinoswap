@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from prepare_rates import SAST,COINS,cmc,kraken,Block
 from render_rates import render, OUTPUT_SIZE
+from cta import select_cta
 
 def main():
     key=os.environ.get("CMC_API_KEY","").strip()
@@ -43,8 +44,7 @@ def main():
     caption=(f"Your {start.day} {start.strftime('%B')} crypto price check 📊\n"
         "$BTC, $ETH and $XMR.\n\n"
         "No need to jump between exchanges.\n"
-        "Compare offers and swap in one place.\n"
-        "No account needed.\n\n👉 coinoswap.com\n\n")
+        f"{select_cta(start.date(), 'facebook', 'daily-rates')}\n\n👉 coinoswap.com\n\n")
     result={
        'status':'TEST_ONLY_DO_NOT_PUBLISH',
        'published':False,
@@ -53,7 +53,7 @@ def main():
        'prices':checks,
        'display_prices':render_prices,
        'image':{'filename':image.name,'sha256':sha,'width':OUTPUT_SIZE[0],'height':OUTPUT_SIZE[1]},
-       'caption':caption,
+       'caption':caption,'caption_format_version':2,'cta_text':select_cta(start.date(),'facebook','daily-rates'),
        'warning':'Review preview only. Prices must be REFRESHED AND REVALIDATED before publishing. This workflow does not publish.'
     }
     audit.write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
