@@ -91,6 +91,10 @@ def make_caption(text):
     if not isinstance(text, str) or not text.strip():
         raise Block('source caption is missing')
     caption = html.escape(text.strip()).replace('Fear &amp; Greed:', '<a href="https://alternative.me/crypto/fear-and-greed-index/">Fear &amp; Greed</a>:') + '\n\n' + FOOTER
+    # Match the user's manual layout: bold labels and percentage figures.
+    caption = re.sub(r'(?m)^(• )((?:Daily move|Short-term trend|Weekly picture|Bitcoin|Ethereum|Monero|Against Bitcoin|Against Ethereum|Against Monero):)',
+                     r'\1<b>\2</b>', caption)
+    caption = re.sub(r'(?<![A-Za-z0-9])([+−-]?\d+(?:\.\d+)?%)', r'<b>\1</b>', caption)
     visible = text.strip() + '\n\n' + ' | '.join(label for label, _ in FOOTER_LINKS)
     if len(visible.encode('utf-16-le')) // 2 > 1024:
         raise Block('caption including footer exceeds Telegram photo limit; source needs shortening')
