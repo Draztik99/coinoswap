@@ -41,7 +41,7 @@ Offline tests:
 
 ## Footer icon support
 
-Footer: 💱 Exchange | 𝕏  X (twitter) | 🔴 YouTube | ⚪ Medium, with every label bold and linked.
+Footer: 💱 Exchange | 𝕏  X (Twitter) | 🔴 YouTube | ⚪ Medium, with every label bold and linked.
 These symbols were explicitly chosen by the user. The X symbol is a Unicode
 text character; the red and white circles are standard emoji. They provide
 colour cues while official brand icons would require Telegram custom emoji;
