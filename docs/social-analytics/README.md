@@ -44,7 +44,7 @@ The example date is already imported. Never overwrite an existing snapshot; use 
 - A verified Facebook publication is shown even before any analytics response, with metrics marked `N/A`.
 - `0` is reserved for an explicitly measured zero. `N/A` denotes missing/denied/unsupported measurements.
 - Randomized slot labels are only assigned when the actual published clock time matches that day's deterministic selection. Off-slot emergency posts are not included in timed-experiment comparisons.
-- A posting-time comparison is only meaningful for equivalent post ages; the dashboard marks recent posts under 24h and only ranks reach for mature posts.
+- A posting-time comparison is only meaningful for equivalent post ages; the dashboard marks recent posts under 24h and only ranks Facebook views for mature posts.
 - No post metric is conflated with website referrals or completed swaps.
 - The HTML is stored in GitHub and can be downloaded. A GitHub Pages URL is **not assumed live** until repository Pages settings are verified separately.
 
@@ -87,3 +87,24 @@ The existing CoinoSwap 14:59 SAST audit watcher can supply the daily inbox file
 using its already-connected Metricool analytics connector. This avoids adding paid API credentials
 or interfering with the regular Instagram publisher. Its collection is subject to the existing
 task's successful execution and is **not** yet proven through unattended consecutive days.
+
+## Facebook audience and views
+
+Facebook post reach (`post_impressions_unique`) is deprecated. The collector now reads
+`post_total_media_view_unique` as **Unique viewers** and `post_media_view` as **Views**,
+using independent requests so one unavailable metric cannot suppress the other.
+The table uses **Unique audience** for Facebook unique viewers and historical Instagram
+reach, with the distinction stated below the table. CSV keeps `unique_viewers` and
+`reach` separate. Post-level audience sums are not a deduplicated total audience.
+
+The comparison chart uses Facebook Views only. Counts remain N/A if Meta does not
+return them; no audience is estimated from total views. New `-audience.json` snapshots
+preserve the previous immutable observation files. Reactions, comments and shares
+are requested separately because photo objects may not support every field.
+
+The dashboard uses the approved horizontal white-and-gold logo, copied unchanged
+from `docs/why-swap/brand/logos/` into its same-origin assets directory.
+
+References checked 5 December 2026:
+- https://developers.facebook.com/docs/graph-api/reference/insights/
+- https://developers.facebook.com/documentation/pages-api/platforminsights/page/deprecated-metrics

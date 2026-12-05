@@ -65,13 +65,16 @@ class CloudflareDeployTests(unittest.TestCase):
                 at=self.now)
         self.assertEqual(r["status"],"PRIVATE_DASHBOARD_ARTIFACT_BUILT")
         self.assertEqual(r["posts"],1)
-        self.assertEqual(len(r["files"]),4)
+        self.assertEqual(len(r["files"]),5)
         csv_data=(self.out/"reports/post-performance.csv").read_text()
         self.assertIn("108130358772133_1137307232527711",csv_data)
         self.assertIn("N/A",csv_data)
         self.assertNotIn("PRIVATE_TOKEN_NEVER_EXPORTED",csv_data)
         html=(self.out/"index.html").read_text()
         self.assertIn("Download post report",html)
+        from dashboard import LOGO_SOURCE
+        self.assertEqual((self.out/"assets/coinoswap-logo.png").read_bytes(),LOGO_SOURCE.read_bytes())
+        self.assertIn('src="assets/coinoswap-logo.png"',html)
         self.assertNotIn("PRIVATE_TOKEN_NEVER_EXPORTED",html)
         self.assertNotIn("access_token",html)
 

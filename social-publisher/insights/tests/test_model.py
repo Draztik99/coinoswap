@@ -48,6 +48,16 @@ class NormalizerTests(unittest.TestCase):
             facebook_post_snapshot(POST,RECEIPT,collected_at=NOW,
                 media_insights={"data":[{"name":"post_media_view","values":[{"value":-1}]}]})
 
+    def test_unique_viewers_never_mapped_to_legacy_reach_or_views(self):
+        r=facebook_post_snapshot(POST,RECEIPT,collected_at=NOW,
+            media_insights={"data":[
+                {"name":"post_total_media_view_unique","values":[{"value":0}]},
+                {"name":"post_media_view","values":[{"value":9}]},
+            ]})
+        self.assertEqual(r['metrics']['unique_viewers'],0)
+        self.assertEqual(r['metrics']['views'],9)
+        self.assertIsNone(r['metrics']['reach'])
+
     def test_instagram_provider_values_preserve_zero_and_unavailable(self):
         row=["20261122121000","Daily Rates BTC ETH XMR","18123539791745350",
              "https://www.instagram.com/p/DgCxZXKDTe3/","0","0.0","0","0","3","0","0","4"]

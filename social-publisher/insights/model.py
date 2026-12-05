@@ -13,7 +13,7 @@ from post_catalog import campaign_key, post_name
 SAST = ZoneInfo("Africa/Johannesburg")
 PAGE_ID = "108130358772133"
 METRICOOL_ID = "8283300"
-FIELDS = ("reach","views","reactions","likes","comments","shares","saves","interactions","link_clicks")
+FIELDS = ("reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks")
 IG_FIELDS = ("IGPO02","IGPO03","IGPO04","IGPO06","IGPO08","IGPO10",
              "IGPO12","IGPO13","IGPO14","IGPO15","IGPO27","IGPO28")
 
@@ -94,11 +94,14 @@ def facebook_post_snapshot(post: dict, receipt: dict, *, collected_at: datetime,
         if not isinstance(media_insights, dict) or not isinstance(media_insights.get("data"), list):
             raise AnalyticsError("invalid Meta Insights response")
         for item in media_insights["data"]:
-            if not isinstance(item, dict) or item.get("name") != "post_media_view":
+            if not isinstance(item, dict) or item.get("name") not in {
+                "post_media_view", "post_total_media_view_unique"
+            }:
                 continue
             values = item.get("values")
             if isinstance(values, list) and values and isinstance(values[0], dict):
-                metrics["views"] = count(values[0].get("value"), "media views")
+                field = "views" if item["name"] == "post_media_view" else "unique_viewers"
+                metrics[field] = count(values[0].get("value"), field)
     return {
         "schema_version": 1, "platform": "facebook",
         "campaign_key": campaign_key(receipt), "post_name": post_name(receipt),

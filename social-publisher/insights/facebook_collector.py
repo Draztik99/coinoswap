@@ -30,8 +30,8 @@ RECEIPT_DIR = Path("docs/daily-rates/facebook-publications")
 OUTPUT_DIR = Path("docs/social-analytics/snapshots/facebook")
 MAX_BYTES = 64_000
 TOKEN_ENV = "COINOSWAP_FB_PAGE_ACCESS_TOKEN"
-POST_FIELDS = "id,from{id},created_time,permalink_url,reactions.limit(0).summary(true),comments.limit(0).summary(true),shares"
-METRIC = "post_media_view"
+POST_FIELDS = "id,from{id}"
+METRICS = {"post_media_view": "views", "post_total_media_view_unique": "unique_viewers"}
 MAX_AGE_DAYS = 32
 
 
@@ -44,7 +44,8 @@ def snapshot_filename(now: datetime) -> str:
     """
     now = now.astimezone(SAST)
     bucket = "early" if now.hour < 18 else "evening"
-    return now.date().isoformat() + "-" + bucket + ".json"
+    # New metric contract gets its own observation; historical snapshots stay immutable.
+    return now.date().isoformat() + "-" + bucket + "-audience.json"
 
 
 class CollectorUnavailable(RuntimeError):
@@ -93,7 +94,6 @@ def _read_verified_photo(opener, receipt: dict, token: str) -> tuple[dict, str]:
 def _collect_post(opener, receipt, token, now):
     pid = receipt["provider_post_id"]
     url = f"https://graph.facebook.com/{META_API_VERSION}/{pid}?" + urlencode({"fields":POST_FIELDS})
-    insight_url = f"https://graph.facebook.com/{META_API_VERSION}/{pid}/insights?" + urlencode({"metric":METRIC})
     photo_id = None
     fallback = False
     try:
@@ -111,30 +111,46 @@ def _collect_post(opener, receipt, token, now):
         fallback = True
         # Only construct the Page post identity from a verified photo story.
         post = {"id": photo["page_story_id"], "from": photo["from"]}
-        count_fields = "id,reactions.limit(0).summary(true),comments.limit(0).summary(true),shares"
-        counts_url = (f"https://graph.facebook.com/{META_API_VERSION}/{photo_id}?"
-                      + urlencode({"fields":count_fields}))
+    counts_target = photo_id if fallback else pid
+    # Photo objects do not always support shares. Query independently so one
+    # unsupported field cannot suppress valid reactions or comments.
+    for field in ("reactions.limit(0).summary(true)", "comments.limit(0).summary(true)", "shares"):
+        counts_url = (f"https://graph.facebook.com/{META_API_VERSION}/{counts_target}?"
+                      + urlencode({"fields": "id," + field}))
         try:
             counts = graph_get(opener, url=counts_url, token=token, allowlist={counts_url})
-            if counts.get("id") == photo_id:
-                post.update({key:counts[key] for key in ("reactions", "comments", "shares")
-                             if key in counts})
+            key = field.split(".")[0]
+            if counts.get("id") == counts_target and key in counts:
+                post[key] = counts[key]
         except (HTTPError, URLError, OSError, TimeoutError, ValueError,
                 UnicodeError, json.JSONDecodeError, CollectorUnavailable):
-            # Unknown counts intentionally remain NULL, never zero.
-            pass
-    insights = None
+            pass  # Unknown counts remain NULL, never zero.
+    insights = {"data": []}
+    availability = {}
     insights_target = photo_id if fallback else pid
-    insight_url = (f"https://graph.facebook.com/{META_API_VERSION}/{insights_target}/insights?"
-                   + urlencode({"metric":METRIC}))
-    try:
-        insights = graph_get(opener, url=insight_url, token=token, allowlist={insight_url})
-    except (HTTPError, URLError, OSError, TimeoutError, ValueError,
-            UnicodeError, json.JSONDecodeError, CollectorUnavailable):
-        # Optional metric may be deprecated or denied; leave views=N/A.
-        pass
+    for metric, field in METRICS.items():
+        insight_url = (f"https://graph.facebook.com/{META_API_VERSION}/{insights_target}/insights?"
+                       + urlencode({"metric": metric}))
+        try:
+            result = graph_get(opener, url=insight_url, token=token, allowlist={insight_url})
+            rows = result.get("data")
+            if not isinstance(rows, list):
+                raise CollectorUnavailable("invalid insights list")
+            # Never let a failed optional metric discard a valid views result.
+            matching = [r for r in rows if isinstance(r, dict) and r.get("name") == metric]
+            insights["data"].extend(matching)
+            availability[field] = "returned" if matching else "not_returned"
+        except HTTPError as exc:
+            availability[field] = "http_" + str(exc.code)
+        except (URLError, OSError, TimeoutError, ValueError,
+                UnicodeError, json.JSONDecodeError, CollectorUnavailable):
+            availability[field] = "unavailable"
     try:
         snap = facebook_post_snapshot(post, receipt, collected_at=now, media_insights=insights)
+        snap["metric_availability"] = {
+            field: "available" if snap["metrics"][field] is not None else status
+            for field, status in availability.items()
+        }
         if fallback:
             snap["source"] = "Meta Graph API v27.0 verified photo readback"
     except AnalyticsError:

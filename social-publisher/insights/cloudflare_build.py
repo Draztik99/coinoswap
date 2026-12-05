@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Mapping
 
-from dashboard import load_posts, render
+from dashboard import load_posts, render, copy_logo
 from model import FIELDS, SAST
 from post_catalog import campaign_key, post_name
 
@@ -59,7 +59,7 @@ configured and verified before report delivery is activated.</p>
 
 COLUMNS = (
     "platform", "post_name", "campaign_key", "post_date_sast", "published_time_sast", "provider_post_id",
-    "publication_status", "reach", "views", "reactions", "likes",
+    "publication_status", "reach", "unique_viewers", "views", "reactions", "likes",
     "comments", "shares", "saves", "interactions", "link_clicks", "public_post_url",
 )
 
@@ -96,7 +96,7 @@ def csv_report(posts: list[dict]) -> str:
             post["platform"], post_name(post), campaign_key(post), post["date_sast"], stamp.strftime("%H:%M:%S"),
             post["provider_post_id"], post["status"],
             *(metrics[name] for name in (
-                "reach","views","reactions","likes","comments","shares",
+                "reach","unique_viewers","views","reactions","likes","comments","shares",
                 "saves","interactions","link_clicks"
             )),
             post["public_url"],
@@ -140,15 +140,16 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         1,
     )
     (output / "index.html").write_text(page, encoding="utf-8")
+    copy_logo(output)
     reports_dir = output / "reports"
     reports_dir.mkdir()
     (reports_dir / "post-performance.csv").write_text(
         csv_report(posts), encoding="utf-8"
     )
-    # Entire deployable output is intentionally constrained to four files.
+    # Entire deployable output is intentionally constrained to five files.
     files = sorted(p.relative_to(output).as_posix()
                    for p in output.rglob("*") if p.is_file())
-    if files != ["_headers", "index.html", "reports/post-performance.csv", "robots.txt"]:
+    if files != ["_headers", "assets/coinoswap-logo.png", "index.html", "reports/post-performance.csv", "robots.txt"]:
         raise ValueError("build attempted to export an unexpected file")
     return {"status":"PRIVATE_DASHBOARD_ARTIFACT_BUILT",
             "posts":len(posts), "data_files_exported":1, "files":files}

@@ -40,7 +40,9 @@ class FakeGraph:
         if req.full_url==GRAPH_ME_URL:return Response({"id":PAGE_ID,"name":"Coinoswap"})
         if "/insights?" in req.full_url:
             if self.deny_insights:raise HTTPError(req.full_url,403,"no permission",{},None)
-            return Response({"data":[{"name":"post_media_view","values":[{"value":37}]}]})
+            from urllib.parse import parse_qs, urlsplit
+            metric=parse_qs(urlsplit(req.full_url).query)["metric"][0]
+            return Response({"data":[{"name":metric,"values":[{"value":15 if metric == "post_total_media_view_unique" else 37}]}]})
         if self.reject_post:raise HTTPError(req.full_url,403,"invalid",{},None)
         return Response({"id":PID,"from":{"id":"999" if self.wrong_owner else PAGE_ID},
                          "reactions":{"summary":{"total_count":6}},
@@ -61,8 +63,9 @@ class FacebookCollectorTests(unittest.TestCase):
         mock=FakeGraph()
         r=collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=mock)
         self.assertEqual(r["snapshots_created"],1)
-        saved=json.loads((self.out/"2026-11-24"/"2026-11-25-evening.json").read_text())
+        saved=json.loads((self.out/"2026-11-24"/"2026-11-25-evening-audience.json").read_text())
         self.assertEqual(saved["metrics"]["views"],37)
+        self.assertEqual(saved["metrics"]["unique_viewers"],15)
         self.assertEqual(saved["metrics"]["comments"],0)
         self.assertEqual(saved["metrics"]["interactions"],8)
         self.assertIsNone(saved["metrics"]["reach"])
@@ -74,12 +77,12 @@ class FacebookCollectorTests(unittest.TestCase):
     def test_early_and_evening_are_separate_immutable_observations(self):
         earlier=datetime.fromisoformat("2026-11-25T16:05:00+02:00")
         later=datetime.fromisoformat("2026-11-25T19:05:00+02:00")
-        self.assertEqual(snapshot_filename(earlier),"2026-11-25-early.json")
-        self.assertEqual(snapshot_filename(later),"2026-11-25-evening.json")
+        self.assertEqual(snapshot_filename(earlier),"2026-11-25-early-audience.json")
+        self.assertEqual(snapshot_filename(later),"2026-11-25-evening-audience.json")
         meta=FakeGraph()
         first=collect(token=SECRET,now=earlier,root=self.root,output=self.out,opener=meta)
         self.assertEqual(first["snapshots_created"],1)
-        early=self.out/"2026-11-24"/"2026-11-25-early.json"
+        early=self.out/"2026-11-24"/"2026-11-25-early-audience.json"
         self.assertTrue(early.is_file())
         calls=len(meta.requests)
         again=collect(token=SECRET,now=datetime.fromisoformat(
@@ -89,7 +92,7 @@ class FacebookCollectorTests(unittest.TestCase):
         self.assertEqual(len(meta.requests),calls+1)
         evening=collect(token=SECRET,now=later,root=self.root,output=self.out,opener=meta)
         self.assertEqual(evening["snapshots_created"],1)
-        late=self.out/"2026-11-24"/"2026-11-25-evening.json"
+        late=self.out/"2026-11-24"/"2026-11-25-evening-audience.json"
         self.assertTrue(late.is_file())
         self.assertNotEqual(json.loads(early.read_text())["collected_at_sast"],
                             json.loads(late.read_text())["collected_at_sast"])
@@ -126,9 +129,26 @@ class FacebookCollectorTests(unittest.TestCase):
     def test_denied_optional_insights_is_na_not_zero(self):
         x=collect(token=SECRET,now=NOW,root=self.root,output=self.out,
                   opener=FakeGraph(deny_insights=True))
-        saved=json.loads((self.out/"2026-11-24"/"2026-11-25-evening.json").read_text())
+        saved=json.loads((self.out/"2026-11-24"/"2026-11-25-evening-audience.json").read_text())
         self.assertIsNone(saved["metrics"]["views"])
         self.assertEqual(x["snapshots_created"],1)
+
+    def test_unsupported_unique_metric_preserves_views_and_history(self):
+        class ViewsOnly(FakeGraph):
+            def open(self, req, timeout):
+                if "post_total_media_view_unique" in req.full_url:
+                    self.requests.append(req)
+                    raise HTTPError(req.full_url,400,"unsupported",{},None)
+                return super().open(req,timeout)
+        old=self.out/"2026-11-24/2026-11-25-evening.json"
+        old.parent.mkdir(parents=True)
+        old.write_text('{"historical":"unchanged"}')
+        collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=ViewsOnly())
+        snap=json.loads((old.parent/"2026-11-25-evening-audience.json").read_text())
+        self.assertEqual(snap["metrics"]["views"],37)
+        self.assertIsNone(snap["metrics"]["unique_viewers"])
+        self.assertEqual(snap["metric_availability"]["unique_viewers"],"http_400")
+        self.assertEqual(old.read_text(),'{"historical":"unchanged"}')
 
     def test_wrong_page_or_unavailable_post_fails_without_snapshot(self):
         for kwargs in ({"wrong_owner":True},{"reject_post":True}):
@@ -164,7 +184,7 @@ class FacebookCollectorTests(unittest.TestCase):
         graph=PhotoOnlyGraph()
         result=collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=graph)
         self.assertEqual(result["snapshots_created"],1)
-        snapshot=json.loads((self.out/"2026-11-24"/"2026-11-25-evening.json").read_text())
+        snapshot=json.loads((self.out/"2026-11-24"/"2026-11-25-evening-audience.json").read_text())
         self.assertEqual(snapshot["source"],"Meta Graph API v27.0 verified photo readback")
         self.assertIsNone(snapshot["metrics"]["comments"])
         self.assertIsNone(snapshot["metrics"]["views"])

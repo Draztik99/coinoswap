@@ -170,22 +170,26 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('id="methodology"',markup)
         self.assertIn('Reporting confidence',markup)
         self.assertIn('1 of 1 posts have metric snapshots' if posts[0].get('collected_at_sast') else '0 of 1 posts have metric snapshots',markup)
-        self.assertIn('A reach comparison needs at least two posts',markup)
+        self.assertIn('A views comparison needs at least two Facebook posts',markup)
         self.assertNotIn('<script>',markup)
 
-    def test_measured_reach_bars_are_based_only_on_reported_values(self):
+    def test_views_chart_excludes_instagram_reach_and_unavailable_facebook_views(self):
         def row(platform,reach,day):
             return {'platform':platform,'date_sast':day,
                     'published_at_sast':day+'T12:10:00+02:00',
-                    'public_url':'https://www.instagram.com/p/test/',
+                    'public_url':'https://www.facebook.com/photo.php?fbid=123',
                     'collected_at_sast':day+'T14:10:00+02:00',
-                    'metrics':{name:(reach if name=='reach' else None) for name in FIELDS}}
-        posts=[row('instagram',10,'2026-11-23'),row('instagram',5,'2026-11-22')]
+                    'metrics':{name:(reach if name=='views' else None) for name in FIELDS}}
+        posts=[row('facebook',10,'2026-11-23'),row('facebook',5,'2026-11-22'),row('instagram',999,'2026-11-21')]
+        posts[-1]['metrics']['reach']=999
+        posts[-1]['metrics']['views']=None
         page=render(posts=posts,now=NOW)
         self.assertIn('width:100.0%',page)
         self.assertIn('width:50.0%',page)
-        self.assertIn('2 have measured reach',page)
-        self.assertNotIn('A reach comparison needs at least two posts',page)
+        self.assertIn('1 have measured audience counts',page)
+        self.assertIn('Facebook post views',page)
+        self.assertIn('Highest 24h+ Facebook views',page)
+        self.assertNotIn('A views comparison needs at least two Facebook posts',page)
 
     def test_source_health_reports_missing_metrics_without_fabricating_reach(self):
         posts=load_posts(facebook_receipts=self.receipts,snapshots=self.snapshots)
@@ -193,7 +197,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('id="health"',rendered)
         self.assertIn('NO METRICS',rendered)
         self.assertIn('NO TRACKED POSTS',rendered)
-        self.assertIn('0/1 tracked posts have reach',rendered)
+        self.assertIn('0/1 tracked posts have unique viewers',rendered)
         self.assertIn('Tracked last 7 days: 1',rendered)
         self.assertIn('Tracked last 30 days: 1',rendered)
         self.assertIn('This does not prove no posts were published.',rendered)
@@ -212,7 +216,7 @@ class DashboardTests(unittest.TestCase):
         rendered=render(posts=load_posts(facebook_receipts=self.receipts,
                                          snapshots=self.snapshots),now=late)
         self.assertIn('STALE SNAPSHOT',rendered)
-        self.assertIn('0/1 tracked posts have reach',rendered)
+        self.assertIn('0/1 tracked posts have unique viewers',rendered)
 
     def test_zero_post_dashboard_is_transparent(self):
         d=build(receipts=self.root/"absent",snapshots=self.snapshots,output=self.out,now=NOW)
@@ -250,6 +254,20 @@ class DashboardTests(unittest.TestCase):
         rows = list(csv.DictReader(io.StringIO(csv_report(posts))))
         self.assertEqual({r['post_name'] for r in rows}, {p['post_name'] for p in posts})
         self.assertEqual({r['campaign_key'] for r in rows}, {'daily_rates','weekly_gainers','why_swap'})
+
+    def test_facebook_unique_viewers_are_distinct_from_views_and_old_reach(self):
+        from cloudflare_build import csv_report
+        posts=load_posts(facebook_receipts=self.receipts,snapshots=self.snapshots)
+        posts[0]['metrics'].update(unique_viewers=12, views=30, reach=99)
+        markup=render(posts=posts,now=NOW)
+        self.assertIn('Unique audience',markup)
+        self.assertIn('Unique viewers</span><strong>12',markup)
+        self.assertIn('>12</td><td>30</td>',markup)
+        self.assertNotIn('>99</td>',markup)
+        import csv, io
+        report=list(csv.DictReader(io.StringIO(csv_report(posts))))[0]
+        self.assertEqual(report['unique_viewers'],'12')
+        self.assertEqual(report['reach'],'99')
 
     def test_conflicting_post_identity_across_series_is_rejected(self):
         daily = self.root/'docs/daily-rates/facebook-publications'
