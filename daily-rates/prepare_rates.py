@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 import requests
 from render_rates import render, OUTPUT_SIZE
 from posting_slots import slot_for_date, expected_prepare_time
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'social-publisher'))
+from cta import select_cta
 
 SAST=ZoneInfo('Africa/Johannesburg')
 COINS={'BTC':(1,'XBTUSD',1.0),'ETH':(1027,'ETHUSD',1.0),'XMR':(328,'XMRUSD',2.0)}
@@ -193,14 +195,15 @@ def main():
         text=(f"Your {now.day} {now.strftime('%B')} crypto price check 📊\n"
               "$BTC, $ETH and $XMR.\n\n"
               f"{intro}\n"
-              "Compare offers and swap in one place.\n\nNo account needed.\n\n"
+              f"{select_cta(now.date(), 'facebook', 'daily-rates')}\n\n"
               "👉 coinoswap.com\n\n")
         record={'status':'VALIDATED','approval_state':'NOT_PUBLISHED',
                 'date_sast':date,'checked_at_sast':completed.isoformat(timespec='seconds'),
                 'target_sast':target.isoformat(timespec='seconds'),'coins':audits,
                 'experiment':{'slot_sast':f'{slot_for_date(now.date())[0]:02}:{slot_for_date(now.date())[1]:02}', 'week_start_sast':(now.date()-timedelta(days=now.weekday())).isoformat(), 'eligible':not emergency, 'mode':'MANUAL_RECOVERY' if emergency else 'RANDOMIZED'},
                 'image':{'filename':img.name,'sha256':image_hash,'width':OUTPUT_SIZE[0],'height':OUTPUT_SIZE[1]},
-                'display_prices':strings,'caption':text}
+                'display_prices':strings,'caption':text,'caption_format_version':2,
+                'cta_text':select_cta(now.date(),'facebook','daily-rates')}
         temp.rename(img)
         audit.write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
         print('VALIDATED assets:',img,audit)
