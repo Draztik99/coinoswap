@@ -4,6 +4,7 @@ from datetime import datetime,timedelta
 from pathlib import Path
 from prepare_rates import SAST,COINS,cmc,kraken,Block
 from render_rates import render, OUTPUT_SIZE
+from cta import select_cta
 
 def main():
     now=datetime.now(SAST)
@@ -41,14 +42,13 @@ def main():
         caption=(f"Your {done.day} {done.strftime('%B')} crypto price check 📊\n"
                  "$BTC, $ETH and $XMR.\n\n"
                  "No need to jump between exchanges.\n"
-                 "Compare offers and swap in one place.\n"
-                 "No account needed.\n\n👉 coinoswap.com\n\n")
+                 f"{select_cta(done.date(), 'facebook', 'daily-rates')}\n\n👉 coinoswap.com\n\n")
         record={"status":"VALIDATED","approval_state":"PUBLICATION_APPROVED_NOT_YET_PUBLISHED",
                 "date_sast":today,"checked_at_sast":done.isoformat(timespec="seconds"),
                 "expires_at_sast":earliest_expiry.isoformat(timespec="seconds"),
                 "coins":results,"display_prices":display,
                 "image":{"filename":final.name,"sha256":digest,"width":OUTPUT_SIZE[0],"height":OUTPUT_SIZE[1]},
-                "caption":caption,
+                "caption":caption,"caption_format_version":2,"cta_text":select_cta(done.date(),"facebook","daily-rates"),
                 "publication_note":"User explicitly authorized final live Facebook and Instagram test. Asset generation DOES NOT publish."}
         temporary.rename(final)
         audit.write_text(json.dumps(record,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
