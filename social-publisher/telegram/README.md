@@ -59,3 +59,23 @@ additional usernames purchased on Fragment. The owner's Telegram Premium
 exception applies to private, group and supergroup chats, not channels.
 See https://core.telegram.org/bots/api#html-style.
 No paid username or custom emoji pack has been configured by this integration.
+
+## Daily market commentary
+
+Daily Prices Telegram captions use 3–5 analysis lines instead of repeating
+the image's spot prices. A balanced three-asset recap is used when no single
+asset dominates. A focused BTC, ETH or XMR recap is selected when that asset's
+absolute 24-hour move is at least 5% and exceeds the next-largest move by at
+least three percentage points. This is a price-based editorial rule among
+the three tracked coins, not a claim that news coverage was monitored.
+
+Focused captions use the asset's 24-hour move, hourly direction and seven-day
+performance. Missing hourly or weekly figures use measured peer comparisons.
+No event causes, support levels or forecasts are invented.
+
+Fear & Greed remains linked to Alternative.me through the visible indicator
+label, without parenthetical source notes. The CoinMarketCap source line is
+omitted; underlying readings and sources are retained in publication receipts.
+The index describes Bitcoin sentiment and is never presented as an ETH/XMR
+specific index. Every market-data fetch must pass freshness and validity
+checks; unavailable inputs block the send. Facebook captions are unchanged.
