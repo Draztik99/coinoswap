@@ -38,3 +38,23 @@ prevents Telegram publication.
 
 Offline tests:
 `python -m unittest discover -s social-publisher/telegram/tests -v`
+
+## Footer icon support
+
+Footer: 💱 Exchange | X | YouTube | Medium, with every label linked.
+The Exchange emoji was explicitly chosen by the user. The other labels use
+plain text pending support for official brand icons as Telegram custom emoji;
+ordinary image logos cannot be embedded in a photo caption's HTML.
+Do not substitute a generic bird, play emoji or writing-hand emoji for an
+official social platform logo.
+
+Official assets:
+- X: https://about.x.com/en/who-we-are/brand-toolkit
+- YouTube: https://brand.youtube/
+- Medium: https://medium.design/logos-and-brand-guidelines-f1a01a733592
+
+Telegram's Bot API restricts custom emoji in channel posts to bots with
+additional usernames purchased on Fragment. The owner's Telegram Premium
+exception applies to private, group and supergroup chats, not channels.
+See https://core.telegram.org/bots/api#html-style.
+No paid username or custom emoji pack has been configured by this integration.
