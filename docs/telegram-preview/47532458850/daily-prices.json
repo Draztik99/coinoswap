@@ -1,0 +1,73 @@
+{
+  "status": "PREVIEW_ONLY_NOT_PUBLISHED",
+  "checked_at_sast": "2026-12-05T16:47:18+02:00",
+  "date_sast": "2026-12-05",
+  "display_prices": {
+    "BTC": "$42,710.66",
+    "ETH": "$1,307.68",
+    "XMR": "$243.34"
+  },
+  "coins": {
+    "BTC": {
+      "coinmarketcap": {
+        "usd": 42710.663649638074,
+        "updated_sast": "2026-12-05T16:46:02+02:00",
+        "age_seconds": 68.4
+      },
+      "kraken": {
+        "usd": 42718.4,
+        "updated_sast": "2026-12-05T16:47:08+02:00",
+        "age_seconds": 2.1
+      },
+      "deviation_pct": 0.01811
+    },
+    "ETH": {
+      "coinmarketcap": {
+        "usd": 1307.6829091324034,
+        "updated_sast": "2026-12-05T16:46:02+02:00",
+        "age_seconds": 68.4
+      },
+      "kraken": {
+        "usd": 1305.63,
+        "updated_sast": "2026-12-05T16:47:09+02:00",
+        "age_seconds": 0.9
+      },
+      "deviation_pct": 0.15699
+    },
+    "XMR": {
+      "coinmarketcap": {
+        "usd": 243.34008467315664,
+        "updated_sast": "2026-12-05T16:46:02+02:00",
+        "age_seconds": 68.4
+      },
+      "kraken": {
+        "usd": 241.91,
+        "updated_sast": "2026-12-05T16:47:05+02:00",
+        "age_seconds": 5.3
+      },
+      "deviation_pct": 0.58769
+    }
+  },
+  "caption": "Your 5 December crypto price check 📊\n\nBitcoin ($BTC): $42,710.66\nEthereum ($ETH): $1,307.68\nMonero ($XMR): $243.34\n\nNo need to check exchanges one by one.\nCompare offers and swap in one place.\n\nNo account needed.\n\n👉 https://www.coinoswap.com/",
+  "telegram_html": "Your 5 December crypto price check 📊\n\nBitcoin ($BTC): $42,710.66\nEthereum ($ETH): $1,307.68\nMonero ($XMR): $243.34\n\nNo need to check exchanges one by one.\nCompare offers and swap in one place.\n\nNo account needed.\n\n👉 https://www.coinoswap.com/\n\n<a href=\"https://www.coinoswap.com/\"><b>💱 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>𝕏  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>🔴 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>⚪ Medium</b></a>",
+  "image_sha256": "731c2465b45c83b84f53ee0b919e3ef812250da00de4d838e9499431f29e93cc",
+  "footer_links": [
+    [
+      "💱 Exchange",
+      "https://www.coinoswap.com/"
+    ],
+    [
+      "𝕏  X (Twitter)",
+      "https://x.com/CoinoSwap"
+    ],
+    [
+      "🔴 YouTube",
+      "https://www.youtube.com/@coinoswap"
+    ],
+    [
+      "⚪ Medium",
+      "https://medium.com/@CoinoSwap"
+    ]
+  ],
+  "github_run_id": "47532458850"
+}
