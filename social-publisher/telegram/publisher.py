@@ -24,7 +24,7 @@ from tag_ledger import TagReservation, ReservationBlocked
 SAST = ZoneInfo('Africa/Johannesburg')
 FOOTER_LINKS = (
     ('💱 Exchange', 'https://www.coinoswap.com/'),
-    ('𝕏  X (twitter)', 'https://x.com/CoinoSwap'),
+    ('𝕏  X (Twitter)', 'https://x.com/CoinoSwap'),
     ('🔴 YouTube', 'https://www.youtube.com/@coinoswap'),
     ('⚪ Medium', 'https://medium.com/@CoinoSwap'),
 )
