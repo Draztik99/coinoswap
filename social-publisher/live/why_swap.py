@@ -8,6 +8,7 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, ur
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from asset_reader import SAST
 from contracts import facebook_page_photo
+from cta import select_cta
 from facebook_once import _get_json, PAGE_POST_ENDPOINT, published_posts_date_scoped_url, MAX_BYTES
 from facebook_health import GRAPH_ME_URL, _RejectRedirects, _safe_token
 from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
@@ -41,13 +42,15 @@ class Block(RuntimeError): pass
 def coin_key(index):
     return f"{index+1:02}-{QUEUE[index][0]}"
 
-def caption(index):
+def caption(index, day=None, platform="facebook"):
     ticker, name, hook = QUEUE[index]
+    action = (f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
+              else select_cta(day, platform, "why-swap") + "\n\n👉 https://www.coinoswap.com/")
     return (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
             "✅ We provide No-KYC options, depending on the provider and route.\n"
             "✅ Compare available exchange offers in one place.\n"
             "✅ No CoinoSwap account needed.\n\n"
-            f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com\n\n"
+            f"{action}\n\n"
             f"#{ticker} #CoinoSwap #CryptoSwap")
 
 def next_coin(root, day):
@@ -165,7 +168,7 @@ def prepare(root, now, manual=False):
     png.parent.mkdir(parents=True,exist_ok=True)
     with png.open('xb') as out: out.write(approved)
     digest=hashlib.sha256(approved).hexdigest()
-    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index),"brand":brand,
+    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index, day),"caption_format_version":2,"cta_text":select_cta(day,"facebook","why-swap"),"brand":brand,
           "image":{"filename":png.name,"sha256":digest,"width":ARTWORK_SIZE[0],"height":ARTWORK_SIZE[1]}}
     data["mode"] = "MANUAL" if manual else "SCHEDULED"
     data["target_sast"] = None if manual else now.replace(hour=10,minute=30,second=0,microsecond=0).isoformat()
@@ -180,7 +183,7 @@ def checked_asset(data, png, index, day, *, root):
     expected=day+"-"+coin_key(index)+".png"
     meta=data.get("image",{})
     if (data.get("status")!="VALIDATED" or data.get("date_sast")!=day or data.get("coin_key")!=coin_key(index)
-        or data.get("caption")!=caption(index) or meta.get("filename")!=expected
+        or data.get("caption")!=caption(index, day if data.get("caption_format_version")==2 else None) or meta.get("filename")!=expected
         or meta.get("sha256")!=hashlib.sha256(png).hexdigest()
         or meta.get("width")!=ARTWORK_SIZE[0] or meta.get("height")!=ARTWORK_SIZE[1]
         or len(png)>10_000_000):
