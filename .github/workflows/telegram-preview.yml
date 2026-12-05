@@ -1,0 +1,59 @@
+name: CoinoSwap Telegram — Daily Prices Preview (NO POST)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/telegram-preview.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-telegram-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install official rendering dependencies
+        run: |
+          if ! test -f /usr/share/fonts/truetype/lato/Lato-Black.ttf; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-lato
+          fi
+          pip install -r daily-rates/requirements.txt
+      - name: Fetch and cross-check fresh prices; render approved master (NO POST)
+        id: preview
+        env:
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+        run: python social-publisher/telegram/preview.py
+      - name: Save reviewable preview and price audit
+        env:
+          FOLDER: ${{ steps.preview.outputs.folder }}
+        run: |
+          set -euo pipefail
+          git config user.name 'CoinoSwap Telegram Bot'
+          git config user.email 'coinoswap-telegram@users.noreply.github.com'
+          git add -- "$FOLDER"
+          git commit -m "Save Telegram Daily Prices preview $GITHUB_RUN_ID"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - name: Retain preview files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-daily-prices-preview
+          path: docs/telegram-preview/
+          if-no-files-found: ignore
