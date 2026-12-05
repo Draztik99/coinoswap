@@ -1,0 +1,72 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-05",
+  "checked_at_sast": "2026-12-05T12:56:55+02:00",
+  "target_sast": "2026-12-05T13:00:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 43747.36,
+      "coinmarketcap": {
+        "usd": 43747.36005377578,
+        "updated_sast": "2026-12-05T12:56:02+02:00",
+        "age_seconds": 45.7
+      },
+      "kraken": {
+        "usd": 43811.2,
+        "updated_sast": "2026-12-05T12:56:45+02:00",
+        "age_seconds": 2.0
+      },
+      "deviation_pct": 0.14593,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1395.23,
+      "coinmarketcap": {
+        "usd": 1395.2309794761336,
+        "updated_sast": "2026-12-05T12:56:02+02:00",
+        "age_seconds": 45.7
+      },
+      "kraken": {
+        "usd": 1393.83,
+        "updated_sast": "2026-12-05T12:56:48+02:00",
+        "age_seconds": 0.1
+      },
+      "deviation_pct": 0.10041,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 260.58,
+      "coinmarketcap": {
+        "usd": 260.58160280638043,
+        "updated_sast": "2026-12-05T12:56:02+02:00",
+        "age_seconds": 45.7
+      },
+      "kraken": {
+        "usd": 257.78,
+        "updated_sast": "2026-12-05T12:56:30+02:00",
+        "age_seconds": 17.4
+      },
+      "deviation_pct": 1.07513,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "13:00",
+    "week_start_sast": "2026-11-30",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-05.png",
+    "sha256": "bb18cdc2ef9cd1b27a5448bc10f729e23faedd8739353cba18cce3671aa26bf1",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$43,747.36",
+    "ETH": "$1,395.23",
+    "XMR": "$260.58"
+  },
+  "caption": "Your 5 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nNo need to check exchanges one by one.\nCompare offers and swap in one place.\n\nNo account needed.\n\n👉 coinoswap.com\n\n"
+}
