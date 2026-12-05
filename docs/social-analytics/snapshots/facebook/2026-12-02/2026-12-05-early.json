@@ -1,0 +1,25 @@
+{
+  "campaign_key": "daily_rates",
+  "collected_at_sast": "2026-12-05T12:00:30+02:00",
+  "date_sast": "2026-12-02",
+  "metric_status": "partial",
+  "metrics": {
+    "comments": null,
+    "interactions": null,
+    "likes": null,
+    "link_clicks": null,
+    "reach": null,
+    "reactions": null,
+    "saves": null,
+    "shares": null,
+    "views": null
+  },
+  "platform": "facebook",
+  "post_name": "Daily Prices",
+  "provider_post_id": "108130358772133_1145400098385091",
+  "public_url": "https://www.facebook.com/photo.php?fbid=1145400075051760&set=a.537392199185887&type=3",
+  "published_at_sast": "2026-12-02T11:30:03+02:00",
+  "schema_version": 1,
+  "source": "Meta Graph API v27.0 verified photo readback",
+  "source_receipt": "docs/daily-rates/facebook-publications/2026-12-02.json"
+}
