@@ -19,6 +19,8 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'live'))
+sys.path.insert(0, str(ROOT))
+from cta import adapt_caption
 from tag_ledger import TagReservation, ReservationBlocked
 
 SAST = ZoneInfo('Africa/Johannesburg')
@@ -227,6 +229,11 @@ def main():
                             raise Block('Daily Prices expired while collecting market context')
                     audit = dict(audit, telegram_market_context=context)
                     source = audit, image, make_caption(market_caption(context, now))
+                else:
+                    audit, image, _ = source
+                    adapted = adapt_caption(audit['caption'], now.date(), 'telegram', series,
+                                            original_cta=audit.get('cta_text'))
+                    source = audit, image, make_caption(adapted)
                 publish(repo, api, chat, series, receipt, source, now)
                 count += 1
     if not count:
