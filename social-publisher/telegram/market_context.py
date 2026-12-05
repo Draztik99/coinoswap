@@ -80,6 +80,27 @@ def select_focus(coins):
     return None
 
 
+# Calendar-day rotation is stable across retries and changes on consecutive days.
+CTA_VARIANTS = (
+    "With CoinoSwap, compare multiple exchange providers, explore competitive offers and find the swap option that works for you.",
+    "Compare multiple exchange offers.\nNo account needed.",
+    "Compare multiple exchanges and find competitive rates on one platform.\nNo account needed when swapping on CoinoSwap.",
+    "No login. No account. Just swap.",
+    "Your next swap starts with a comparison.\nExplore exchange offers on CoinoSwap.",
+    "More choice for your next crypto swap.\nCompare providers and choose the offer that suits you.",
+    "Skip the exchange hopping.\nFind your swap options together on CoinoSwap.",
+    "See your options before you swap.\nCompare offers from multiple providers in one place.",
+    "Your crypto. Your wallet. Your choice.\nCompare offers and swap with CoinoSwap.",
+    "Keep your next swap simple.\nCompare offers without creating a CoinoSwap account.",
+    "One place to compare. More ways to swap.\nExplore the available offers on CoinoSwap.",
+    "Ready for your next swap?\nCompare providers, check the terms and choose your offer.",
+)
+
+
+def cta_for_day(day):
+    return CTA_VARIANTS[day.toordinal() % len(CTA_VARIANTS)]
+
+
 def market_caption(context, now):
     coins = context['coins']
     focus = select_focus(coins)
@@ -134,4 +155,4 @@ def market_caption(context, now):
     fear = context['fear_greed']
     sentiment = f"Fear & Greed: {fear['value']}/100 — {fear['classification']}."
     return heading + '\n\n' + '\n\n'.join(lines) + '\n\n' + sentiment + (
-        "\n\nCompare offers and swap in one place.\nNo account needed.\n\n👉 https://www.coinoswap.com/")
+        '\n\n' + cta_for_day(now.date()) + "\n\n👉 https://www.coinoswap.com/")
