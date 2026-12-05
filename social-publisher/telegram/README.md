@@ -79,3 +79,13 @@ omitted; underlying readings and sources are retained in publication receipts.
 The index describes Bitcoin sentiment and is never presented as an ETH/XMR
 specific index. Every market-data fetch must pass freshness and validity
 checks; unavailable inputs block the send. Facebook captions are unchanged.
+
+## Approved reading layout (user's manual edit)
+
+Use a blank line between three bullet paragraphs. Focused stories use
+Daily move, Short-term trend and Weekly picture labels. Balanced stories
+use Bitcoin, Ethereum and Monero labels. Bold each label and percentage
+figure through Telegram HTML. Put the linked Fear & Greed reading on its
+own paragraph below the bullets. Keep the existing CTA and approved linked
+footer. This controls future messages; existing manually edited posts are
+not overwritten.
