@@ -87,28 +87,41 @@ def market_caption(context, now):
     if focus:
         coin = coins[focus]
         change = coin['change_24h']
-        lines = [f"${focus} {describe_change(change)}, the largest daily move among the three."]
+        peers = [symbol for symbol in coins if symbol != focus]
+        if change < 0 and all(change < coins[p]['change_24h'] for p in peers):
+            comparison = 'falling more sharply than ' + ' and '.join(peers)
+        elif change > 0 and all(change > coins[p]['change_24h'] for p in peers):
+            comparison = 'rising more strongly than ' + ' and '.join(peers)
+        else:
+            comparison = 'the largest daily move among the three'
+        move = ('is up' if change > 0 else 'is down') + f' {abs(change):.1f}%'
+        lines = [f"• Daily move: {focus} {move}, {comparison}."]
         hour = coin.get('change_1h')
         if hour is not None:
-            move = 'up' if hour >= 0 else 'down'
-            lines.append(f"The past hour is {move} {abs(hour):.1f}%"
-                + (", a short-term bounce within today's decline." if hour > 0 and change < 0
-                   else ", a short-term pullback within today's advance." if hour < 0 and change > 0
-                   else ", moving in the same direction as the daily trend." if hour * change > 0
-                   else ", with little change in the latest snapshot."))
+            if abs(hour) < 0.05:
+                detail = 'Little changed over the past hour.'
+            else:
+                direction = 'Up' if hour > 0 else 'Down'
+                ending = (', a short-term bounce during the daily decline.' if hour > 0 and change < 0
+                    else ', a short-term pullback during the daily advance.' if hour < 0 and change > 0
+                    else ', with weakness continuing.' if hour < 0
+                    else ', with gains continuing.')
+                detail = f"{direction} {abs(hour):.1f}% over the past hour" + ending
+            lines.append('• Short-term trend: ' + detail)
         week = coin.get('change_7d')
         if week is not None:
-            lines.append(f"The seven-day change stands at {week:+.1f}%, adding context to today's move.")
+            weekly = 'Little changed over seven days.' if abs(week) < 0.05 else ('Up' if week > 0 else 'Down') + f' {abs(week):.1f}% over seven days.'
+            lines.append('• Weekly picture: ' + weekly)
         if len(lines) < 3:
-            for peer in coins:
-                if peer != focus and len(lines) < 3:
+            for peer in peers:
+                if len(lines) < 3:
                     gap = change - coins[peer]['change_24h']
-                    lines.append(f"${focus} is " + ('outperforming' if gap >= 0 else 'underperforming')
-                        + f" ${peer} by {abs(gap):.1f} percentage points over 24h.")
+                    lines.append(f"• Against {names[peer]}: {focus} is " + ('outperforming' if gap >= 0 else 'underperforming')
+                        + f" {peer} by {abs(gap):.1f} percentage points over 24h.")
         heading = f"{names[focus]} in focus 📊"
     else:
         btc = coins['BTC']['change_24h']
-        lines = [f'$BTC {describe_change(btc)}; ' + ('a sharp daily advance.' if btc >= 10
+        lines = [f"• Bitcoin: BTC {describe_change(btc)}; " + ('a sharp daily advance.' if btc >= 10
             else 'a sharp daily pullback.' if btc <= -10 else '24h momentum is positive.' if btc >= 0.05
             else '24h momentum is negative.' if btc <= -0.05 else 'the daily move is flat.')]
         for symbol in ('ETH', 'XMR'):
@@ -116,9 +129,9 @@ def market_caption(context, now):
             gap = change - btc
             relation = 'moving broadly in line with BTC.' if abs(gap) < 0.5 else ('outperforming' if gap > 0
                 else 'underperforming') + f' BTC by {abs(gap):.1f} percentage points.'
-            lines.append(f'${symbol} {describe_change(change)}; {relation}')
+            lines.append(f"• {names[symbol]}: {symbol} {describe_change(change)}; {relation}")
         heading = f"Your {now.day} {now.strftime('%B')} crypto market check 📊"
     fear = context['fear_greed']
-    lines.append(f"Fear & Greed: {fear['value']}/100 — {fear['classification']}.")
-    return heading + '\n\n' + '\n'.join(lines) + (
+    sentiment = f"Fear & Greed: {fear['value']}/100 — {fear['classification']}."
+    return heading + '\n\n' + '\n\n'.join(lines) + '\n\n' + sentiment + (
         "\n\nCompare offers and swap in one place.\nNo account needed.\n\n👉 https://www.coinoswap.com/")
