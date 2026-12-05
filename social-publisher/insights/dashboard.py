@@ -31,6 +31,11 @@ def audience_field(post):
 def audience_label(platform):
     return "Unique viewers" if platform == "facebook" else "Reach"
 
+def audience_discrepancy(post):
+    return (post["platform"] == "facebook"
+            and post["metrics"].get("unique_viewers") == 0
+            and (post["metrics"].get("views") or 0) > 0)
+
 def copy_logo(output_directory):
     destination = Path(output_directory) / "assets/coinoswap-logo.png"
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -208,6 +213,8 @@ def render(*, posts: list[dict], now: datetime) -> str:
             known=[v for v in vals if v is not None]
             return (f"{sum(known):,}" if known else "N/A",len(known),len(vals))
         reach,reach_covered,denom=total("unique_viewers" if platform == "facebook" else "reach")
+        if any(audience_discrepancy(p) for p in group):
+            reach += "*"
         views,views_covered,_=total("views")
         actions,actions_covered,_=total("interactions")
         freshness=_latest_sync(posts,platform=platform,now=now)
@@ -246,6 +253,8 @@ def render(*, posts: list[dict], now: datetime) -> str:
         f'{measured} of {len(posts)} posts have metric snapshots. '
         f'{sum(p["metrics"].get(audience_field(p)) is not None for p in posts)} have measured audience counts. '
         'Unknown measurements remain N/A; totals include only known values.'
+        + (' Facebook returned zero Unique viewers on posts with nonzero Views; use Views for performance comparisons.'
+           if any(audience_discrepancy(p) for p in posts) else '')
     )
 
     # Coverage diagnostics describe tracked evidence, not all posts on social media.
@@ -268,6 +277,9 @@ def render(*, posts: list[dict], now: datetime) -> str:
         elif age_hours > 36:
             label="STALE SNAPSHOT"
             explanation="Latest stored metrics are older than 36 hours at report generation."
+        elif any(audience_discrepancy(p) for p in group):
+            label="AUDIENCE CHECK"
+            explanation="Facebook returned zero Unique viewers despite nonzero Views. Use Views for comparisons; do not interpret this as nobody seeing the posts."
         elif measured_reach < len(group):
             label="PARTIAL COVERAGE"
             explanation="Recent snapshots exist, but audience counts are unavailable for some tracked posts."
@@ -309,7 +321,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
         table.append(
             "<tr><td>"+_esc(platform)+"</td><td class=\"post-name\">"+_esc(post_name(p))+"</td><td>"+_esc(date_label)+"</td>"
             "<td>"+_esc(_slot_label(p))+"</td>"
-            "<td>"+_esc(_metric(metric.get(audience_field(p))))+"</td>"
+            "<td>"+_esc(_metric(metric.get(audience_field(p))) + ("*" if audience_discrepancy(p) else ""))+"</td>"
             "<td>"+_esc(_metric(metric["views"]))+"</td>"
             "<td>"+_esc(_metric(metric["interactions"]))+"</td>"
             "<td>"+_esc(_metric(metric["comments"]))+"</td>"
@@ -338,7 +350,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
 <div class="table-scroll" role="region" aria-label="Verified publication performance table" tabindex="0"><table><thead><tr>
 <th>Platform</th><th>Post name</th><th>Published SAST</th><th>Scheduled SAST</th>
 <th title="Facebook: unique media viewers. Instagram: reach. These are separate provider metrics.">Unique audience</th><th>Views</th><th>Interactions</th><th>Comments</th><th>Age</th><th>Metrics sync</th><th>Source</th>
-</tr></thead><tbody>__ROWS__</tbody></table></div><p class="status-note">Unique audience = Facebook unique viewers / Instagram reach. Views may include repeated displays. N/A means unavailable, not zero. Off-slot posts are labeled.</p></section>
+</tr></thead><tbody>__ROWS__</tbody></table></div><p class="status-note">Unique audience = Facebook unique viewers / Instagram reach. Views may include repeated displays. N/A means unavailable, not zero. * Facebook returned zero Unique viewers despite nonzero Views; this is an audience-reporting discrepancy. Off-slot posts are labeled.</p></section>
 <section id="methodology"><div class="section-head"><div><div class="eyebrow">TRANSPARENCY</div><h2>Measurement status</h2></div></div><div class="measurement">Facebook receives read-only Graph snapshots from verified publication receipts.
 Facebook Unique viewers uses post_total_media_view_unique; Views uses post_media_view. The old Facebook reach metric is deprecated and is not substituted with total views.
 Instagram is paused; its stored historical feed-post metrics remain visible. X, website UTM sessions, and backend-verified completed swaps

@@ -269,6 +269,20 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report['unique_viewers'],'12')
         self.assertEqual(report['reach'],'99')
 
+    def test_provider_zero_audience_with_nonzero_views_is_flagged_without_rewriting_data(self):
+        from cloudflare_build import csv_report
+        posts=load_posts(facebook_receipts=self.receipts,snapshots=self.snapshots)
+        posts[0]['metrics'].update(unique_viewers=0, views=4)
+        posts[0]['collected_at_sast']='2026-11-25T18:30:00+02:00'
+        markup=render(posts=posts,now=NOW)
+        self.assertIn('AUDIENCE CHECK',markup)
+        self.assertIn('>0*</td><td>4</td>',markup)
+        self.assertIn('do not interpret this as nobody seeing the posts',markup)
+        import csv, io
+        report=list(csv.DictReader(io.StringIO(csv_report(posts))))[0]
+        self.assertEqual(report['unique_viewers'],'0')
+        self.assertEqual(report['views'],'4')
+
     def test_conflicting_post_identity_across_series_is_rejected(self):
         daily = self.root/'docs/daily-rates/facebook-publications'
         daily.mkdir(parents=True)

@@ -44,8 +44,9 @@ jobs:
           stage=$(mktemp -d)
           python social-publisher/insights/cloudflare_build.py --output "$stage/dist"
           test -f "$stage/dist/reports/post-performance.csv"
+          test -f "$stage/dist/assets/coinoswap-logo.png"
           grep -q "Facebook" "$stage/dist/index.html"
-          test "$(find "$stage/dist" -type f | wc -l | tr -d ' ')" = "4"
+          test "$(find "$stage/dist" -type f | wc -l | tr -d ' ')" = "5"
           rm -rf "$stage"
       - name: Rebuild locked-only preview for CI artifact
         env:

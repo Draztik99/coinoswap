@@ -108,3 +108,7 @@ from `docs/why-swap/brand/logos/` into its same-origin assets directory.
 References checked 5 December 2026:
 - https://developers.facebook.com/docs/graph-api/reference/insights/
 - https://developers.facebook.com/documentation/pages-api/platforminsights/page/deprecated-metrics
+
+If Meta reports zero Unique viewers alongside nonzero Views, the UI marks that
+audience count with an asterisk and an AUDIENCE CHECK notice. Raw provider values
+remain unchanged in snapshots and CSV. Use Views for performance comparisons.
