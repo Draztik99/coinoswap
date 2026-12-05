@@ -78,7 +78,7 @@ label, without parenthetical source notes. The CoinMarketCap source line is
 omitted; underlying readings and sources are retained in publication receipts.
 The index describes Bitcoin sentiment and is never presented as an ETH/XMR
 specific index. Every market-data fetch must pass freshness and validity
-checks; unavailable inputs block the send. Facebook captions are unchanged.
+checks; unavailable inputs block the send. CTA selection is shared across social templates; market analysis currently belongs to Telegram.
 
 ## Approved reading layout (user's manual edit)
 
