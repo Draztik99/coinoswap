@@ -24,6 +24,7 @@ from facebook_page_auth import confirm_page_token_identity
 from contracts import ContractRejected, META_API_VERSION
 from receipts import facebook_verify_spec, verify_facebook_photo
 from model import SAST, PAGE_ID, AnalyticsError, facebook_post_snapshot
+from post_catalog import receipt_sources, load_receipts, ReceiptError
 
 RECEIPT_DIR = Path("docs/daily-rates/facebook-publications")
 OUTPUT_DIR = Path("docs/social-analytics/snapshots/facebook")
@@ -69,31 +70,6 @@ def graph_get(opener, *, url: str, token: str, allowlist: set[str]) -> dict:
     return data
 
 
-def _receipt(path: Path, *, now: datetime) -> dict | None:
-    """Reject any invalid record rather than trusting a guessed publication."""
-    if not re.fullmatch(r"20\d\d-\d\d-\d\d\.json", path.name):
-        return None
-    if path.stat().st_size > 32_000:
-        raise CollectorUnavailable("receipt too large")
-    try:
-        obj = json.loads(path.read_text(encoding="utf-8"))
-        day = datetime.strptime(path.stem, "%Y-%m-%d").date()
-    except (OSError, ValueError, TypeError) as exc:
-        raise CollectorUnavailable("unreadable verified publication receipt") from exc
-    if (not isinstance(obj, dict) or obj.get("date_sast") != path.stem or
-            obj.get("platform") != "facebook" or obj.get("status") != "PUBLISHED" or
-            obj.get("verification") != "META_PAGE_PHOTO_READBACK" or
-            obj.get("page_id") != PAGE_ID):
-        raise CollectorUnavailable("unexpected Facebook receipt identity")
-    pid = obj.get("provider_post_id")
-    if not isinstance(pid, str) or re.fullmatch(PAGE_ID + r"_[0-9]+", pid) is None:
-        raise CollectorUnavailable("invalid verified Page post ID")
-    today = now.astimezone(SAST).date()
-    if day > today or (today - day).days > MAX_AGE_DAYS:
-        return None
-    return obj
-
-
 def _read_verified_photo(opener, receipt: dict, token: str) -> tuple[dict, str]:
     """Proven Meta photo readback: same endpoint as the live publisher receipt."""
     link = receipt.get("public_url")
@@ -133,19 +109,25 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
     except (URLError, OSError, TimeoutError, ValueError, TypeError,
             ContractRejected, UnicodeError, json.JSONDecodeError):
         raise CollectorUnavailable("CoinoSwap Meta Page authentication failed (network or response)") from None
-    if not root.is_dir():
+    sources = receipt_sources(root)
+    if not any(directory.is_dir() for _, directory in sources):
         return {"status":"NO_VERIFIED_RECEIPTS","snapshots_created":0,"posts_eligible":0}
+    try:
+        receipts = load_receipts(sources)
+    except ReceiptError as exc:
+        raise CollectorUnavailable(str(exc)) from exc
     prepared = []
     eligible_count = 0
     skipped_existing = 0
     skipped_outside_window = 0
-    for path in sorted(root.glob("*.json")):
-        receipt = _receipt(path, now=now)
-        if receipt is None:
+    for receipt in receipts:
+        day = datetime.strptime(receipt['date_sast'], '%Y-%m-%d').date()
+        if day > now.date() or (now.date() - day).days > MAX_AGE_DAYS:
             skipped_outside_window += 1
             continue
         eligible_count += 1
-        destination = output / receipt["date_sast"] / snapshot_filename(now)
+        folder = output if receipt['campaign_key'] == 'daily_rates' else output / receipt['campaign_key'] / receipt['provider_post_id']
+        destination = folder / receipt["date_sast"] / snapshot_filename(now)
         if destination.exists():
             # A day's snapshot is immutable; re-running must never change it.
             skipped_existing += 1

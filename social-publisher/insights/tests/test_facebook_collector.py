@@ -113,7 +113,7 @@ class FacebookCollectorTests(unittest.TestCase):
 
     def test_old_receipts_are_excluded_and_counted_without_api_requests(self):
         dated="2026-10-01"
-        old={**RECEIPT,"date_sast":dated}
+        old={**RECEIPT,"date_sast":dated,"published_at_sast":dated+"T19:19:05+02:00"}
         (self.root/"2026-11-24.json").unlink()
         (self.root/(dated+".json")).write_text(json.dumps(old))
         graph=FakeGraph()
@@ -203,6 +203,43 @@ class FacebookCollectorTests(unittest.TestCase):
         r=collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=FakeGraph())
         self.assertEqual(r["status"],"COLLECTED")
         self.assertEqual(r["snapshots_created"],0)
+
+    def test_three_same_day_series_keep_separate_snapshots(self):
+        from urllib.parse import urlsplit
+        daily = Path(self.tmp.name)/'docs/daily-rates/facebook-publications'
+        daily.mkdir(parents=True)
+        (daily/'2026-11-24.json').write_text(json.dumps(RECEIPT))
+        for folder, filename, suffix in (
+            ('why-swap','01-SOL','112'), ('weekly-gainers','2026-11-24','113'),
+        ):
+            directory = daily.parent.parent/folder/'facebook-publications'
+            directory.mkdir(parents=True)
+            receipt = {**RECEIPT, 'provider_post_id':PAGE_ID+'_'+suffix,
+                       'public_url':'https://www.facebook.com/photo.php?fbid='+suffix}
+            receipt.pop('platform')
+            if folder == 'why-swap':
+                receipt['coin_key'] = filename
+            (directory/(filename+'.json')).write_text(json.dumps(receipt))
+        class MultiPostGraph(FakeGraph):
+            def open(self, req, timeout):
+                if req.full_url == GRAPH_ME_URL or '/insights?' in req.full_url:
+                    return super().open(req, timeout)
+                self.requests.append(req)
+                if req.get_method() != 'GET':
+                    raise AssertionError('read-only collector')
+                pid = urlsplit(req.full_url).path.rsplit('/',1)[-1]
+                return Response({'id':pid, 'from':{'id':PAGE_ID}})
+        graph = MultiPostGraph()
+        result = collect(token=SECRET, now=NOW, root=daily, output=self.out, opener=graph)
+        self.assertEqual(result['snapshots_created'], 3)
+        files = list(self.out.glob('**/*.json'))
+        self.assertEqual(len(files), 3)
+        snapshots = [json.loads(p.read_text()) for p in files]
+        self.assertEqual({p['campaign_key'] for p in snapshots}, {'daily_rates','why_swap','weekly_gainers'})
+        self.assertTrue(all(p['source_receipt'].startswith('docs/') for p in snapshots))
+        repeated = collect(token=SECRET, now=NOW, root=daily, output=self.out, opener=graph)
+        self.assertEqual(repeated['snapshots_created'], 0)
+        self.assertEqual(repeated['snapshots_already_present'], 3)
 
 
 if __name__=="__main__":

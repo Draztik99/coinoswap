@@ -93,7 +93,7 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("<script>",html)
         self.assertIn("&lt;script&gt;",html)
 
-    def test_table_has_ten_cells_and_separate_metric_sync_from_post_link(self):
+    def test_table_has_eleven_cells_and_separate_metric_sync_from_post_link(self):
         from html.parser import HTMLParser
 
         class Rows(HTMLParser):
@@ -139,11 +139,11 @@ class DashboardTests(unittest.TestCase):
         rows = Rows()
         rows.feed(rendered)
         self.assertEqual(len(rows.cells), 1)
-        self.assertEqual(len(rows.cells[0]), 10)
-        self.assertIn("2026-11-25 18:30", rows.cells[0][8])
-        self.assertNotIn("[source]", rows.cells[0][8])
-        self.assertIn("[source]", rows.cells[0][9])
-        self.assertIn("View post", rows.cells[0][9])
+        self.assertEqual(len(rows.cells[0]), 11)
+        self.assertIn("2026-11-25 18:30", rows.cells[0][9])
+        self.assertNotIn("[source]", rows.cells[0][9])
+        self.assertIn("[source]", rows.cells[0][10])
+        self.assertIn("View post", rows.cells[0][10])
 
     def test_dashboard_identifies_stale_observations(self):
         directory=self.snapshots/"facebook"/"2026-11-24"
@@ -218,6 +218,48 @@ class DashboardTests(unittest.TestCase):
         d=build(receipts=self.root/"absent",snapshots=self.snapshots,output=self.out,now=NOW)
         self.assertEqual(d["verified_posts"],0)
         self.assertIn("No verified posts yet",self.out.read_text())
+
+    def test_all_three_series_load_with_names_on_the_same_date(self):
+        import csv
+        import io
+        from cloudflare_build import csv_report
+        daily = self.root/'docs/daily-rates/facebook-publications'
+        daily.mkdir(parents=True)
+        (daily/'2026-11-24.json').write_text(json.dumps(self.receipt))
+        for key, folder, filename, suffix in (
+            ('why_swap', 'why-swap', '01-SOL', '112'),
+            ('weekly_gainers', 'weekly-gainers', '2026-11-24', '113'),
+        ):
+            directory = self.root/'docs'/folder/'facebook-publications'
+            directory.mkdir(parents=True)
+            receipt = {**self.receipt, 'provider_post_id':'108130358772133_'+suffix,
+                       'public_url':'https://www.facebook.com/photo.php?fbid='+suffix}
+            receipt.pop('platform')  # Existing Why Swap and weekly receipt shape.
+            if key == 'why_swap':
+                receipt['coin_key'] = filename
+            (directory/(filename+'.json')).write_text(json.dumps(receipt))
+        posts = load_posts(facebook_receipts=daily, snapshots=self.snapshots)
+        self.assertEqual(len(posts), 3)
+        self.assertEqual({p['post_name'] for p in posts},
+                         {'Daily Prices', 'Weekly Top Gainers', 'Why Swap'})
+        page = render(posts=posts, now=NOW)
+        self.assertIn('<th>Post name</th>', page)
+        self.assertIn('<th>Scheduled SAST</th>', page)
+        for title in ('Daily Prices', 'Weekly Top Gainers', 'Why Swap'):
+            self.assertIn('class="post-name">'+title+'</td>', page)
+        rows = list(csv.DictReader(io.StringIO(csv_report(posts))))
+        self.assertEqual({r['post_name'] for r in rows}, {p['post_name'] for p in posts})
+        self.assertEqual({r['campaign_key'] for r in rows}, {'daily_rates','weekly_gainers','why_swap'})
+
+    def test_conflicting_post_identity_across_series_is_rejected(self):
+        daily = self.root/'docs/daily-rates/facebook-publications'
+        daily.mkdir(parents=True)
+        (daily/'2026-11-24.json').write_text(json.dumps(self.receipt))
+        weekly = self.root/'docs/weekly-gainers/facebook-publications'
+        weekly.mkdir(parents=True)
+        (weekly/'2026-11-24.json').write_text(json.dumps(self.receipt))
+        with self.assertRaises(AnalyticsError):
+            load_posts(facebook_receipts=daily, snapshots=self.snapshots)
 
 if __name__=="__main__":
     unittest.main()

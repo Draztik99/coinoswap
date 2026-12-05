@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+from post_catalog import campaign_key, post_name
 
 SAST = ZoneInfo("Africa/Johannesburg")
 PAGE_ID = "108130358772133"
@@ -64,6 +65,7 @@ def facebook_post_snapshot(post: dict, receipt: dict, *, collected_at: datetime,
         raise AnalyticsError("missing Meta post or verified receipt")
     if receipt.get("platform") != "facebook" or receipt.get("status") != "PUBLISHED":
         raise AnalyticsError("not a verified Facebook publication")
+    receipt = {"campaign_key": "daily_rates", **receipt}
     pid = receipt.get("provider_post_id")
     if not isinstance(pid, str) or not pid.startswith(PAGE_ID + "_") or not pid[len(PAGE_ID)+1:].isdigit():
         raise AnalyticsError("invalid CoinoSwap Page post ID")
@@ -98,12 +100,13 @@ def facebook_post_snapshot(post: dict, receipt: dict, *, collected_at: datetime,
             if isinstance(values, list) and values and isinstance(values[0], dict):
                 metrics["views"] = count(values[0].get("value"), "media views")
     return {
-        "schema_version": 1, "platform": "facebook", "campaign_key": "daily_rates",
+        "schema_version": 1, "platform": "facebook",
+        "campaign_key": campaign_key(receipt), "post_name": post_name(receipt),
         "provider_post_id": pid, "date_sast": date_sast,
         "published_at_sast": published.isoformat(timespec="seconds"),
         "collected_at_sast": stamp(collected_at), "public_url": url,
         "source": "Meta Graph API v27.0 read-only post",
-        "source_receipt": "docs/daily-rates/facebook-publications/" + date_sast + ".json",
+        "source_receipt": receipt.get("source_receipt", "docs/daily-rates/facebook-publications/" + date_sast + ".json"),
         "metrics": metrics,
         "metric_status": "partial" if any(value is None for value in metrics.values()) else "complete",
     }
@@ -154,7 +157,8 @@ def instagram_metricool_row(row: object, *, collected_at: datetime) -> dict:
         except (TypeError, ValueError) as exc:
             raise AnalyticsError("invalid provider engagement per thousand") from exc
     return {
-        "schema_version": 1, "platform": "instagram", "campaign_key": "daily_rates",
+        "schema_version": 1, "platform": "instagram",
+        "campaign_key": campaign_key({"caption": caption}), "post_name": post_name({"caption": caption}),
         "provider_post_id": pid, "date_sast": published.date().isoformat(),
         "published_at_sast": published.isoformat(timespec="seconds"),
         "collected_at_sast": stamp(collected_at), "public_url": url,

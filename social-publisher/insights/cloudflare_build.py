@@ -23,6 +23,7 @@ from typing import Mapping
 
 from dashboard import load_posts, render
 from model import FIELDS, SAST
+from post_catalog import campaign_key, post_name
 
 ACCESS_FLAG = "COINOSWAP_TEAM_ACCESS_VERIFIED"
 PRODUCTION_BRANCH = "main"
@@ -57,7 +58,7 @@ configured and verified before report delivery is activated.</p>
 """
 
 COLUMNS = (
-    "platform", "post_date_sast", "published_time_sast", "provider_post_id",
+    "platform", "post_name", "campaign_key", "post_date_sast", "published_time_sast", "provider_post_id",
     "publication_status", "reach", "views", "reactions", "likes",
     "comments", "shares", "saves", "interactions", "link_clicks", "public_post_url",
 )
@@ -92,7 +93,7 @@ def csv_report(posts: list[dict]) -> str:
             raise ValueError("unexpected social metric schema")
         stamp = datetime.fromisoformat(post["published_at_sast"]).astimezone(SAST)
         row = (
-            post["platform"], post["date_sast"], stamp.strftime("%H:%M:%S"),
+            post["platform"], post_name(post), campaign_key(post), post["date_sast"], stamp.strftime("%H:%M:%S"),
             post["provider_post_id"], post["status"],
             *(metrics[name] for name in (
                 "reach","views","reactions","likes","comments","shares",
