@@ -39,13 +39,13 @@ jobs:
         if: github.event_name != 'workflow_run'
         env:
           COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
-          COINOSWAP_TELEGRAM_CHAT_ID: ${{ secrets.COINOSWAP_TELEGRAM_CHAT_ID }}
+          COINOSWAP_TELEGRAM_CHAT_ID: '@coinoswap'
         run: python social-publisher/telegram/publisher.py --preflight
       - name: Publish new verified source to Telegram with linked footer
         if: github.event_name == 'workflow_run'
         env:
           COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
-          COINOSWAP_TELEGRAM_CHAT_ID: ${{ secrets.COINOSWAP_TELEGRAM_CHAT_ID }}
+          COINOSWAP_TELEGRAM_CHAT_ID: '@coinoswap'
           UPSTREAM_RUN: ${{ github.event.workflow_run.id }}
         run: python social-publisher/telegram/publisher.py --upstream-run "$UPSTREAM_RUN"
       - name: Persist Telegram receipts (Git retry only)
