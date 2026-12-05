@@ -89,3 +89,11 @@ figure through Telegram HTML. Put the linked Fear & Greed reading on its
 own paragraph below the bullets. Keep the existing CTA and approved linked
 footer. This controls future messages; existing manually edited posts are
 not overwritten.
+
+## CTA variation
+
+Telegram Daily Prices uses twelve CTA variations, combining the user's supplied
+examples with concise original alternatives. Selection rotates by the SAST
+calendar date, so retrying the same post preserves its CTA and consecutive days
+use different wording. Both focused and balanced market stories use this same
+rotation. The website link and approved social footer follow the CTA.
