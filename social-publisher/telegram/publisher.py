@@ -80,7 +80,7 @@ def preflight(api, destination):
         raise Block('token does not identify @coinoswapsocialbot')
     chat = api.call('getChat', {'chat_id': destination})
     if chat.get('type') != 'channel' or chat.get('title') != 'CoinoSwap | Exchange News':
-        raise Block('destination is not the intended CoinoSwap news channel')
+        raise Block('Channel identity mismatch: ' + json.dumps({'type': chat.get('type'), 'title': chat.get('title')}, ensure_ascii=True))
     member = api.call('getChatMember', {'chat_id': chat['id'], 'user_id': me['id']})
     if member.get('status') != 'administrator' or member.get('can_post_messages') is not True:
         raise Block('bot requires channel administrator Post Messages permission')
