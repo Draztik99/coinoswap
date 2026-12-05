@@ -1,7 +1,9 @@
 # Direct CoinoSwap Telegram publishing
 
-Uses repository secrets `COINOSWAP_TELEGRAM_BOT_TOKEN` and
-`COINOSWAP_TELEGRAM_CHAT_ID`. Expected bot: `@coinoswapsocialbot`.
+Uses repository secret `COINOSWAP_TELEGRAM_BOT_TOKEN`. The public destination
+is configured explicitly as `@coinoswap` in the workflow; the previously saved
+`COINOSWAP_TELEGRAM_CHAT_ID` secret is unused because it resolved to a private
+chat. Expected bot: `@coinoswapsocialbot`.
 Expected channel title: `CoinoSwap | Exchange News`.
 
 The Telegram workflow follows the completed Facebook Daily Prices, Why Swap,
