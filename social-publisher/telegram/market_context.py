@@ -35,7 +35,15 @@ def fetch_context():
             change = float(usd['percent_change_24h'])
             if not math.isfinite(change) or change < -100:
                 raise ValueError()
-            coins[symbol] = dict(quote, change_24h=change)
+            extras = {}
+            for name, field in (('change_1h', 'percent_change_1h'), ('change_7d', 'percent_change_7d')):
+                extra = usd.get(field)
+                if extra is not None:
+                    extra = float(extra)
+                    if not math.isfinite(extra) or extra < -100:
+                        raise ValueError()
+                    extras[name] = extra
+            coins[symbol] = dict(quote, change_24h=change, **extras)
         response = SESSION.get('https://api.alternative.me/fng/', params={'limit': 1}, timeout=20)
         response.raise_for_status()
         result = response.json()
@@ -63,16 +71,54 @@ def describe_change(change):
     return ('is up ' if change > 0 else 'is down ') + f'{abs(change):.1f}% over 24h'
 
 
+def select_focus(coins):
+    # Dominant price move among tracked assets; never invent news causes.
+    ranked = sorted(coins, key=lambda symbol: abs(coins[symbol]['change_24h']), reverse=True)
+    first, second = ranked[:2]
+    if abs(coins[first]['change_24h']) >= 5 and abs(coins[first]['change_24h']) - abs(coins[second]['change_24h']) >= 3:
+        return first
+    return None
+
+
 def market_caption(context, now):
     coins = context['coins']
-    btc = coins['BTC']['change_24h']
-    lines = [f'$BTC {describe_change(btc)}; ' + ('a sharp daily advance.' if btc >= 10 else 'a sharp daily pullback.' if btc <= -10 else '24h momentum is positive.' if btc >= 0.05 else '24h momentum is negative.' if btc <= -0.05 else 'the daily move is flat.')]
-    for symbol in ('ETH', 'XMR'):
-        change = coins[symbol]['change_24h']
-        gap = change - btc
-        relation = 'moving broadly in line with BTC.' if abs(gap) < 0.5 else ('outperforming' if gap > 0 else 'underperforming') + f' BTC by {abs(gap):.1f} percentage points.'
-        lines.append(f'${symbol} {describe_change(change)}; {relation}')
+    focus = select_focus(coins)
+    names = {'BTC': 'Bitcoin', 'ETH': 'Ethereum', 'XMR': 'Monero'}
+    if focus:
+        coin = coins[focus]
+        change = coin['change_24h']
+        lines = [f"${focus} {describe_change(change)}, the largest daily move among the three."]
+        hour = coin.get('change_1h')
+        if hour is not None:
+            move = 'up' if hour >= 0 else 'down'
+            lines.append(f"The past hour is {move} {abs(hour):.1f}%"
+                + (", a short-term bounce within today's decline." if hour > 0 and change < 0
+                   else ", a short-term pullback within today's advance." if hour < 0 and change > 0
+                   else ", moving in the same direction as the daily trend." if hour * change > 0
+                   else ", with little change in the latest snapshot."))
+        week = coin.get('change_7d')
+        if week is not None:
+            lines.append(f"The seven-day change stands at {week:+.1f}%, adding context to today's move.")
+        if len(lines) < 3:
+            for peer in coins:
+                if peer != focus and len(lines) < 3:
+                    gap = change - coins[peer]['change_24h']
+                    lines.append(f"${focus} is " + ('outperforming' if gap >= 0 else 'underperforming')
+                        + f" ${peer} by {abs(gap):.1f} percentage points over 24h.")
+        heading = f"{names[focus]} in focus 📊"
+    else:
+        btc = coins['BTC']['change_24h']
+        lines = [f'$BTC {describe_change(btc)}; ' + ('a sharp daily advance.' if btc >= 10
+            else 'a sharp daily pullback.' if btc <= -10 else '24h momentum is positive.' if btc >= 0.05
+            else '24h momentum is negative.' if btc <= -0.05 else 'the daily move is flat.')]
+        for symbol in ('ETH', 'XMR'):
+            change = coins[symbol]['change_24h']
+            gap = change - btc
+            relation = 'moving broadly in line with BTC.' if abs(gap) < 0.5 else ('outperforming' if gap > 0
+                else 'underperforming') + f' BTC by {abs(gap):.1f} percentage points.'
+            lines.append(f'${symbol} {describe_change(change)}; {relation}')
+        heading = f"Your {now.day} {now.strftime('%B')} crypto market check 📊"
     fear = context['fear_greed']
-    lines.append(f"Fear & Greed: {fear['value']}/100 — {fear['classification']} (Alternative.me; BTC sentiment).")
-    return (f"Your {now.day} {now.strftime('%B')} crypto market check 📊\n\n" + '\n'.join(lines)
-        + "\n\nMarket data: CoinMarketCap.\n\nCompare offers and swap in one place.\nNo account needed.\n\n👉 https://www.coinoswap.com/")
+    lines.append(f"Fear & Greed: {fear['value']}/100 — {fear['classification']}.")
+    return heading + '\n\n' + '\n'.join(lines) + (
+        "\n\nCompare offers and swap in one place.\nNo account needed.\n\n👉 https://www.coinoswap.com/")
