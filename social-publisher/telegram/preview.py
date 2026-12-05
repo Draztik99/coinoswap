@@ -11,9 +11,11 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'daily-rates'))
 from prepare_rates import SAST, COINS, cmc, kraken, caption_intro, Block
 from render_rates import render
+from market_context import fetch_context, market_caption
 
 def main():
-    primary = cmc(os.environ['CMC_API_KEY'])
+    context = fetch_context()
+    primary = context['coins']
     secondary = kraken()
     now = datetime.now(SAST)
     values, audits = {}, {}
@@ -34,16 +36,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=False)
     image_path = folder / 'daily-prices.png'
     display = render(values, now, image_path)
-    caption = (
-        f"Your {now.day} {now.strftime('%B')} crypto price check 📊\n\n"
-        f"Bitcoin ($BTC): {display['BTC']}\n"
-        f"Ethereum ($ETH): {display['ETH']}\n"
-        f"Monero ($XMR): {display['XMR']}\n\n"
-        f"{caption_intro(now.date())}\n"
-        "Compare offers and swap in one place.\n\n"
-        "No account needed.\n\n"
-        "👉 https://www.coinoswap.com/"
-    )
+    caption = market_caption(context, now)
     spec = importlib.util.spec_from_file_location('telegram_publisher', REPO / 'social-publisher/telegram/publisher.py')
     publisher = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(publisher)
@@ -54,7 +47,7 @@ def main():
             if done - datetime.fromisoformat(observations[source]['updated_sast']) > timedelta(minutes=5):
                 raise Block('quotes expired during rendering')
     record = dict(status='PREVIEW_ONLY_NOT_PUBLISHED', checked_at_sast=done.isoformat(timespec='seconds'),
-        date_sast=now.date().isoformat(), display_prices=display, coins=audits, caption=caption,
+        date_sast=now.date().isoformat(), display_prices=display, coins=audits, market_context=context, caption=caption,
         telegram_html=html_caption, image_sha256=hashlib.sha256(image_path.read_bytes()).hexdigest(),
         footer_links=publisher.FOOTER_LINKS, github_run_id=run_id)
     (folder / 'daily-prices.json').write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n')
