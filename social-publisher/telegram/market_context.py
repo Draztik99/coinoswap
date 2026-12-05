@@ -66,11 +66,11 @@ def describe_change(change):
 def market_caption(context, now):
     coins = context['coins']
     btc = coins['BTC']['change_24h']
-    lines = [f'$BTC {describe_change(btc)}; ' + ('24h momentum is positive.' if btc >= 0.05 else '24h momentum is negative.' if btc <= -0.05 else 'the daily move is flat.')]
+    lines = [f'$BTC {describe_change(btc)}; ' + ('a sharp daily advance.' if btc >= 10 else 'a sharp daily pullback.' if btc <= -10 else '24h momentum is positive.' if btc >= 0.05 else '24h momentum is negative.' if btc <= -0.05 else 'the daily move is flat.')]
     for symbol in ('ETH', 'XMR'):
         change = coins[symbol]['change_24h']
         gap = change - btc
-        relation = 'broadly tracking BTC.' if abs(gap) < 0.1 else ('outperforming' if gap > 0 else 'underperforming') + f' BTC by {abs(gap):.1f} percentage points.'
+        relation = 'moving broadly in line with BTC.' if abs(gap) < 0.5 else ('outperforming' if gap > 0 else 'underperforming') + f' BTC by {abs(gap):.1f} percentage points.'
         lines.append(f'${symbol} {describe_change(change)}; {relation}')
     fear = context['fear_greed']
     lines.append(f"Fear & Greed: {fear['value']}/100 — {fear['classification']} (Alternative.me; BTC sentiment).")
