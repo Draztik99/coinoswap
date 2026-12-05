@@ -1,4 +1,5 @@
 name: CoinoSwap Telegram — Daily Prices Preview (NO POST)
+# Review current market analysis and Bitcoin Fear & Greed before publication.
 on:
   push:
     branches: [main]
