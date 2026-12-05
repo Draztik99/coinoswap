@@ -90,7 +90,7 @@ def preflight(api, destination):
 def make_caption(text):
     if not isinstance(text, str) or not text.strip():
         raise Block('source caption is missing')
-    caption = html.escape(text.strip()) + '\n\n' + FOOTER
+    caption = html.escape(text.strip()).replace('Fear &amp; Greed:', '<a href="https://alternative.me/crypto/fear-and-greed-index/">Fear &amp; Greed</a>:') + '\n\n' + FOOTER
     visible = text.strip() + '\n\n' + ' | '.join(label for label, _ in FOOTER_LINKS)
     if len(visible.encode('utf-16-le')) // 2 > 1024:
         raise Block('caption including footer exceeds Telegram photo limit; source needs shortening')
@@ -177,6 +177,9 @@ def publish(repo, api, chat, series, receipt, source, now):
         published_at_sast=datetime.fromtimestamp(result['date'], SAST).isoformat(),
         github_run_id=os.getenv('GITHUB_RUN_ID'), upstream_run_id=receipt['github_run_id'],
         verification='TELEGRAM_SEND_RESPONSE', footer_links=[url for _, url in FOOTER_LINKS])
+    if audit.get('telegram_market_context'):
+        record['market_context'] = audit['telegram_market_context']
+        record['telegram_caption_html'] = caption
     if chat.get('username'):
         record['public_url'] = f"https://t.me/{chat['username']}/{result['message_id']}"
     with output.open('x') as handle:
@@ -210,6 +213,16 @@ def main():
                 continue
             source = source_for(repo, series, receipt, now, args.upstream_run)
             if source:
+                if series == 'daily-rates':
+                    from market_context import fetch_context, market_caption
+                    context = fetch_context()
+                    audit, image, _ = source
+                    now = datetime.now(SAST)
+                    for coin in ('BTC', 'ETH', 'XMR'):
+                        if now - timestamp(audit['coins'][coin]['coinmarketcap']['updated_sast']) > timedelta(minutes=5):
+                            raise Block('Daily Prices expired while collecting market context')
+                    audit = dict(audit, telegram_market_context=context)
+                    source = audit, image, make_caption(market_caption(context, now))
                 publish(repo, api, chat, series, receipt, source, now)
                 count += 1
     if not count:
