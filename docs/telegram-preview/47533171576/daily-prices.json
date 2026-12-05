@@ -1,0 +1,106 @@
+{
+  "status": "PREVIEW_ONLY_NOT_PUBLISHED",
+  "checked_at_sast": "2026-12-05T16:55:10+02:00",
+  "date_sast": "2026-12-05",
+  "display_prices": {
+    "BTC": "$42,853.28",
+    "ETH": "$1,308.10",
+    "XMR": "$243.06"
+  },
+  "coins": {
+    "BTC": {
+      "coinmarketcap": {
+        "usd": 42853.278109469145,
+        "updated_sast": "2026-12-05T16:54:02+02:00",
+        "age_seconds": 61.9,
+        "change_24h": -16.609964040229
+      },
+      "kraken": {
+        "usd": 42888.4,
+        "updated_sast": "2026-12-05T16:55:03+02:00",
+        "age_seconds": 0.6
+      },
+      "deviation_pct": 0.08196
+    },
+    "ETH": {
+      "coinmarketcap": {
+        "usd": 1308.1017472104502,
+        "updated_sast": "2026-12-05T16:54:02+02:00",
+        "age_seconds": 61.9,
+        "change_24h": -16.494009929161
+      },
+      "kraken": {
+        "usd": 1308.25,
+        "updated_sast": "2026-12-05T16:55:02+02:00",
+        "age_seconds": 1.9
+      },
+      "deviation_pct": 0.01133
+    },
+    "XMR": {
+      "coinmarketcap": {
+        "usd": 243.05529247837558,
+        "updated_sast": "2026-12-05T16:54:02+02:00",
+        "age_seconds": 61.9,
+        "change_24h": -25.785396004288
+      },
+      "kraken": {
+        "usd": 240.88,
+        "updated_sast": "2026-12-05T16:54:53+02:00",
+        "age_seconds": 10.4
+      },
+      "deviation_pct": 0.89498
+    }
+  },
+  "market_context": {
+    "checked_at_sast": "2026-12-05T16:55:03+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 42853.278109469145,
+        "updated_sast": "2026-12-05T16:54:02+02:00",
+        "age_seconds": 61.9,
+        "change_24h": -16.609964040229
+      },
+      "ETH": {
+        "usd": 1308.1017472104502,
+        "updated_sast": "2026-12-05T16:54:02+02:00",
+        "age_seconds": 61.9,
+        "change_24h": -16.494009929161
+      },
+      "XMR": {
+        "usd": 243.05529247837558,
+        "updated_sast": "2026-12-05T16:54:02+02:00",
+        "age_seconds": 61.9,
+        "change_24h": -25.785396004288
+      }
+    },
+    "fear_greed": {
+      "value": 9,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-05T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  },
+  "caption": "Your 5 December crypto market check 📊\n\n$BTC is down 16.6% over 24h; 24h momentum is negative.\n$ETH is down 16.5% over 24h; outperforming BTC by 0.1 percentage points.\n$XMR is down 25.8% over 24h; underperforming BTC by 9.2 percentage points.\nFear & Greed: 9/100 — Extreme Fear (Alternative.me; BTC sentiment).\n\nMarket data: CoinMarketCap.\n\nCompare offers and swap in one place.\nNo account needed.\n\n👉 https://www.coinoswap.com/",
+  "telegram_html": "Your 5 December crypto market check 📊\n\n$BTC is down 16.6% over 24h; 24h momentum is negative.\n$ETH is down 16.5% over 24h; outperforming BTC by 0.1 percentage points.\n$XMR is down 25.8% over 24h; underperforming BTC by 9.2 percentage points.\nFear &amp; Greed: 9/100 — Extreme Fear (Alternative.me; BTC sentiment).\n\nMarket data: CoinMarketCap.\n\nCompare offers and swap in one place.\nNo account needed.\n\n👉 https://www.coinoswap.com/\n\n<a href=\"https://www.coinoswap.com/\"><b>💱 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>𝕏  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>🔴 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>⚪ Medium</b></a>",
+  "image_sha256": "cdae2371b775dc619dcdb06e776fcdbcf47f6347074cb3c0c4183014f2d57bc2",
+  "footer_links": [
+    [
+      "💱 Exchange",
+      "https://www.coinoswap.com/"
+    ],
+    [
+      "𝕏  X (Twitter)",
+      "https://x.com/CoinoSwap"
+    ],
+    [
+      "🔴 YouTube",
+      "https://www.youtube.com/@coinoswap"
+    ],
+    [
+      "⚪ Medium",
+      "https://medium.com/@CoinoSwap"
+    ]
+  ],
+  "github_run_id": "47533171576"
+}
