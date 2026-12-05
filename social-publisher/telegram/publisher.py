@@ -24,11 +24,11 @@ from tag_ledger import TagReservation, ReservationBlocked
 SAST = ZoneInfo('Africa/Johannesburg')
 FOOTER_LINKS = (
     ('💱 Exchange', 'https://www.coinoswap.com/'),
-    ('X', 'https://x.com/CoinoSwap'),
-    ('YouTube', 'https://www.youtube.com/@coinoswap'),
-    ('Medium', 'https://medium.com/@CoinoSwap'),
+    ('𝕏  X (twitter)', 'https://x.com/CoinoSwap'),
+    ('🔴 YouTube', 'https://www.youtube.com/@coinoswap'),
+    ('⚪ Medium', 'https://medium.com/@CoinoSwap'),
 )
-FOOTER = ' | '.join(f'<a href="{url}">{label}</a>' for label, url in FOOTER_LINKS)
+FOOTER = ' | '.join(f'<a href="{url}"><b>{label}</b></a>' for label, url in FOOTER_LINKS)
 SERIES = {'daily-rates': 'Daily Prices', 'why-swap': 'Why Swap', 'weekly-gainers': 'Weekly Top Gainers'}
 
 
