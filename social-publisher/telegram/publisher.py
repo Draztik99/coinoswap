@@ -183,6 +183,12 @@ def publish(repo, api, chat, series, receipt, source, now):
         published_at_sast=datetime.fromtimestamp(result['date'], SAST).isoformat(),
         github_run_id=os.getenv('GITHUB_RUN_ID'), upstream_run_id=receipt['github_run_id'],
         verification='TELEGRAM_SEND_RESPONSE', footer_links=[url for _, url in FOOTER_LINKS])
+    if receipt.get('mode') == 'INDEPENDENT_TELEGRAM':
+        record['mode'] = 'INDEPENDENT_TELEGRAM'
+        record['source_audit_path'] = receipt['source_audit_path']
+        record['upstream_run_id'] = None
+    if audit.get('coin_key'):
+        record['coin_key'] = audit['coin_key']
     if audit.get('telegram_market_context'):
         record['market_context'] = audit['telegram_market_context']
         record['telegram_caption_html'] = caption
@@ -207,37 +213,7 @@ def main():
     if args.preflight:
         print('Read-only connection check complete. No message sent.')
         return
-    if not re.fullmatch('[0-9]+', args.upstream_run):
-        raise Block('upstream publication workflow run required')
-    repo = ROOT.parent
-    now = datetime.now(SAST)
-    count = 0
-    for series in SERIES:
-        for path in sorted((repo / f'docs/{series}/facebook-publications').glob('*.json')):
-            receipt = json.loads(path.read_text())
-            if str(receipt.get('github_run_id')) != args.upstream_run:
-                continue
-            source = source_for(repo, series, receipt, now, args.upstream_run)
-            if source:
-                if series == 'daily-rates':
-                    from market_context import fetch_context, market_caption
-                    context = fetch_context()
-                    audit, image, _ = source
-                    now = datetime.now(SAST)
-                    for coin in ('BTC', 'ETH', 'XMR'):
-                        if now - timestamp(audit['coins'][coin]['coinmarketcap']['updated_sast']) > timedelta(minutes=5):
-                            raise Block('Daily Prices expired while collecting market context')
-                    audit = dict(audit, telegram_market_context=context)
-                    source = audit, image, make_caption(market_caption(context, now))
-                else:
-                    audit, image, _ = source
-                    adapted = adapt_caption(audit['caption'], now.date(), 'telegram', series,
-                                            original_cta=audit.get('cta_text'))
-                    source = audit, image, make_caption(adapted)
-                publish(repo, api, chat, series, receipt, source, now)
-                count += 1
-    if not count:
-        print('No new same-day eligible publication from this upstream run; no post sent.')
+    raise Block('Facebook-triggered Telegram publishing retired; use independent scheduled workflows')
 
 
 if __name__ == '__main__':

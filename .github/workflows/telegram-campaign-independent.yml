@@ -1,0 +1,95 @@
+name: CoinoSwap Telegram — Independent Campaigns
+on:
+  schedule:
+    - cron: '30,40,50 8 * * 1-5'
+    - cron: '*/10 9-10 * * 1-5'
+    - cron: '*/10 13-14 * * 5'
+    - cron: '0 15 * * 5'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/telegram-campaign-independent.yml'
+      - 'social-publisher/telegram/campaign_independent.py'
+      - 'social-publisher/telegram/tests/test_campaign_independent.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-telegram-direct
+  cancel-in-progress: false
+jobs:
+  campaigns:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_TELEGRAM_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check planned slots and receipts (NO POST)
+        id: due
+        run: |
+          python - <<'PY'
+          import sys,os
+          from pathlib import Path
+          from datetime import datetime
+          sys.path.insert(0,'social-publisher/telegram')
+          from campaign_independent import due_series,SAST
+          now=datetime.now(SAST)
+          due=any(not Path(f'docs/{s}/telegram-publications/{now.date().isoformat()}.json').exists() for s in due_series(now))
+          print('Campaign delivery due:',due)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
+          PY
+      - name: Install approved renderer dependencies
+        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        run: |
+          if [ ! -f /usr/share/fonts/truetype/lato/Lato-Black.ttf ]; then
+            sudo apt-get update -qq && sudo apt-get install -y fonts-lato
+          fi
+          pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
+      - name: Verify independent campaign code and approved artwork (NO POST)
+        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        run: |
+          python -m py_compile social-publisher/telegram/campaign_independent.py
+          python -m unittest discover -s social-publisher/telegram/tests -v
+      - name: Verify Telegram connection only for deployment or manual runs (NO POST)
+        if: github.event_name != 'schedule'
+        env:
+          COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
+          COINOSWAP_TELEGRAM_CHAT_ID: '@coinoswap'
+        run: python social-publisher/telegram/publisher.py --preflight
+      - name: Generate and deliver Telegram campaigns independently
+        if: github.event_name == 'schedule' && steps.due.outputs.due == 'true'
+        env:
+          COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
+        run: |
+          git config user.name 'CoinoSwap Telegram Bot'
+          git config user.email 'coinoswap-telegram@users.noreply.github.com'
+          python social-publisher/telegram/campaign_independent.py
+      - name: Persist verified campaign receipts (NO RESEND)
+        if: always() && github.event_name == 'schedule' && steps.due.outputs.due == 'true'
+        run: |
+          set -euo pipefail
+          git add --all -- 'docs/*/telegram-publications/*.json' || true
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'CoinoSwap Telegram Bot'
+          git config user.email 'coinoswap-telegram@users.noreply.github.com'
+          git commit -m 'Record independent Telegram campaigns'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          echo '::error::Receipt persistence failed; inspect channel before any resend.'
+          exit 1
+      - name: Retain verified receipts
+        if: always() && github.event_name == 'schedule' && steps.due.outputs.due == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-campaign-receipts
+          path: docs/*/telegram-publications/*.json
+          if-no-files-found: ignore

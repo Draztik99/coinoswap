@@ -1,77 +1,25 @@
 name: CoinoSwap Telegram — Direct Publishing
+# Retained name for historical run links. This workflow is now read-only.
 on:
-  workflow_run:
-    workflows:
-      - CoinoSwap Daily Rates — Generate + Direct Facebook
-      - CoinoSwap Why Swap — Facebook Direct
-      - CoinoSwap Weekly Top Gainers — Direct Facebook
-      - CoinoSwap Facebook — Fresh Daily Rates Rescue (MANUAL LIVE POST)
-      - CoinoSwap Facebook — Same-Day Fresh Recovery (MANUAL LIVE POST)
-    types: [completed]
-    branches: [main]
   push:
     branches: [main]
     paths:
-      - social-publisher/telegram/**
-      - .github/workflows/telegram-publish.yml
+      - '.github/workflows/telegram-publish.yml'
   workflow_dispatch:
 permissions:
-  contents: write
-concurrency:
-  group: coinoswap-telegram-direct
-  cancel-in-progress: false
+  contents: read
 jobs:
-  telegram:
-    if: github.repository == 'Draztik99/coinoswap' && vars.COINOSWAP_TELEGRAM_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main'))
+  connection:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
-        with:
-          ref: main
-          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Install market data dependencies
-        if: github.event_name == 'workflow_run'
-        run: pip install -r daily-rates/requirements.txt
-      - name: Verify Telegram safety and footer offline
-        run: python -m unittest discover -s social-publisher/telegram/tests -v
-      - name: Verify bot identity and channel permission (NO POST)
-        if: github.event_name != 'workflow_run'
+      - name: Verify Telegram identity and posting permissions (NO POST)
         env:
           COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
           COINOSWAP_TELEGRAM_CHAT_ID: '@coinoswap'
         run: python social-publisher/telegram/publisher.py --preflight
-      - name: Publish new verified source to Telegram with linked footer
-        if: github.event_name == 'workflow_run'
-        env:
-          COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
-          COINOSWAP_TELEGRAM_CHAT_ID: '@coinoswap'
-          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
-          UPSTREAM_RUN: ${{ github.event.workflow_run.id }}
-        run: python social-publisher/telegram/publisher.py --upstream-run "$UPSTREAM_RUN"
-      - name: Persist Telegram receipts (Git retry only)
-        if: always() && github.event_name == 'workflow_run'
-        run: |
-          set -euo pipefail
-          git config user.name 'CoinoSwap Telegram Bot'
-          git config user.email 'coinoswap-telegram@users.noreply.github.com'
-          git add --all -- 'docs/*/telegram-publications/*.json' || true
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Record confirmed CoinoSwap Telegram publications'
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git rebase origin/main
-            if git push origin HEAD:main; then exit 0; fi
-          done
-          echo '::error::Receipt push failed; do not retry the Telegram send.'
-          exit 1
-      - name: Retain Telegram receipts if Git persistence fails
-        if: always() && github.event_name == 'workflow_run'
-        uses: actions/upload-artifact@v4
-        with:
-          name: telegram-publication-receipts
-          path: docs/*/telegram-publications/*.json
-          if-no-files-found: ignore
