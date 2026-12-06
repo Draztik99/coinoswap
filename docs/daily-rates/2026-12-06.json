@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-06",
+  "checked_at_sast": "2026-12-06T14:26:56+02:00",
+  "target_sast": "2026-12-06T14:30:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 45335.3,
+      "coinmarketcap": {
+        "usd": 45335.299962320234,
+        "updated_sast": "2026-12-06T14:26:03+02:00",
+        "age_seconds": 45.1
+      },
+      "kraken": {
+        "usd": 45341.0,
+        "updated_sast": "2026-12-06T14:26:47+02:00",
+        "age_seconds": 0.8
+      },
+      "deviation_pct": 0.01257,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1411.7,
+      "coinmarketcap": {
+        "usd": 1411.7041992975608,
+        "updated_sast": "2026-12-06T14:26:03+02:00",
+        "age_seconds": 45.1
+      },
+      "kraken": {
+        "usd": 1411.85,
+        "updated_sast": "2026-12-06T14:26:45+02:00",
+        "age_seconds": 3.4
+      },
+      "deviation_pct": 0.01033,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 288.08,
+      "coinmarketcap": {
+        "usd": 288.0753130775065,
+        "updated_sast": "2026-12-06T14:26:03+02:00",
+        "age_seconds": 45.1
+      },
+      "kraken": {
+        "usd": 288.23,
+        "updated_sast": "2026-12-06T14:26:42+02:00",
+        "age_seconds": 6.5
+      },
+      "deviation_pct": 0.0537,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "14:30",
+    "week_start_sast": "2026-11-30",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-06.png",
+    "sha256": "21630c18bd9b51d1c14598e8c5643fbe59d51709012562a11a0fa5a7bea5290a",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$45,335.30",
+    "ETH": "$1,411.70",
+    "XMR": "$288.08"
+  },
+  "caption": "Your 6 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nCompare your options without hopping between exchanges.\nWith CoinoSwap, compare multiple exchange providers, explore competitive offers and find the swap option that works for you.\n\n👉 coinoswap.com\n\n",
+  "caption_format_version": 2,
+  "cta_text": "With CoinoSwap, compare multiple exchange providers, explore competitive offers and find the swap option that works for you."
+}
