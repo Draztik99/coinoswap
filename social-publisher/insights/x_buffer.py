@@ -69,7 +69,14 @@ def reconcile(r,post):
             if link:
                 u=urlsplit(link)
                 if u.scheme=='https' and u.netloc in ('x.com','www.x.com','twitter.com','www.twitter.com'):
-                    match=re.search(r'/status/([0-9]+)/?
+                    match=re.search(r'/status/([0-9]+)/?$',u.path)
+                    expected=re.search(r'/status/([0-9]+)/?$',urlsplit(original).path)
+                    if match and expected and match.group(1)!=expected.group(1):
+                        raise AnalyticsError('X post permalink ID changed')
+            link=original
+        else:
+            link=permalink(link)
+        r.update(status='PUBLISHED',buffer_status=state,verification='BUFFER_AUTOMATIC_SENT_READBACK',published_at_sast=sent_at,public_url=link)
     elif state=='error': r.update(status='FAILED',buffer_status=state)
     elif state in ('sending','scheduled'): r.update(status='ACCEPTED',buffer_status=state)
     else: raise AnalyticsError('Unexpected X delivery state')
