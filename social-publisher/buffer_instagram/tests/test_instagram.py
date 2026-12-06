@@ -132,7 +132,8 @@ class InstagramTests(unittest.TestCase):
             receipt={'date_sast':'2026-12-06','source_commit':'a'*40,'source_image_sha256':'b'*64,'github_run_id':'42'}
             audit={'caption':'Weekly Top Gainers\nCompare swap offers at coinoswap.com'}
             remote=unittest.mock.Mock(returncode=2)
-            with patch.object(publisher.subprocess, 'run', return_value=remote), patch.object(publisher.TagReservation, '_reserve_tag') as reserve:
+            with patch.object(publisher.subprocess, 'run', return_value=remote), patch.object(publisher.TagReservation, '_reserve_tag') as reserve, patch.object(publisher, 'datetime', wraps=datetime) as clock:
+                clock.now.return_value=NOW
                 with self.assertRaises(Block):
                     publisher.publish(Path(directory), api, CHANNEL, 'weekly-gainers', receipt, (audit,png(),''), NOW)
                 self.assertEqual(reserve.call_count, 1)
