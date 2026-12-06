@@ -1,0 +1,13 @@
+{
+  "checked_at_sast": "2026-12-06T14:03:58+02:00",
+  "status": "READ_CONNECTION_VERIFIED",
+  "provider": "Buffer",
+  "platform": "instagram",
+  "channel_id": "6b154a4d5ead0a865d30f984",
+  "organization_id": "6b154a0d1b96fdd2e6ef9435",
+  "username": "coinoswap",
+  "channel_type": "business",
+  "timezone": "Africa/Johannesburg",
+  "existing_posts_returned": 6,
+  "note": "No post created. Asset upload and live delivery are not verified by this read-only check."
+}
