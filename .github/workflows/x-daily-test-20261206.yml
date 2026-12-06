@@ -1,0 +1,84 @@
+name: CoinoSwap X — Authorized Daily Prices Test 2026-12-06
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/x-daily-test-20261206.yml'
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-x-buffer-publisher
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_X_BUFFER_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify authorized date
+        run: test "$(TZ=Africa/Johannesburg date +%F)" = '2026-12-06'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install approved renderer
+        run: |
+          if [ ! -f /usr/share/fonts/truetype/lato/Lato-Black.ttf ]; then
+            sudo apt-get update -qq && sudo apt-get install -y fonts-lato
+          fi
+          pip install -r daily-rates/requirements.txt
+      - name: Validate safeguards offline
+        run: |
+          python -m py_compile social-publisher/buffer_x/publisher.py
+          python -m unittest discover -s social-publisher/buffer_instagram/tests -v
+      - name: Generate and publish fresh rates to verified X profile once
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+        run: |
+          git config user.name 'CoinoSwap X Bot'
+          git config user.email 'coinoswap-x@users.noreply.github.com'
+          python - <<'PY'
+          import runpy,json
+          from datetime import datetime
+          m=runpy.run_path('social-publisher/buffer_x/publisher.py',run_name='x_test')
+          now=datetime.now(m['SAST'])
+          day=now.date().isoformat()
+          if day!='2026-12-06': raise SystemExit('Outside authorized date')
+          root=m['ROOT']
+          if (root/f'docs/daily-rates/x-publications/{day}.json').exists() or m['read_tag']('coinoswap-x-buffer-daily-rates-'+day):
+              raise SystemExit('Existing receipt or reservation; no resend')
+          api=m['XChannel']()
+          channel=api.target()
+          proof=json.loads((root/'docs/x/draft-check.json').read_text())
+          if proof.get('status')!='PRIVATE_DRAFT_VERIFIED' or proof.get('channel_id')!=channel['id']:
+              raise SystemExit('Verified private draft required')
+          prepared=m['prepare']('daily-rates',datetime.now(m['SAST']))
+          m['publish']('daily-rates',datetime.now(m['SAST']),api,channel,prepared,authorized_test_date=day)
+          PY
+      - name: Preserve delivery receipt without resending
+        if: always()
+        run: |
+          set -euo pipefail
+          git add --all -- 'docs/daily-rates/x-publications/*.json' || true
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'CoinoSwap X Bot'
+          git config user.email 'coinoswap-x@users.noreply.github.com'
+          git commit -m 'Record authorized X Daily Prices test 2026-12-06'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          echo '::error::Receipt persistence failed; never repeat post creation.'
+          exit 1
+      - name: Retain delivery receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x-daily-test-receipt
+          path: docs/daily-rates/x-publications/2026-12-06.json
+          if-no-files-found: ignore
