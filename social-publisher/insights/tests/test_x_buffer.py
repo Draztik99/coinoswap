@@ -1,9 +1,9 @@
 import json,sys,tempfile,unittest
-from datetime import datetime
+from datetime import datetime,timedelta
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from x_buffer import snapshot,verified_receipts,CHANNEL_ID,ORG_ID
-from dashboard import load_posts,render
+from dashboard import load_posts,render,select_latest_snapshots
 from cloudflare_build import csv_report
 NOW=datetime.fromisoformat('2026-12-06T18:10:52+02:00')
 ROW=dict(platform='x',provider='Buffer',status='PUBLISHED',campaign_key='daily_rates',date_sast='2026-12-06',buffer_post_id='xpost123',channel_id=CHANNEL_ID,organization_id=ORG_ID,verification='BUFFER_AUTOMATIC_SENT_READBACK',published_at_sast=NOW.isoformat(),public_url='https://twitter.com/CoinoSwap/status/123',mode='MANUAL_LIVE_TEST')
@@ -25,6 +25,16 @@ class XInsightsTests(unittest.TestCase):
         self.assertEqual(result['metric_status'],'awaiting_initial_sync')
         self.assertIsNone(result['impressions'])
         self.assertIsNone(result['metrics']['likes'])
+    def test_latest_fetch_wins_when_buffer_metrics_timestamp_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            base={'platform':'x','provider_post_id':'buffer:xpost123','collected_at_sast':NOW.isoformat(),'fetched_at_sast':NOW.isoformat(),'metrics':{},'date_sast':'2026-12-06','public_url':ROW['public_url']}
+            folder=root/'x-buffer'/'xpost123'
+            folder.mkdir(parents=True)
+            (folder/'first.json').write_text(json.dumps(dict(base,metric_status='partial')))
+            (folder/'second.json').write_text(json.dumps(dict(base,metric_status='awaiting_initial_sync',fetched_at_sast=(NOW+timedelta(minutes=10)).isoformat())))
+            latest=select_latest_snapshots(root)
+            self.assertEqual(latest[('x','buffer:xpost123')]['metric_status'],'awaiting_initial_sync')
     def test_no_metrics_no_snapshot(self):
         self.assertIsNone(snapshot(ROW,{'metricsUpdatedAt':NOW.isoformat(),'metrics':None},NOW))
     def test_publication_visible_before_metrics_and_csv(self):
