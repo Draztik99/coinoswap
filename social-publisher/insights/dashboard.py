@@ -190,7 +190,17 @@ def _slot_label(post):
     else:
         return 'N/A'
     if post.get('platform') == 'telegram' or post.get('provider') == 'Buffer':
-        return 'Manual / test' if str(post.get('mode', '')).startswith('MANUAL') else selected + ' · after Facebook'
+        mode = str(post.get('mode', ''))
+        if mode.startswith('MANUAL'):
+            return 'Manual / test'
+        if mode.startswith('INDEPENDENT'):
+            actual = _timestamp(post)
+            h, m = map(int, selected.split(':'))
+            target = actual.replace(hour=h, minute=m, second=0, microsecond=0)
+            if not timedelta(0) <= actual - target <= timedelta(hours=2):
+                return 'Manual / off-slot'
+            return selected + ' · independent'
+        return selected + ' · after Facebook'
     actual = _timestamp(post).strftime('%H:%M')
     if post.get('mode') == 'MANUAL':
         return 'Manual / off-slot'
@@ -371,12 +381,15 @@ def render(*, posts: list[dict], now: datetime) -> str:
             "<td>"+_esc(_metric(metric.get(audience_field(p))) + ("*" if audience_discrepancy(p) else ""))+"</td>"
             "<td>"+_esc(_metric(metric["views"]))+"</td>"
             "<td>"+_esc(_metric(metric["interactions"]))+"</td>"
+            "<td>"+_esc(_metric(metric["likes"]))+"</td>"
             "<td>"+_esc(_metric(metric["comments"]))+"</td>"
+            "<td>"+_esc(_metric(metric["shares"]))+"</td>"
+            "<td>"+_esc(_metric(metric["saves"]))+"</td>"
             "<td>"+_esc(maturity)+"</td>"
             "<td>"+_esc(sync_label)+"</td>"
             '<td><a href="'+_esc(p["public_url"])+'" target="_blank" rel="noopener noreferrer">View post</a></td></tr>'
         )
-    table_html="".join(table) if table else '<tr><td colspan="11">No verified posts yet. Metrics will appear after collection.</td></tr>'
+    table_html="".join(table) if table else '<tr><td colspan="14">No verified posts yet. Metrics will appear after collection.</td></tr>'
     template="""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CoinoSwap | Social Analytics</title>
@@ -396,7 +409,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
 <div class="cards series-cards">__SERIES__</div>
 <div class="table-scroll" role="region" aria-label="Verified publication performance table" tabindex="0"><table><thead><tr>
 <th>Platform</th><th>Post name</th><th>Published SAST</th><th>Scheduled SAST</th>
-<th title="Facebook: unique media viewers. Instagram: reach. Telegram: unavailable. These are separate provider metrics.">Unique audience</th><th>Views</th><th>Interactions</th><th>Comments</th><th>Age</th><th>Metrics sync</th><th>Source</th>
+<th title="Facebook: unique media viewers. Instagram: reach. Telegram: unavailable. These are separate provider metrics.">Unique audience</th><th>Views</th><th>Interactions</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Saves</th><th>Age</th><th>Metrics sync</th><th>Source</th>
 </tr></thead><tbody>__ROWS__</tbody></table></div><p class="status-note">Unique audience = Facebook unique viewers / Instagram reach. Telegram views are approximate and include forwarded copies; unique audience is unavailable. Views may include repeated displays. N/A means unavailable, not zero. * Facebook returned zero Unique viewers despite nonzero Views; this is an audience-reporting discrepancy. Off-slot posts are labeled.</p></section>
 <section id="methodology"><div class="section-head"><div><div class="eyebrow">TRANSPARENCY</div><h2>Measurement status</h2></div></div><div class="measurement">Facebook receives read-only Graph snapshots from verified publication receipts.
 Facebook Unique viewers uses post_total_media_view_unique; Views uses post_media_view. The old Facebook reach metric is deprecated and is not substituted with total views.
