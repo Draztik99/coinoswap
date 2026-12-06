@@ -15,18 +15,25 @@ the owner chooses a different expiry; replace the secret before expiry.
 
 ## Schedule and source
 
-The Instagram workflow follows new verified Facebook receipts from the existing
-Daily Prices, Why Swap and Weekly Top Gainers workflows. It does not replay
-history. Why Swap runs weekdays 10:30 SAST, Weekly Top Gainers Fridays 15:00
-SAST, and Daily Prices follows the existing randomized daily slot. Instagram
-delivery follows the Facebook confirmation, so it can be a few minutes later.
-Buffer's own empty queue slots are not used: the API requests automatic
-immediate delivery when the fresh source becomes eligible.
+The Instagram workflow now runs independently on GitHub cron. It never waits for
+a Facebook completion event or sends to Facebook. Why Swap targets weekdays
+10:30 SAST, Weekly Top Gainers Fridays 15:00 SAST, and Daily Prices uses the
+existing deterministic randomized daily slot (11:30–14:30 SAST).
+Every ten minutes during the active windows it checks for a missing receipt,
+with a two-hour same-day recovery window per series. No historical replay.
+GitHub cron is best-effort, not an exact-time guarantee. Buffer receives
+automatic immediate delivery requests, not pre-filled queue slots.
 
-Source image checksums must match both the immutable validated source commit
-and verified Facebook receipt. Daily quotes must still be under five minutes
-old immediately before delivery; other sources must be from a verified receipt
-less than ten minutes old. Expired sources are not published.
+Daily prices are freshly fetched and independently cross-checked against
+Kraken; both providers must be under five minutes old at delivery. Weekly
+gainers are regenerated using the existing top-300 generator and the
+15-minute freshness threshold. Why Swap uses the approved artwork registry
+and aligns with the Facebook campaign sequence when available without
+requiring Facebook's completion. Instagram's recorded coin keys prevent
+repeating a previously attempted coin. Independent sources are committed
+under docs/<series>/instagram-sources/ before delivery, with source paths
+and hashes recorded in the Instagram receipt. Existing Facebook assets and
+receipts are not overwritten.
 
 The 1920x1080 approved design is preserved without cropping and converted into
 a 1080px-wide JPEG. Daily captions use spaced market-analysis bullets, current
@@ -49,8 +56,7 @@ caption/time; the permanent reservation still prevents duplicates.
 
 Pause future Instagram deliveries with repository variable
 `COINOSWAP_INSTAGRAM_BUFFER_PAUSED=true`. This does not affect Facebook,
-Telegram, or any pre-existing Buffer content. Manual dispatch verifies the
-connection only; it never creates an Instagram post.
+Telegram, or any pre-existing Buffer content. Manual dispatch and workflow-file deployment verify the connection and run offline tests only; neither creates an Instagram post.
 
 ## Verification and analytics
 
