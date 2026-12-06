@@ -1,0 +1,110 @@
+{
+  "coins": {
+    "BTC": {
+      "display_usd": 46520.26,
+      "coinmarketcap": {
+        "usd": 46520.25653709095,
+        "updated_sast": "2026-12-06T17:48:05+02:00",
+        "age_seconds": 70.4,
+        "change_24h": 9.756899138878,
+        "change_1h": 1.24677284201,
+        "change_7d": -22.347474932438
+      },
+      "kraken": {
+        "usd": 46530.9,
+        "updated_sast": "2026-12-06T17:49:14+02:00",
+        "age_seconds": 1.4
+      },
+      "deviation_pct": 0.02288,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1435.7,
+      "coinmarketcap": {
+        "usd": 1435.6986574736852,
+        "updated_sast": "2026-12-06T17:48:05+02:00",
+        "age_seconds": 70.4,
+        "change_24h": 11.152921309825,
+        "change_1h": 0.555522168648,
+        "change_7d": -13.451770812493
+      },
+      "kraken": {
+        "usd": 1435.75,
+        "updated_sast": "2026-12-06T17:49:12+02:00",
+        "age_seconds": 3.3
+      },
+      "deviation_pct": 0.00358,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 297.39,
+      "coinmarketcap": {
+        "usd": 297.3865169524202,
+        "updated_sast": "2026-12-06T17:48:05+02:00",
+        "age_seconds": 70.4,
+        "change_24h": 21.191133445079,
+        "change_1h": 1.298928727754,
+        "change_7d": -30.252994151533
+      },
+      "kraken": {
+        "usd": 298.73,
+        "updated_sast": "2026-12-06T17:49:08+02:00",
+        "age_seconds": 7.8
+      },
+      "deviation_pct": 0.45176,
+      "threshold_pct": 2.0
+    }
+  },
+  "display_prices": {
+    "BTC": "$46,520.26",
+    "ETH": "$1,435.70",
+    "XMR": "$297.39"
+  },
+  "instagram_market_context": {
+    "checked_at_sast": "2026-12-06T17:49:15+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 46520.25653709095,
+        "updated_sast": "2026-12-06T17:48:05+02:00",
+        "age_seconds": 70.4,
+        "change_24h": 9.756899138878,
+        "change_1h": 1.24677284201,
+        "change_7d": -22.347474932438
+      },
+      "ETH": {
+        "usd": 1435.6986574736852,
+        "updated_sast": "2026-12-06T17:48:05+02:00",
+        "age_seconds": 70.4,
+        "change_24h": 11.152921309825,
+        "change_1h": 0.555522168648,
+        "change_7d": -13.451770812493
+      },
+      "XMR": {
+        "usd": 297.3865169524202,
+        "updated_sast": "2026-12-06T17:48:05+02:00",
+        "age_seconds": 70.4,
+        "change_24h": 21.191133445079,
+        "change_1h": 1.298928727754,
+        "change_7d": -30.252994151533
+      }
+    },
+    "fear_greed": {
+      "value": 8,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-06T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  },
+  "image": {
+    "filename": "2026-12-06.png",
+    "width": 1920,
+    "height": 1080,
+    "sha256": "baeef8d03435024af6f723bc6e3f048929cabb09b4953abfed242c00bdf4547d"
+  },
+  "status": "VALIDATED",
+  "date_sast": "2026-12-06",
+  "mode": "INDEPENDENT_INSTAGRAM",
+  "checked_at_sast": "2026-12-06T17:49:23.995896+02:00",
+  "image_sha256": "baeef8d03435024af6f723bc6e3f048929cabb09b4953abfed242c00bdf4547d"
+}
