@@ -1,0 +1,11 @@
+{
+  "status": "PRIVATE_DRAFT_VERIFIED",
+  "checked_at_sast": "2026-12-06T14:19:12+02:00",
+  "buffer_post_id": "6b1552c06f7991d6c5440625",
+  "channel_id": "6b154a4d5ead0a865d30f984",
+  "buffer_asset_id": "6b1552be66d22ebf610379b6",
+  "source_image": "docs/daily-rates/2026-12-05.png",
+  "source_image_sha256": "bb18cdc2ef9cd1b27a5448bc10f729e23faedd8739353cba18cce3671aa26bf1",
+  "derivative_sha256": "cdf4c83022303bfeb6254deadf31766cfe8a801094ed11ad1af879636b743e49",
+  "note": "Private draft only. Not scheduled or published. No daily publication reservation consumed."
+}
