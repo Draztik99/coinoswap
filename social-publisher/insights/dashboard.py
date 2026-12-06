@@ -21,6 +21,7 @@ from posting_slots import slot_for_date
 from telegram_collector import load_telegram_receipts
 from instagram_buffer import verified_receipts as instagram_buffer_receipts
 from linkedin_buffer import verified_receipts as linkedin_buffer_receipts
+from x_buffer import verified_receipts as x_buffer_receipts
 from post_catalog import POST_NAMES, campaign_key, post_name, receipt_sources, load_receipts, ReceiptError
 
 FACEBOOK_RECEIPTS=Path("docs/daily-rates/facebook-publications")
@@ -79,7 +80,7 @@ def select_latest_snapshots(root: Path) -> dict:
         if not isinstance(records,list):
             raise AnalyticsError("invalid analytics batch")
         for record in records:
-            if not isinstance(record,dict) or record.get("platform") not in {"facebook","instagram","telegram","linkedin"}:
+            if not isinstance(record,dict) or record.get("platform") not in {"facebook","instagram","telegram","linkedin","x"}:
                 raise AnalyticsError("invalid analytics post")
             pid=record.get("provider_post_id")
             if not isinstance(pid,str) or not pid:
@@ -171,7 +172,28 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
                 'collected_at_sast': post['collected_at_sast'] if post else None,
                 'status': 'Measured' if post else 'Metrics pending',
             })
+    x_ids = set()
+    if Path(facebook_receipts).parent.name == 'daily-rates' and docs.name == 'docs':
+        for r in x_buffer_receipts(docs):
+            pid = r['provider_post_id']
+            post = latest.get(('x', pid))
+            if post is not None and any(post.get(name) != r[name] for name in ('date_sast', 'public_url', 'published_at_sast')):
+                raise AnalyticsError('Buffer X metrics mismatch verified receipt')
+            x_ids.add(pid)
+            results.append({
+                'platform': 'x', 'provider_post_id': pid, 'provider': 'Buffer',
+                'campaign_key': r['campaign_key'], 'post_name': post_name(r), 'mode': r.get('mode'),
+                'date_sast': r['date_sast'], 'published_at_sast': r['published_at_sast'], 'public_url': r['public_url'],
+                'metrics': {name: post['metrics'].get(name) if post else None for name in FIELDS},
+                'impressions': post.get('impressions') if post else None,
+                'reposts': post.get('reposts') if post else None,
+                'clicks': post.get('clicks') if post else None,
+                'collected_at_sast': post['collected_at_sast'] if post else None,
+                'status': 'Measured' if post else 'Metrics pending',
+            })
     for (platform,_),post in latest.items():
+        if platform=="x" and post["provider_post_id"] not in x_ids:
+            raise AnalyticsError("X snapshot lacks verified delivery receipt")
         if platform=="linkedin" and post["provider_post_id"] not in linkedin_ids:
             raise AnalyticsError("LinkedIn snapshot lacks verified delivery receipt")
         if platform!="instagram":
@@ -264,6 +286,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
     fb=sum(p["platform"]=="facebook" for p in posts)
     ig=sum(p["platform"]=="instagram" for p in posts)
     li=sum(p["platform"]=="linkedin" for p in posts)
+    xp=sum(p["platform"]=="x" for p in posts)
     measured=sum(p["collected_at_sast"] is not None for p in posts)
     mature=[p for p in posts if (now-_timestamp(p)).total_seconds()>=86400]
     comparable=[p for p in mature if p["platform"] == "facebook" and p["metrics"].get("views") is not None]
@@ -273,6 +296,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
         _card("Verified Facebook posts",str(fb),"GitHub Page receipts"),
         _card("Tracked Instagram posts",str(ig),"Buffer publishing · historical snapshots retained"),
         _card("Tracked LinkedIn posts",str(li),"Verified Buffer company posts"),
+        _card("Tracked X posts",str(xp),"Verified Buffer profile posts"),
         _card("Posts with metric snapshots",f"{measured} / {len(posts)}","Missing values never become zero"),
         _card("Highest 24h+ Facebook views",best_txt,"Total displays or plays · mature posts"),
     ]))
@@ -280,6 +304,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
     ig_sync = _latest_sync(posts,platform="instagram",now=now)
     tg_sync = _latest_sync(posts,platform="telegram",now=now)
     li_sync = _latest_sync(posts,platform="linkedin",now=now)
+    x_sync = _latest_sync(posts,platform="x",now=now)
 
     # Aggregate only measured values. Unknown != zero; explicitly show coverage.
     def platform_summary(platform):
@@ -292,8 +317,8 @@ def render(*, posts: list[dict], now: datetime) -> str:
         reach,reach_covered,denom=total("unique_viewers" if platform == "facebook" else "reach")
         if any(audience_discrepancy(p) for p in group):
             reach += "*"
-        views,views_covered,_=total("impressions" if platform=="linkedin" else "views")
-        actions,actions_covered,_=total("reactions" if platform=="linkedin" else "interactions")
+        views,views_covered,_=total("impressions" if platform in ("linkedin","x") else "views")
+        actions,actions_covered,_=total("reactions" if platform=="linkedin" else "likes" if platform=="x" else "interactions")
         freshness=_latest_sync(posts,platform=platform,now=now)
         summary_note = ('Public views are approximate and include forwarded copies and repeat views. Unique reach and engagement are unavailable.'
                         if platform == 'telegram' else 'Sum of post counts; audience is not deduplicated across posts.')
@@ -304,13 +329,13 @@ def render(*, posts: list[dict], now: datetime) -> str:
                 '<div class="platform-grid">'
                 '<div><span>'+_esc(audience_label(platform))+'</span><strong>'+_esc(reach)+'</strong>'
                 '<small>'+_esc(reach_covered)+' / '+_esc(denom)+' available</small></div>'
-                '<div><span>'+('Impressions' if platform=='linkedin' else 'Views')+'</span><strong>'+_esc(views)+'</strong>'
+                '<div><span>'+('Impressions' if platform in ('linkedin','x') else 'Views')+'</span><strong>'+_esc(views)+'</strong>'
                 '<small>'+_esc(views_covered)+' / '+_esc(denom)+' available</small></div>'
-                '<div><span>'+('Reactions' if platform=='linkedin' else 'Interactions')+'</span><strong>'+_esc(actions)+'</strong>'
+                '<div><span>'+('Reactions' if platform=='linkedin' else 'Likes' if platform=='x' else 'Interactions')+'</span><strong>'+_esc(actions)+'</strong>'
                 '<small>'+_esc(actions_covered)+' / '+_esc(denom)+' available</small></div></div>'
                 '<p class="platform-foot">'+_esc(summary_note)+'<br>'+_esc(len(measured))+' measured records · '+_esc(freshness)+'</p>'
                 '</article>')
-    platform_cards=platform_summary("facebook")+platform_summary("instagram")+platform_summary("telegram")+platform_summary("linkedin")
+    platform_cards=platform_summary("facebook")+platform_summary("instagram")+platform_summary("telegram")+platform_summary("linkedin")+platform_summary("x")
     # Compare one metric on one platform. Views are not unique people.
     view_posts=[p for p in posts[:90] if p["platform"] == "facebook" and p["metrics"].get("views") is not None]
     if len(view_posts)>=2:
@@ -373,7 +398,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
                 '<span class="health-label">'+_esc(label)+'</span>'
                 '<small>'+_esc(f"{measured_reach}/{len(group)} tracked posts have {"public views" if platform == "telegram" else audience_label(platform).lower()}")
                 +'</small></div></div>')
-    health_html=health_row("facebook")+health_row("instagram")+health_row("telegram")+health_row("linkedin")
+    health_html=health_row("facebook")+health_row("instagram")+health_row("telegram")+health_row("linkedin")+health_row("x")
     week_count=sum((now-_timestamp(p)).total_seconds() <= 7*86400
                    and (now-_timestamp(p)).total_seconds() >= 0 for p in posts)
     month_count=sum((now-_timestamp(p)).total_seconds() <= 30*86400
@@ -433,15 +458,15 @@ def render(*, posts: list[dict], now: datetime) -> str:
 <section id="channels"><div class="section-head"><div><div class="eyebrow">CHANNELS</div><h2>Platform performance</h2></div></div><div class="platform-layout">__PLATFORMS__</div></section>
 <section id="insights"><div class="section-head"><div><div class="eyebrow">INSIGHTS</div><h2>Views & data confidence</h2></div></div><div class="analysis-grid"><article class="reach-card"><h3>Facebook post views</h3><p class="muted">__REACH_NOTE__</p>__REACH_BARS__</article><article class="quality-card"><h3>Reporting confidence</h3><p>__QUALITY__</p><p><strong>Interpretation:</strong> N/A means a metric has not been measured, not that its value is zero. Coverage is shown alongside every aggregate.</p><p><strong>Freshness:</strong> This is a build-time snapshot. Changes to underlying data require a new successful collection and deployment.</p></article></div></section>
 <section id="health"><div class="section-head"><div><div class="eyebrow">COLLECTION HEALTH</div><h2>Reporting source health</h2></div><p class="muted">Evaluated at report generation, not live monitoring</p></div><div class="health-panel">__HEALTH__<div class="tracking-stats"><span>Tracked last 7 days: __WEEK__</span><span>Tracked last 30 days: __MONTH__</span><span>Only verified source records counted</span></div></div></section>
-<section id="performance"><div class="section-head"><div><div class="eyebrow">POSTS</div><h2>Publication performance</h2></div><p class="muted">Latest 90 verified posts</p></div><div class="report-bar"><p class="muted">Facebook latest metrics: __FB_SYNC__ · Instagram latest metrics: __IG_SYNC__ · Telegram latest metrics: __TG_SYNC__ · LinkedIn latest metrics: __LI_SYNC__</p></div>
+<section id="performance"><div class="section-head"><div><div class="eyebrow">POSTS</div><h2>Publication performance</h2></div><p class="muted">Latest 90 verified posts</p></div><div class="report-bar"><p class="muted">Facebook latest metrics: __FB_SYNC__ · Instagram latest metrics: __IG_SYNC__ · Telegram latest metrics: __TG_SYNC__ · LinkedIn latest metrics: __LI_SYNC__ · X latest metrics: __X_SYNC__</p></div>
 <div class="cards series-cards">__SERIES__</div>
 <div class="table-scroll" role="region" aria-label="Verified publication performance table" tabindex="0"><table><thead><tr>
 <th>Platform</th><th>Post name</th><th>Published SAST</th><th>Scheduled SAST</th>
-<th title="Facebook: unique media viewers. Instagram and LinkedIn: reach. Telegram: unavailable. These are separate provider metrics.">Unique audience</th><th>Views</th><th>Impressions</th><th>Interactions</th><th>Likes / reactions</th><th>Comments</th><th>Shares</th><th>Saves</th><th>Reposts</th><th>Clicks</th><th>Age</th><th>Metrics sync</th><th>Source</th>
-</tr></thead><tbody>__ROWS__</tbody></table></div><p class="status-note">Unique audience = Facebook unique viewers / Instagram and LinkedIn reach. Telegram views are approximate and include forwarded copies; unique audience is unavailable. Views and impressions are distinct provider measurements. LinkedIn clicks are post clicks, not verified website visits. N/A means unavailable, not zero. * Facebook returned zero Unique viewers despite nonzero Views; this is an audience-reporting discrepancy. Off-slot posts are labeled.</p></section>
+<th title="Facebook: unique media viewers. Instagram, LinkedIn and X: reach where supported. Telegram: unavailable. These are separate provider metrics.">Unique audience</th><th>Views</th><th>Impressions</th><th>Interactions</th><th>Likes / reactions</th><th>Comments</th><th>Shares</th><th>Saves</th><th>Reposts</th><th>Clicks</th><th>Age</th><th>Metrics sync</th><th>Source</th>
+</tr></thead><tbody>__ROWS__</tbody></table></div><p class="status-note">Unique audience = Facebook unique viewers / Instagram, LinkedIn and X reach where supported. Telegram views are approximate and include forwarded copies; unique audience is unavailable. Views and impressions are distinct provider measurements. LinkedIn and X clicks are post clicks, not verified website visits. N/A means unavailable, not zero. * Facebook returned zero Unique viewers despite nonzero Views; this is an audience-reporting discrepancy. Off-slot posts are labeled.</p></section>
 <section id="methodology"><div class="section-head"><div><div class="eyebrow">TRANSPARENCY</div><h2>Measurement status</h2></div></div><div class="measurement">Facebook receives read-only Graph snapshots from verified publication receipts.
 Facebook Unique viewers uses post_total_media_view_unique; Views uses post_media_view. The old Facebook reach metric is deprecated and is not substituted with total views.
-Instagram uses Buffer automatic delivery receipts and read-only metrics; stored historical feed-post snapshots remain visible. LinkedIn uses verified Buffer company-page receipts and read-only post metrics, with impressions, reach, reactions, comments, reposts and clicks kept distinct. Buffer metrics refresh daily and can lag by 24 hours. Buffer zero-filled values cannot distinguish unreported measurements, so ambiguous zeros stay N/A. Telegram tracks verified publication receipts and public post view counters. Telegram reach, unique viewers, interactions and comments are unavailable from this source. X, website UTM sessions, and backend-verified completed swaps
+Instagram uses Buffer automatic delivery receipts and read-only metrics; stored historical feed-post snapshots remain visible. LinkedIn uses verified Buffer company-page receipts and read-only post metrics, with impressions, reach, reactions, comments, reposts and clicks kept distinct. Buffer metrics refresh daily and can lag by 24 hours. Buffer zero-filled values cannot distinguish unreported measurements, so ambiguous zeros stay N/A. Telegram tracks verified publication receipts and public post view counters. Telegram reach, unique viewers, interactions and comments are unavailable from this source. X uses verified Buffer profile receipts and read-only insights, including impressions, likes, replies and reposts when supplied. Website UTM sessions and backend-verified completed swaps
 are not connected. Missing and unsupported counts show N/A, not zero.
 Only posts aged 24+ hours are eligible for mature-post comparisons. Off-slot/manual posts are excluded
 from randomized-slot rankings.</div></section>
@@ -450,7 +475,7 @@ from randomized-slot rankings.</div></section>
     return (template.replace("__ASOF__",_esc(now.isoformat(timespec="minutes")))
         .replace("__CARDS__",cards).replace("__SERIES__",series_cards).replace("__ROWS__",table_html)
         .replace("__FB_SYNC__",_esc(fb_sync)).replace("__IG_SYNC__",_esc(ig_sync))
-        .replace("__TG_SYNC__",_esc(tg_sync)).replace("__LI_SYNC__",_esc(li_sync)).replace("__PLATFORMS__",platform_cards).replace("__REACH_BARS__",reach_bars)
+        .replace("__TG_SYNC__",_esc(tg_sync)).replace("__LI_SYNC__",_esc(li_sync)).replace("__X_SYNC__",_esc(x_sync)).replace("__PLATFORMS__",platform_cards).replace("__REACH_BARS__",reach_bars)
         .replace("__REACH_NOTE__",_esc(chart_note)).replace("__QUALITY__",_esc(data_quality))
         .replace("__HEALTH__",health_html).replace("__WEEK__",str(week_count))
         .replace("__MONTH__",str(month_count)))
@@ -467,6 +492,7 @@ def build(*, receipts=FACEBOOK_RECEIPTS, snapshots=SNAPSHOTS, output=OUTPUT,
             "instagram_posts":sum(x["platform"]=="instagram" for x in posts),
             "telegram_posts":sum(x["platform"]=="telegram" for x in posts),
             "linkedin_posts":sum(x["platform"]=="linkedin" for x in posts),
+            "x_posts":sum(x["platform"]=="x" for x in posts),
             "output":str(output)}
 
 if __name__=="__main__":
