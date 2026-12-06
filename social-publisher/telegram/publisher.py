@@ -113,7 +113,7 @@ def timestamp(value):
         raise Block('invalid publication timestamp') from None
 
 
-def source_for(repo, series, receipt, now, upstream_run):
+def source_for(repo, series, receipt, now, upstream_run, *, caption_formatter=make_caption):
     if receipt.get('status') != 'PUBLISHED' or receipt.get('verification') != 'META_PAGE_PHOTO_READBACK':
         raise Block('verified Facebook receipt required')
     if str(receipt.get('github_run_id')) != str(upstream_run):
@@ -153,7 +153,7 @@ def source_for(repo, series, receipt, now, upstream_run):
             quote = audit['coins'][coin]['coinmarketcap']['updated_sast']
             if not timedelta(0) <= now - timestamp(quote) <= timedelta(minutes=5):
                 raise Block('Daily Prices are now older than five minutes; no Telegram send')
-    return audit, image, make_caption(audit['caption'])
+    return audit, image, caption_formatter(audit['caption'])
 
 
 def publish(repo, api, chat, series, receipt, source, now):
