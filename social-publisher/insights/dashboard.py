@@ -324,15 +324,10 @@ def render(*, posts: list[dict], now: datetime) -> str:
         if platform=="x":
             tiles=[("Impressions","impressions"),("Likes","likes"),("Reposts","reposts")]
         else:
-            reach,reach_covered,denom=total("unique_viewers" if platform == "facebook" else "reach")
-            if any(audience_discrepancy(p) for p in group):
-                reach += "*"
-            views,views_covered,_=total("impressions" if platform=="linkedin" else "views")
-            actions,actions_covered,_=total("reactions" if platform=="linkedin" else "interactions")
             tiles=[(audience_label(platform),"unique_viewers" if platform=="facebook" else "reach"),
                    ("Impressions" if platform=="linkedin" else "Views","impressions" if platform=="linkedin" else "views"),
                    ("Reactions" if platform=="linkedin" else "Interactions","reactions" if platform=="linkedin" else "interactions")]
-                freshness=_latest_sync(posts,platform=platform,now=now)
+        freshness=_latest_sync(posts,platform=platform,now=now)
         if platform=="x":
             states={p.get("metric_status") for p in group}
             if "awaiting_initial_sync" in states:
@@ -341,7 +336,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
                 summary_note="Buffer returned zero-filled or unreported values. Its API defaults unreported metrics to zero, so ambiguous values remain N/A."
             else:
                 summary_note="X likes are normalized by Buffer as reactions. Impressions, likes, reposts and clicks are shown when the provider reports them."
-        elif platform == "telegram":
+        elif platform=="telegram":
             summary_note="Public views are approximate and include forwarded copies and repeat views. Unique reach and engagement are unavailable."
         else:
             summary_note="Sum of post counts; audience is not deduplicated across posts."
@@ -349,8 +344,15 @@ def render(*, posts: list[dict], now: datetime) -> str:
         for label,field in tiles:
             value,covered,denominator=total(field)
             tile_html.append('<div><span>'+_esc(label)+'</span><strong>'+_esc(value)+'</strong><small>'+_esc(covered)+' / '+_esc(denominator)+' available</small></div>')
-                        '<p class="platform-foot">'+_esc(summary_note)+'<br>'+_esc(len(measured))+' measured records · '+_esc(freshness)+'</p>'
+        platform_name="LinkedIn" if platform=="linkedin" else "X" if platform=="x" else platform.title()
+        return ('<article class="platform-card"><div class="platform-head"><div>'
+                '<div class="eyebrow">'+_esc(platform.upper())+'</div>'
+                '<h3>'+_esc(platform_name)+'</h3></div>'
+                '<span class="tiny-pill">'+_esc(len(group))+(" post" if len(group)==1 else " posts")+'</span></div>'
+                '<div class="platform-grid">'+''.join(tile_html)+'</div>'
+                '<p class="platform-foot">'+_esc(summary_note)+'<br>'+_esc(len(measured))+' measured records · '+_esc(freshness)+'</p>'
                 '</article>')
+
     platform_cards=platform_summary("facebook")+platform_summary("instagram")+platform_summary("telegram")+platform_summary("linkedin")+platform_summary("x")
     # Compare one metric on one platform. Views are not unique people.
     view_posts=[p for p in posts[:90] if p["platform"] == "facebook" and p["metrics"].get("views") is not None]
