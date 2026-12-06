@@ -6,7 +6,7 @@ from x_buffer import snapshot,verified_receipts,CHANNEL_ID,ORG_ID
 from dashboard import load_posts,render
 from cloudflare_build import csv_report
 NOW=datetime.fromisoformat('2026-12-06T18:10:52+02:00')
-ROW=dict(platform='x',provider='Buffer',status='PUBLISHED',campaign_key='daily_rates',date_sast='2026-12-06',buffer_post_id='x123',channel_id=CHANNEL_ID,organization_id=ORG_ID,verification='BUFFER_AUTOMATIC_SENT_READBACK',published_at_sast=NOW.isoformat(),public_url='https://twitter.com/CoinoSwap/status/123',mode='MANUAL_LIVE_TEST')
+ROW=dict(platform='x',provider='Buffer',status='PUBLISHED',campaign_key='daily_rates',date_sast='2026-12-06',buffer_post_id='xpost123',channel_id=CHANNEL_ID,organization_id=ORG_ID,verification='BUFFER_AUTOMATIC_SENT_READBACK',published_at_sast=NOW.isoformat(),public_url='https://twitter.com/CoinoSwap/status/123',mode='MANUAL_LIVE_TEST')
 class XInsightsTests(unittest.TestCase):
     def test_impressions_distinct_from_views_and_clicks_from_site_visits(self):
         post={'metricsUpdatedAt':NOW.isoformat(),'metrics':[{'type':'impressions','value':52,'unit':'count'},{'type':'reach','value':31,'unit':'count'},{'type':'clicks','value':4,'unit':'count'},{'type':'likes','value':2,'unit':'count'},{'type':'retweets','value':3,'unit':'count'},{'type':'comments','value':0,'unit':'count'}]}
