@@ -1,4 +1,5 @@
 name: CoinoSwap Instagram — Authorized Daily Prices Test 2026-12-06
+# Fresh retry after confirmed pre-send Git commit failure; same daily reservation.
 on:
   push:
     branches: [main]
