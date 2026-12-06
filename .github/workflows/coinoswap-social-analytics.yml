@@ -18,6 +18,7 @@ on:
       - CoinoSwap Telegram — Direct Publishing
       - CoinoSwap Telegram — Approved Test 2026-12-05
       - CoinoSwap Instagram — Authorized Daily Prices Test 2026-12-06
+      - CoinoSwap LinkedIn — Authorized Daily Prices Test 2026-12-06
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -64,6 +65,12 @@ jobs:
         env:
           COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
         run: python social-publisher/insights/instagram_buffer.py
+      - name: Reconcile LinkedIn delivery and collect Buffer metrics (NO POST)
+        id: linkedin_collect
+        continue-on-error: true
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+        run: python social-publisher/insights/linkedin_buffer.py
       - name: Render black-and-gold dashboard from verified snapshots
         # Buffer collector only reads remote data; it reconciles local accepted IDs.
         # It never creates, schedules, uploads, edits or deletes remote posts.
@@ -73,7 +80,7 @@ jobs:
           git config user.name "CoinoSwap Analytics Bot"
           git config user.email "coinoswap-analytics@users.noreply.github.com"
           git add docs/social-analytics/
-          git add --all -- 'docs/*/instagram-publications/*.json' || true
+          git add --all -- 'docs/*/instagram-publications/*.json' 'docs/*/linkedin-publications/*.json' || true
           if git diff --cached --quiet; then
             echo "No new analytics snapshots or dashboard changes"
             exit 0
@@ -111,4 +118,9 @@ jobs:
         if: steps.instagram_collect.outcome == 'failure'
         run: |
           echo "::error::Instagram Buffer readback or metrics unavailable. No automatic resend; inspect the stored Buffer post ID."
+          exit 2
+      - name: Flag unavailable LinkedIn Buffer metrics or failed delivery (NO POST)
+        if: steps.linkedin_collect.outcome == 'failure'
+        run: |
+          echo "::error::LinkedIn Buffer readback unavailable; verified receipts retained. No resend."
           exit 2
