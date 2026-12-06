@@ -1,7 +1,7 @@
 """Verify Buffer channel identity and read scopes. No uploads or publishing."""
 import json
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from client import Buffer, Block
 
@@ -9,7 +9,7 @@ from client import Buffer, Block
 def main():
     api = Buffer()
     channel = api.target()
-    posts = api.posts(channel, metrics=True)
+    posts = api.posts(channel, metrics=True, since=(datetime.now(ZoneInfo('UTC')) - timedelta(days=30)).isoformat())
     output = {'checked_at_sast': datetime.now(ZoneInfo('Africa/Johannesburg')).isoformat(timespec='seconds'),
         'status': 'READ_CONNECTION_VERIFIED', 'provider': 'Buffer', 'platform': 'instagram',
         'channel_id': channel['id'], 'organization_id': channel['organizationId'],
