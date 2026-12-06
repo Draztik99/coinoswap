@@ -46,6 +46,9 @@ jobs:
           test -f "$stage/dist/reports/post-performance.csv"
           test -f "$stage/dist/assets/coinoswap-logo.png"
           grep -q "Facebook" "$stage/dist/index.html"
+          grep -q "Tracked X posts" "$stage/dist/index.html"
+          grep -q "Impressions" "$stage/dist/index.html"
+          grep -q "Likes" "$stage/dist/index.html"
           test "$(find "$stage/dist" -type f | wc -l | tr -d ' ')" = "5"
           rm -rf "$stage"
       - name: Rebuild locked-only preview for CI artifact
