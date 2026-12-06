@@ -1,0 +1,155 @@
+name: CoinoSwap X — Buffer Publishing
+on:
+  schedule:
+    - cron: '30,40,50 8 * * 1-5'
+    - cron: '*/10 9-14 * * *'
+    - cron: '0 15 * * 5'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/x-buffer-publish.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-x-buffer-publisher
+  cancel-in-progress: false
+jobs:
+  x:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_X_BUFFER_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check publication slot locally (NO BUFFER REQUEST)
+        id: due
+        run: |
+          python - <<'PY'
+          import os,sys
+          from datetime import datetime,timedelta
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          sys.path.insert(0,'daily-rates')
+          from posting_slots import slot_for_date
+          now=datetime.now(ZoneInfo('Africa/Johannesburg'))
+          h,m=slot_for_date(now.date())
+          slots=[('daily-rates',h,m,True),('why-swap',10,30,now.weekday()<5),('weekly-gainers',15,0,now.weekday()==4)]
+          due=any(allowed and now.replace(hour=h,minute=m,second=0,microsecond=0)<=now<=now.replace(hour=h,minute=m,second=0,microsecond=0)+timedelta(hours=2) and not Path(f'docs/{s}/x-publications/{now.date().isoformat()}.json').exists() for s,h,m,allowed in slots)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
+          PY
+      - name: Install existing approved rendering dependencies
+        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        run: |
+          if [ ! -f /usr/share/fonts/truetype/lato/Lato-Black.ttf ]; then
+            sudo apt-get update -qq && sudo apt-get install -y fonts-lato
+          fi
+          pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
+      - name: Verify code and publishing safeguards offline
+        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        run: |
+          python -m py_compile social-publisher/buffer_x/publisher.py
+          python -m unittest discover -s social-publisher/buffer_instagram/tests -v
+          python - <<'PY'
+          import runpy
+          from unittest.mock import patch
+          from datetime import datetime,timedelta
+          m=runpy.run_path('social-publisher/buffer_x/publisher.py',run_name='x_module')
+          api=m['XChannel']('offline-test')
+          start=datetime.fromisoformat('2026-12-07T12:00:00+02:00')
+          for offset in range(60):
+              now=start+timedelta(days=offset)
+              p=m['x_caption']('daily-rates',{'display_prices':{'BTC':'$123,456.78','ETH':'$12,345.67','XMR':'$1,234.56'}},None,now)
+              assert m['weighted_length'](p)<=280
+              from why_swap import QUEUE
+              for ticker,name,_ in QUEUE:
+                  p=m['x_caption']('why-swap',{'coin_name':name,'ticker':ticker},None,now)
+                  assert m['weighted_length'](p)<=280 and 'No-KYC options' in p
+              p=m['x_caption']('weekly-gainers',{'coins':[{'symbol':'LONGTICKER'*4,'gain':1234.5}]*5},None,now)
+              assert m['weighted_length'](p)<=280
+          with patch.object(api,'graphql',return_value={'createPost':{'post':{'id':'draft123'}}}) as call:
+              api.create({'id':m['CHANNEL_ID']},'Private test','asset123',draft=True)
+              inp=call.call_args.args[1]['input']
+              assert inp['saveToDraft'] and inp['mode']=='addToQueue'
+              api.create({'id':m['CHANNEL_ID']},'Live test','asset123')
+              inp=call.call_args.args[1]['input']
+              assert not inp['saveToDraft'] and inp['mode']=='shareNow' and inp['schedulingType']=='automatic'
+          PY
+      - name: Verify channel and private unscheduled image draft (NO LIVE POST)
+        if: github.event_name != 'schedule'
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+        run: |
+          git config user.name 'CoinoSwap X Bot'
+          git config user.email 'coinoswap-x@users.noreply.github.com'
+          python - <<'PY'
+          import runpy,json,hashlib
+          from datetime import datetime
+          m=runpy.run_path('social-publisher/buffer_x/publisher.py',run_name='x_module')
+          root=m['ROOT']; api=m['XChannel'](); channel=api.target()
+          proof=root/'docs/x/draft-check.json'
+          if proof.exists():
+              assert json.loads(proof.read_text())['channel_id']==m['CHANNEL_ID']
+              print('Existing private draft proof retained')
+              raise SystemExit(0)
+          tag='coinoswap-x-buffer-private-draft-v1'
+          if m['read_tag'](tag): raise SystemExit('Draft already reserved; reconcile before retry')
+          sources=sorted((root/'docs/daily-rates').glob('20??-??-??.json'),reverse=True)
+          source=sources[0]; audit=json.loads(source.read_text()); png=source.with_suffix('.png').read_bytes()
+          assert audit['status']=='VALIDATED' and hashlib.sha256(png).hexdigest()==audit['image']['sha256']
+          jpeg=m['jpeg_derivative'](png)
+          asset=api.upload(channel,jpeg,'coinoswap-x-private-check.jpg')
+          api.asset(channel,asset)
+          m['TagReservation'](root)._reserve_tag(tag,request_id=None)
+          caption='PRIVATE X FORMAT CHECK — not scheduled. Saved CoinoSwap artwork; not a current market update.'
+          post=api.create(channel,caption,asset,draft=True)
+          post=api.post(post['id'])
+          m['validate_post'](post,channel,caption=caption,asset_id=asset)
+          assert post['status']=='draft' and not post.get('sentAt')
+          m['persist'](proof,dict(status='PRIVATE_DRAFT_VERIFIED',channel_id=channel['id'],buffer_post_id=post['id'],buffer_asset_id=asset,checked_at_sast=datetime.now(m['SAST']).isoformat(),source_image_sha256=hashlib.sha256(png).hexdigest()))
+          print('Private X draft verified. No live post.')
+          PY
+          git add -- docs/x/draft-check.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Verify private X image draft'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - name: Deliver fresh scheduled X posts
+        if: github.event_name == 'schedule' && steps.due.outputs.due == 'true'
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+        run: |
+          git config user.name 'CoinoSwap X Bot'
+          git config user.email 'coinoswap-x@users.noreply.github.com'
+          python social-publisher/buffer_x/publisher.py
+      - name: Persist accepted or confirmed X receipts (NO RESEND)
+        if: always() && github.event_name == 'schedule' && steps.due.outputs.due == 'true'
+        run: |
+          git add --all -- 'docs/*/x-publications/*.json' || true
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'CoinoSwap X Bot'
+          git config user.email 'coinoswap-x@users.noreply.github.com'
+          git commit -m 'Record X Buffer delivery status'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - name: Retain X delivery receipts
+        if: always() && github.event_name == 'schedule' && steps.due.outputs.due == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: x-buffer-receipts
+          path: docs/*/x-publications/*.json
+          if-no-files-found: ignore
