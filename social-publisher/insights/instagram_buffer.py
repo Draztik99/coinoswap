@@ -110,7 +110,10 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None):
                 continue
             post = by_id.get(row['buffer_post_id'])
             if post is None:
-                raise Block('Stored Buffer post not returned by bounded recent-post readback')
+                # Fresh posts may not yet be indexed in the list query. Read the exact verified ID.
+                post = api.post(row['buffer_post_id'], metrics=True)
+            if not isinstance(post, dict) or post.get('id') != row['buffer_post_id']:
+                raise Block('Stored Buffer post identity unavailable')
             delivery.promote(row, post, channel)
             delivery.persist(path, row)
             if row['status'] == 'FAILED':
@@ -127,9 +130,9 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None):
             if not target.exists():
                 target.write_text(json.dumps(snap, indent=2) + '\n')
             count += 1
-        except Exception:
+        except Exception as exc:
             failed += 1
-            print('Instagram Buffer readback unavailable for ' + row['buffer_post_id'])
+            print('Instagram Buffer readback unavailable for ' + row['buffer_post_id'] + ': ' + (str(exc) if isinstance(exc, (Block, AnalyticsError)) else type(exc).__name__))
     return {'status': 'PARTIAL' if failed else 'COLLECTED', 'records': len(records), 'snapshots': count, 'failures': failed}
 
 
