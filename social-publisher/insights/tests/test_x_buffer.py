@@ -9,7 +9,7 @@ NOW=datetime.fromisoformat('2026-12-06T18:10:52+02:00')
 ROW=dict(platform='x',provider='Buffer',status='PUBLISHED',campaign_key='daily_rates',date_sast='2026-12-06',buffer_post_id='xpost123',channel_id=CHANNEL_ID,organization_id=ORG_ID,verification='BUFFER_AUTOMATIC_SENT_READBACK',published_at_sast=NOW.isoformat(),public_url='https://twitter.com/CoinoSwap/status/123',mode='MANUAL_LIVE_TEST')
 class XInsightsTests(unittest.TestCase):
     def test_impressions_distinct_from_views_and_clicks_from_site_visits(self):
-        post={'metricsUpdatedAt':NOW.isoformat(),'metrics':[{'type':'impressions','value':52,'unit':'count'},{'type':'reach','value':31,'unit':'count'},{'type':'clicks','value':4,'unit':'count'},{'type':'likes','value':2,'unit':'count'},{'type':'retweets','value':3,'unit':'count'},{'type':'comments','value':0,'unit':'count'}]}
+        post={'metricsUpdatedAt':NOW.isoformat(),'metrics':[{'type':'impressions','value':52,'unit':'count'},{'type':'reach','value':31,'unit':'count'},{'type':'clicks','value':4,'unit':'count'},{'type':'reactions','value':2,'unit':'count'},{'type':'retweets','value':3,'unit':'count'},{'type':'comments','value':0,'unit':'count'}]}
         result=snapshot(ROW,post,NOW)
         self.assertEqual(result['impressions'],52)
         self.assertEqual(result['clicks'],4)
@@ -19,6 +19,12 @@ class XInsightsTests(unittest.TestCase):
         self.assertIsNone(result['metrics']['link_clicks'])
         self.assertIsNone(result['metrics']['comments'])
         self.assertEqual(result['raw_metrics'],post['metrics'])
+    def test_all_zero_metrics_wait_for_first_daily_sync(self):
+        post={'metricsUpdatedAt':NOW.isoformat(),'metrics':[{'type':'impressions','value':0,'unit':'count'},{'type':'reactions','value':0,'unit':'count'},{'type':'comments','value':0,'unit':'count'},{'type':'reposts','value':0,'unit':'count'}]}
+        result=snapshot(ROW,post,NOW)
+        self.assertEqual(result['metric_status'],'awaiting_initial_sync')
+        self.assertIsNone(result['impressions'])
+        self.assertIsNone(result['metrics']['likes'])
     def test_no_metrics_no_snapshot(self):
         self.assertIsNone(snapshot(ROW,{'metricsUpdatedAt':NOW.isoformat(),'metrics':None},NOW))
     def test_publication_visible_before_metrics_and_csv(self):
@@ -33,6 +39,8 @@ class XInsightsTests(unittest.TestCase):
             self.assertIsNone(posts[0]['impressions'])
             page=render(posts=posts,now=NOW)
             self.assertIn('Tracked X posts',page)
+            self.assertIn('Awaiting first Buffer sync',page)
+            self.assertIn('Impressions',page)
             self.assertIn(ROW['public_url'],page)
             self.assertIn('x',csv_report(posts))
             path.write_text(json.dumps(dict(ROW,status='ACCEPTED')))
