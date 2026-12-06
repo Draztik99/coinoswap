@@ -1,0 +1,60 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Daily Prices",
+  "date_sast": "2026-12-06",
+  "provider_post_id": 198,
+  "source_commit": "b2c69ca1a437bb12f048f74e50708bd4da20b3ee",
+  "source_image_sha256": "a3315977019a010086939674fc395c6a6013b0361775ef3f5b48fdce87a0eef9",
+  "reservation_tag": "coinoswap-telegram-daily-rates-2026-12-06",
+  "published_at_sast": "2026-12-06T15:25:45+02:00",
+  "github_run_id": "47654887192",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "market_context": {
+    "checked_at_sast": "2026-12-06T15:25:33+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 46484.759683459764,
+        "updated_sast": "2026-12-06T15:24:05+02:00",
+        "age_seconds": 88.0,
+        "change_24h": 11.539696298504,
+        "change_1h": 2.51318425518,
+        "change_7d": -22.197012968114
+      },
+      "ETH": {
+        "usd": 1427.3795200786624,
+        "updated_sast": "2026-12-06T15:24:05+02:00",
+        "age_seconds": 88.0,
+        "change_24h": 11.710147420757,
+        "change_1h": 1.142066883886,
+        "change_7d": -13.823876314137
+      },
+      "XMR": {
+        "usd": 288.8471272235585,
+        "updated_sast": "2026-12-06T15:24:05+02:00",
+        "age_seconds": 88.0,
+        "change_24h": 18.319454043924,
+        "change_1h": 0.314774798976,
+        "change_7d": -32.953978847929
+      }
+    },
+    "fear_greed": {
+      "value": 8,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-06T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  },
+  "telegram_caption_html": "Monero in focus 📊\n\n• <b>Daily move:</b> XMR is up <b>18.3%</b>, rising more strongly than BTC and ETH.\n\n• <b>Short-term trend:</b> Up <b>0.3%</b> over the past hour, with gains continuing.\n\n• <b>Weekly picture:</b> Down <b>33.0%</b> over seven days.\n\n<a href=\"https://alternative.me/crypto/fear-and-greed-index/\">Fear &amp; Greed</a>: 8/100 — Extreme Fear.\n\nNo login. No account. Just swap.\n\n👉 https://www.coinoswap.com/\n\n<a href=\"https://www.coinoswap.com/\"><b>💱 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>𝕏  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>🔴 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>⚪ Medium</b></a>",
+  "public_url": "https://t.me/coinoswap/198",
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/daily-rates/telegram-sources/2026-12-06/47654887192-1/2026-12-06.json"
+}
