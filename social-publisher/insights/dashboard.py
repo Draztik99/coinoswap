@@ -420,8 +420,12 @@ def render(*, posts: list[dict], now: datetime) -> str:
         return ('<div class="health-row"><div><strong>'+_esc(("LinkedIn" if platform=="linkedin" else platform.title()))+'</strong>'
                 '<p>'+_esc(explanation)+'</p></div><div class="health-side">'
                 '<span class="health-label">'+_esc(label)+'</span>'
-                '<small>'+_esc(f"{measured_reach}/{len(group)} tracked posts have {"public views" if platform == "telegram" else ("usable metrics" if platform == "x" else audience_label(platform).lower())}")
-                +'</small></div></div>')
+        measure_name="public views" if platform=="telegram" else "usable metrics" if platform=="x" else audience_label(platform).lower()
+        count_label=f"{measured_reach}/{len(group)} tracked posts have {measure_name}"
+        return ('<div class="health-row"><div><strong>'+_esc(("LinkedIn" if platform=="linkedin" else platform.title()))+'</strong>'
+                '<p>'+_esc(explanation)+'</p></div><div class="health-side">'
+                '<span class="health-label">'+_esc(label)+'</span>'
+                '<small>'+_esc(count_label)+'</small></div></div>')
     health_html=health_row("facebook")+health_row("instagram")+health_row("telegram")+health_row("linkedin")+health_row("x")
     week_count=sum((now-_timestamp(p)).total_seconds() <= 7*86400
                    and (now-_timestamp(p)).total_seconds() >= 0 for p in posts)
