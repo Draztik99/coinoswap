@@ -11,6 +11,8 @@ import json
 import shutil
 import sys
 from datetime import datetime, timedelta
+from collections import Counter
+from urllib.parse import quote
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -19,9 +21,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"daily-rates"))
 from model import FIELDS, PAGE_ID, SAST, safe_url, AnalyticsError
 from posting_slots import slot_for_date
 from telegram_collector import load_telegram_receipts
-from instagram_buffer import verified_receipts as instagram_buffer_receipts
-from linkedin_buffer import verified_receipts as linkedin_buffer_receipts
-from x_buffer import verified_receipts as x_buffer_receipts
+from instagram_buffer import verified_receipts as instagram_buffer_receipts, load_records as instagram_records
+from linkedin_buffer import verified_receipts as linkedin_buffer_receipts, load_records as linkedin_records
+from x_buffer import verified_receipts as x_buffer_receipts, load_records as x_records
 from post_catalog import POST_NAMES, campaign_key, post_name, receipt_sources, load_receipts, ReceiptError
 
 FACEBOOK_RECEIPTS=Path("docs/daily-rates/facebook-publications")
@@ -311,7 +313,96 @@ def _card(label,number,note):
     return (f'<div class="card"><div class="card-label">{_esc(label)}</div>'
             f'<div class="card-value">{_esc(number)}</div><div class="note">{_esc(note)}</div></div>')
 
-def render(*, posts: list[dict], now: datetime) -> str:
+PLATFORM_NAMES={"facebook":"Facebook","instagram":"Instagram","telegram":"Telegram","linkedin":"LinkedIn","x":"X"}
+PLATFORM_COLORS={"facebook":"#367cf5","instagram":"#e9498d","telegram":"#22b5dd","linkedin":"#7aa6e8","x":"#979ba2"}
+PLATFORM_MARKS={"facebook":"f","instagram":"◎","telegram":"➤","linkedin":"in","x":"𝕏"}
+
+def load_delivery_states(docs):
+    """Terminal provider records only; absence is not proof of success."""
+    return [r for reader in (instagram_records,linkedin_records,x_records)
+            for _,r in reader(Path(docs))]
+
+def scheduled_publication(post):
+    """Classify from positive evidence, never from missing mode."""
+    mode=str(post.get("mode") or "").upper()
+    if mode in ("SCHEDULED","RANDOMIZED"):
+        return True
+    if mode.startswith("MANUAL"):
+        return False
+    if mode.startswith("INDEPENDENT"):
+        return "independent" in _slot_label(post)
+    # Legacy mirrored posts have no trustworthy schedule attribution.
+    return False
+
+def upcoming_slots(now,posts):
+    """Seven-day recurrence projection, not a remote queue or send guarantee."""
+    existing={(p["platform"],campaign_key(p),p["date_sast"]) for p in posts}
+    result=[]
+    for offset in range(8):
+        day=now.date()+timedelta(days=offset)
+        h,m=slot_for_date(day)
+        events=[("daily_rates",h,m)]
+        if day.weekday()<5: events.append(("why_swap",10,30))
+        if day.weekday()==4: events.append(("weekly_gainers",15,0))
+        for key,hour,minute in events:
+            target=datetime(day.year,day.month,day.day,hour,minute,tzinfo=SAST)
+            if not now<target<=now+timedelta(days=7): continue
+            channels=[name for name in PLATFORM_NAMES if (name,key,day.isoformat()) not in existing]
+            if channels: result.append((target,key,channels))
+    return sorted(result)
+
+def donut(title,items,center_label):
+    """CSS donut and text legend from count data, without scripts."""
+    total=sum(n for _,n,_ in items)
+    start=0
+    stops=[]
+    legend=[]
+    for label,n,color in items:
+        end=start+(100*n/total if total else 0)
+        if n: stops.append(f"{color} {start:.6f}% {end:.6f}%")
+        pct=f"{100*n/total:.1f}%" if total else "0%"
+        legend.append('<li><span class="legend-name"><i style="background:'+color+'"></i>'+_esc(label)+'</span><strong>'+_esc(n)+' <small>'+pct+'</small></strong></li>')
+        start=end
+    bg="conic-gradient("+",".join(stops)+")" if stops else "#303239"
+    return ('<article class="chart-card"><h3>'+_esc(title)+'</h3><div class="donut-layout">'
+            '<div class="donut" role="img" aria-label="'+_esc(title+': '+', '.join(f'{label} {n}' for label,n,_ in items))+'" style="background:'+bg+'">'
+            '<div><b>'+_esc(total)+'</b><span>'+_esc(center_label)+'</span></div></div>'
+            '<ul class="legend">'+''.join(legend)+'</ul></div></article>')
+
+def operations(posts,now,delivery_states):
+    today=now.date()
+    week=today-timedelta(days=today.weekday())
+    month=today.replace(day=1)
+    past=[p for p in posts if _timestamp(p)<=now]
+    current=[p for p in past if _timestamp(p).date()==today]
+    scheduled=[p for p in past if scheduled_publication(p)]
+    upcoming=upcoming_slots(now,past)
+    failed=None if delivery_states is None else sum(r.get("status")=="FAILED" and r.get("date_sast")==today.isoformat() for r in delivery_states)
+    pending=None if delivery_states is None else sum(r.get("status")=="ACCEPTED" and r.get("date_sast")==today.isoformat() for r in delivery_states)
+    count=sum(len(channels) for _,_,channels in upcoming)
+    kpis=[
+        ("Upcoming scheduled posts",count,"Planned opportunities · next 7 days","▦"),
+        ("Scheduled published today",sum(_timestamp(p).date()==today for p in scheduled),"Confirmed scheduled deliveries","◷"),
+        ("Scheduled published this week",sum(_timestamp(p).date()>=week for p in scheduled),"Monday to today · SAST","▤"),
+        ("Scheduled published this month",sum(_timestamp(p).date()>=month for p in scheduled),"Calendar month · SAST","▦"),
+        ("Published today",len(current),"Verified posts · manual + scheduled","➤"),
+        ("Successful today",len(current),"Confirmed publication receipts","✓"),
+        ("Recorded failed today",_metric(failed),"Buffer terminal failures only","×"),
+        ("Posts with metric values",f"{sum(_has_metric_values(p) for p in posts)} / {len(posts)}","At least one usable metric","◉"),
+    ]
+    cards=''.join('<div class="card kpi"><span class="kpi-icon">'+icon+'</span><div class="card-label">'+_esc(label)+'</div><div class="card-value">'+_esc(value)+'</div><div class="note">'+_esc(note)+'</div></div>' for label,value,note,icon in kpis)
+    rows=''.join('<li><time>'+_esc(t.strftime("%a %d %b · %H:%M"))+'</time><div><strong>'+_esc(POST_NAMES[key])+'</strong><small>'+_esc(" · ".join(PLATFORM_NAMES[c] for c in channels))+'</small></div><b>'+str(len(channels))+'</b></li>' for t,key,channels in upcoming[:6])
+    schedule=('<ul class="schedule-list">'+rows+'</ul>' if rows else '<p class="empty">No upcoming opportunities in this window.</p>')
+    # Success and failures are not a complete attempt denominator across platforms.
+    health='<div class="delivery-stats"><div><span>Confirmed success</span><b class="good">'+str(len(current))+'</b></div><div><span>Recorded failures</span><b class="bad">'+_esc(_metric(failed))+'</b></div><div><span>Accepted / pending</span><b>'+_esc(_metric(pending))+'</b></div></div><p class="note">Failure and pending counts cover stored Buffer receipts only; Facebook and Telegram failure telemetry is not complete. No overall success rate is inferred.</p>'
+    return cards,schedule,health
+
+def sunrise_background():
+    # Self-contained, decorative vector artwork; no external requests or scripts.
+    svg="""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#302c32"/><stop offset=".55" stop-color="#ad6638"/><stop offset="1" stop-color="#e9b36e"/></linearGradient><radialGradient id="sun"><stop stop-color="#fff1b7"/><stop offset=".14" stop-color="#ffd085" stop-opacity=".9"/><stop offset=".65" stop-color="#d88a43" stop-opacity=".16"/><stop offset="1" stop-color="#d88a43" stop-opacity="0"/></radialGradient><linearGradient id="fog" x2="0" y2="1"><stop stop-color="#e9b47c" stop-opacity=".5"/><stop offset="1" stop-color="#c9a88a" stop-opacity="0"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H1600V560H0Z"/><ellipse cx="1125" cy="110" rx="390" ry="250" fill="url(#sun)"/><path fill="#5b4644" d="M0 195 110 154 240 180 375 123 540 210 710 145 830 183 990 109 1120 191 1280 122 1400 160 1600 100V560H0Z"/><path fill="#3f3e40" d="M0 245 145 190 240 222 410 177 590 270 720 194 870 239 1030 190 1210 270 1380 205 1600 160V560H0Z"/><path fill="url(#fog)" d="M0 242Q240 190 500 271T1000 245T1600 230V390H0Z"/><path fill="#252d30" d="M0 183 180 263 315 224 460 320 650 264 805 340 980 285 1190 353 1370 243 1600 285V560H0Z"/><path fill="url(#fog)" d="M0 310Q230 280 470 352T930 330T1600 310V440H0Z"/><path fill="#151b20" d="M0 245 150 302 300 354 445 331 620 405 840 370 1000 432 1160 347 1400 389 1600 290V560H0Z"/></svg>"""
+    return "data:image/svg+xml,"+quote(svg,safe="")
+
+def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
     if now.tzinfo is None or now.utcoffset() is None:
         raise AnalyticsError("report clock must be timezone-aware")
     now=now.astimezone(SAST)
@@ -332,6 +423,15 @@ def render(*, posts: list[dict], now: datetime) -> str:
         _card("Posts with metric values",f"{measured} / {len(posts)}","At least one usable provider measurement"),
         _card("Highest 24h+ Facebook views",best_txt,"Total displays or plays · mature posts"),
     ]))
+    operations_cards,schedule_html,delivery_html=operations(posts,now,delivery_states)
+    platform_counts=Counter(p["platform"] for p in posts)
+    content_counts=Counter(campaign_key(p) for p in posts)
+    charts=donut("Platform share",[(name,platform_counts[key],PLATFORM_COLORS[key]) for key,name in PLATFORM_NAMES.items()],"Posts")
+    content_palette=["#f5b942","#d99128","#7960d8","#737d88"]
+    charts+=donut("Content type distribution",[(name,content_counts[key],color) for (key,name),color in zip(list(POST_NAMES.items())+[("other","Other")],content_palette)],"Posts")
+    charts+=donut("Metrics coverage",[("Usable metrics",measured,"#e9ae43"),("Pending / unavailable",len(posts)-measured,"#545a65")],"Tracked")
+    clicks=[p["metrics"].get("link_clicks") for p in posts if p["metrics"].get("link_clicks") is not None]
+    click_value=_metric(sum(clicks) if clicks else None)
     fb_sync = _latest_sync(posts,platform="facebook",now=now)
     ig_sync = _latest_sync(posts,platform="instagram",now=now)
     tg_sync = _latest_sync(posts,platform="telegram",now=now)
@@ -374,8 +474,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
             tile_html.append('<div><span>'+_esc(label)+'</span><strong>'+_esc(value)+'</strong><small>'+_esc(covered)+' / '+_esc(denominator)+' available</small></div>')
         platform_name="LinkedIn" if platform=="linkedin" else "X" if platform=="x" else platform.title()
         return ('<article class="platform-card"><div class="platform-head"><div>'
-                '<div class="eyebrow">'+_esc(platform.upper())+'</div>'
-                '<h3>'+_esc(platform_name)+'</h3></div>'
+                '<h3><span class="platform-icon" style="background:'+PLATFORM_COLORS[platform]+'">'+PLATFORM_MARKS[platform]+'</span>'+_esc(platform_name)+'</h3></div>'
                 '<span class="tiny-pill">'+_esc(len(group))+(" post" if len(group)==1 else " posts")+'</span></div>'
                 '<div class="platform-grid">'+''.join(tile_html)+'</div>'
                 '<p class="platform-foot">'+_esc(summary_note)+'<br>'+_esc(len(measured))+' measured records · '+_esc(freshness)+'</p>'
@@ -514,12 +613,30 @@ def render(*, posts: list[dict], now: datetime) -> str:
 :root{color-scheme:dark;--bg:#0d0e10;--panel:#191a1d;--panel2:#151618;--stroke:#37332b;--gold:#e8bd64;--goldsoft:#bda06c;--ink:#f5f1e8;--muted:#b7afa0;--quiet:#918c85}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px;padding:0;background:radial-gradient(ellipse at 15% 0%,#292319 0,transparent 36%),var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}main{max-width:1440px;margin:0 auto;padding:34px 34px 60px}a{color:var(--gold);text-underline-offset:3px}a:hover{color:#ffdc96}a:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:3px}.eyebrow{font-size:11px;letter-spacing:.19em;color:var(--gold);font-weight:800;text-transform:uppercase}h1{font-size:clamp(26px,3.2vw,40px);letter-spacing:-.04em;line-height:1.12;margin:10px 0 14px;font-weight:750}h2{font-size:21px;letter-spacing:-.02em;margin:0 0 8px}h3{margin:5px 0 0;font-size:22px}p{margin:0 0 16px}.muted,.note{color:var(--muted);font-size:13px}.head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:12px 0 26px;border-bottom:1px solid var(--stroke)}.head .muted{margin:0}.pill,.tiny-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #70572d;border-radius:99px;padding:7px 13px;color:var(--gold);font-size:11px;letter-spacing:.055em;font-weight:700}.tiny-pill{border-color:#454137;padding:4px 9px;color:var(--muted);letter-spacing:0}.topnav{display:flex;gap:10px;flex-wrap:wrap;margin-top:19px}.topnav a{display:inline-block;padding:7px 12px;border:1px solid var(--stroke);background:#161618;border-radius:8px;text-decoration:none;font-size:12px;color:var(--muted)}.topnav a:hover{border-color:var(--gold);color:var(--gold)}.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:34px 0 16px}.section-head p{margin:0}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0 10px}.card{background:linear-gradient(160deg,#222019,var(--panel) 70%);border:1px solid var(--stroke);border-radius:15px;padding:21px;min-height:136px}.card-label{font-size:12px;color:#c4b9a8}.card-value{font-size:clamp(24px,2.8vw,34px);letter-spacing:-.025em;color:var(--gold);font-weight:800;margin:11px 0 5px}.note{font-size:11px}.platform-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.platform-card,.reach-card,.quality-card{background:var(--panel2);border:1px solid var(--stroke);border-radius:15px;padding:22px}.platform-head{display:flex;justify-content:space-between;align-items:start;gap:15px}.platform-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}.platform-grid div{border-right:1px solid #302e2b;padding-right:8px;min-width:0}.platform-grid div:last-child{border:0}.platform-grid span,.platform-grid small{display:block;color:var(--muted);font-size:11px}.platform-grid strong{display:block;font-size:25px;color:var(--gold);margin:4px 0;letter-spacing:-.03em}.platform-foot{color:var(--muted);font-size:11px;margin:17px 0 0;padding-top:12px;border-top:1px solid var(--stroke)}.analysis-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}.reach-meta{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin:10px 0 6px}.reach-meta span{color:var(--muted)}.track{height:9px;background:#333029;border-radius:12px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#916929,#f2cd7c);border-radius:12px}.empty{border:1px dashed #4e4435;border-radius:10px;padding:19px;color:var(--muted);font-size:13px;margin:15px 0}.quality-card p{color:var(--muted);font-size:13px;line-height:1.7}.quality-card strong{color:var(--ink)}.report-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:25px 0 16px}.download{padding:11px 16px;background:var(--gold);color:#181713;border-radius:9px;font-weight:800;font-size:12px;text-decoration:none}.download:hover{background:#ffdc91;color:#181713}.table-scroll{overflow-x:auto;border:1px solid var(--stroke);border-radius:13px;scrollbar-color:#94713f #1b1b1b}table{width:100%;min-width:960px;border-collapse:collapse;background:#171719}th,td{padding:15px 13px;text-align:left;border-bottom:1px solid #34302b;font-size:12px;white-space:nowrap}th{text-transform:uppercase;letter-spacing:.055em;color:#ffda89;font-size:12px;font-weight:800;background:#2c281f;position:sticky;top:0;white-space:nowrap;text-shadow:0 1px 1px #111}tbody tr:hover{background:#27231c}tbody tr:last-child td{border-bottom:0}.status-note{color:var(--muted);font-size:12px;margin:12px 0 0}.measurement{padding:20px;background:#18191b;border:1px solid var(--stroke);border-radius:13px;color:var(--muted);font-size:13px;line-height:1.7}footer{margin-top:29px;padding-top:17px;border-top:1px solid var(--stroke);color:var(--quiet);font-size:11px}.health-panel{background:var(--panel2);border:1px solid var(--stroke);border-radius:15px;padding:21px}.health-row{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-top:1px solid var(--stroke)}.health-row:first-child{border-top:0;padding-top:3px}.health-row p{font-size:12px;color:var(--muted);margin:4px 0 0;max-width:650px}.health-side{min-width:155px;text-align:right}.health-label{font-size:11px;color:var(--gold);font-weight:800;letter-spacing:.035em}.health-side small{display:block;color:var(--muted);font-size:11px;margin-top:6px}.tracking-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.tracking-stats span{border:1px solid var(--stroke);padding:6px 9px;border-radius:8px;font-size:12px;color:var(--muted)}@media(max-width:650px){.health-row{flex-direction:column;gap:8px}.health-side{text-align:left}}
 @media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-grid{grid-template-columns:1fr}}@media(max-width:700px){main{padding:18px 15px 48px}.head{padding-top:9px}.platform-layout{grid-template-columns:1fr}.platform-card,.reach-card,.quality-card{padding:17px}.card{padding:17px;min-height:124px}.platform-grid strong{font-size:21px}.report-bar{align-items:flex-start}.grid{gap:9px}}@media(max-width:370px){.grid{grid-template-columns:1fr}.platform-grid{gap:7px}}
-</style></head><body><main>
-<div class="head"><div><img class="brand-logo" src="assets/coinoswap-logo.png" alt="CoinoSwap — by Coinoisseurs" width="2048" height="558"><div class="eyebrow">PERFORMANCE INTELLIGENCE</div><h1>Social Publishing Analytics</h1>
-<p class="muted">Report generated __ASOF__ · SAST (UTC+2) · Verified snapshots only</p><nav class="topnav" aria-label="Dashboard sections"><a href="#channels">Platform overview</a><a href="#insights">Views insights</a><a href="#performance">Post performance</a><a href="#health">Collection health</a><a href="#methodology">Data quality</a></nav></div><span class="pill">● READ-ONLY REPORTING</span></div>
-<div class="section-head"><div><div class="eyebrow">OVERVIEW</div><h2>At a glance</h2></div><p class="muted">Public aggregate social metrics · no estimates</p></div><div class="grid">__CARDS__</div>
+
+/* CoinoSwap corporate dashboard 2026 — static, responsive, no JS. */
+:root{--bg:#0c0e11;--panel:#181a1e;--panel2:#14171b;--stroke:#3a3731;--gold:#f0b443;--ink:#f3f4f5;--muted:#b5b8c1;--quiet:#9096a0}
+body{background:var(--bg);font:14px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,14,17,.22),#0c0e11 64%),url("__SUNRISE__") center top/cover no-repeat;pointer-events:none}
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;padding:28px 17px;background:linear-gradient(165deg,#101316,#0b0e10 75%);border-right:1px solid #37332c;display:flex;flex-direction:column;gap:28px;overflow:auto}
+.sidebar .brand-logo{width:202px;margin:8px auto 14px}.sidebar nav{display:grid;gap:7px}.sidebar nav a{color:var(--ink);text-decoration:none;padding:12px 13px;border:1px solid transparent;border-radius:10px;display:flex;gap:13px;align-items:center;font-weight:550}.sidebar nav a:hover,.sidebar nav a:focus-visible{background:#25231f;border-color:#66512b}.sidebar nav a:first-child{background:linear-gradient(100deg,#503811,#25201a);border-color:#9b742e;color:#ffd078}.nav-icon{font-size:18px;color:#e9ad43;min-width:22px;text-align:center}.side-foot{margin-top:auto;border:1px solid #4a3921;padding:17px;border-radius:12px;color:#bfc0c4;font-size:12px}.side-foot strong{display:block;color:var(--gold);margin-bottom:5px}
+main{max-width:1780px;width:100%;margin:auto;padding:30px 28px 48px;min-width:0}.head{padding:3px 0 24px;border-bottom:1px solid #ffffff19;align-items:center;gap:20px}.head h1{font-size:clamp(25px,2.7vw,38px);letter-spacing:-.035em;margin:5px 0 6px}.head .muted{color:#e1e0dd}.head .eyebrow{letter-spacing:.14em}.section-head{margin:27px 0 13px}.section-head h2{font-size:21px}.eyebrow{color:#eab64f;letter-spacing:.13em}.grid{gap:12px;margin:0;grid-template-columns:repeat(4,minmax(0,1fr))}.card,.chart-card,.platform-card,.reach-card,.quality-card,.health-panel,.measurement,.table-scroll{background:linear-gradient(145deg,rgba(40,39,35,.89),rgba(19,22,26,.97) 75%);border:1px solid #424038;border-radius:14px;box-shadow:0 10px 28px #0002}.card{padding:17px;min-height:118px}.card-value{color:#f4c66a;font-size:clamp(23px,2.6vw,34px);margin:7px 0 2px;font-variant-numeric:tabular-nums}.card-label{color:#e5e4e1;font-size:12px;line-height:1.4}.kpi{position:relative;padding-left:54px}.kpi-icon{position:absolute;left:14px;top:17px;width:30px;height:30px;border-radius:8px;background:#51391b;color:#ffc763;display:grid;place-items:center;font-size:19px}.note{color:#aeb2ba;font-size:11px}.chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:17px 0}.chart-card{padding:18px;min-width:0}.chart-card h3,.reach-card h3,.quality-card h3{font-size:17px;letter-spacing:-.02em;margin:0 0 16px}.donut-layout{display:flex;align-items:center;gap:17px;flex-wrap:wrap}.donut{width:132px;height:132px;border-radius:50%;padding:20px;display:grid;place-items:center;flex-shrink:0}.donut>div{width:100%;height:100%;border-radius:50%;background:#16191d;display:flex;flex-direction:column;align-items:center;justify-content:center}.donut b{font-size:26px;font-variant-numeric:tabular-nums;color:#f4f4f5}.donut span{font-size:11px;color:var(--muted)}.legend{list-style:none;padding:0;margin:0;flex:1;min-width:130px;display:grid;gap:8px;font-size:11px}.legend li{display:flex;justify-content:space-between;gap:8px;align-items:center}.legend-name{display:flex;gap:7px;align-items:center}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0}.legend strong{white-space:nowrap;font-variant-numeric:tabular-nums}.legend small{color:var(--muted);font-weight:400;margin-left:3px}
+.platform-layout{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.platform-card{padding:16px;min-width:0}.platform-head{align-items:center;gap:5px;flex-wrap:wrap}.platform-head h3{display:flex;gap:8px;align-items:center;font-size:16px;margin:0}.platform-icon{display:inline-grid;place-items:center;color:white;width:25px;height:25px;border-radius:8px;font-size:15px;font-weight:800}.platform-grid{display:grid;grid-template-columns:1fr;gap:5px;margin-top:14px}.platform-grid div{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:7px 0;border-right:0;border-bottom:1px solid #ffffff0d}.platform-grid strong{margin:0;font-size:19px;font-variant-numeric:tabular-nums}.platform-grid small{grid-column:1 / -1;font-size:10px;color:var(--quiet)}.platform-foot{line-height:1.55;color:#b7bbc4}.tiny-pill{font-size:10px;padding:3px 7px}
+.ops-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.schedule-list{list-style:none;padding:0;margin:0}.schedule-list li{display:grid;grid-template-columns:minmax(95px,1fr) minmax(0,1.5fr) auto;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #ffffff10}.schedule-list li:first-child{border:0}.schedule-list time{font-size:12px;color:#eac170;font-variant-numeric:tabular-nums}.schedule-list strong,.schedule-list small{display:block}.schedule-list small{font-size:11px;color:var(--muted)}.schedule-list b{color:var(--gold);font-size:15px}.delivery-stats{display:grid;gap:10px;margin:18px 0}.delivery-stats div{display:flex;align-items:center;justify-content:space-between;background:#ffffff05;padding:10px 12px;border-radius:9px}.delivery-stats b{font-size:24px;font-variant-numeric:tabular-nums}.good{color:#6bd490}.bad{color:#f18d8b}.traffic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.report-bar{margin:12px 0}.series-cards{display:none!important}.table-scroll{max-height:650px;scrollbar-color:#95723d #17191c}table{background:#14171b}th{background:#2a2925;color:#edc371;font-size:11px;z-index:1}th,td{padding:12px 13px;border-color:#ffffff10;font-variant-numeric:tabular-nums}tbody tr:nth-child(even){background:#ffffff03}.health-panel{padding:18px}.health-row{padding:12px 0}.health-label{color:#e8ba64}.analysis-grid{grid-template-columns:1.2fr 1fr}.reach-card,.quality-card{padding:18px}.measurement{font-size:12px}.download-wrap{margin:10px 0 0}.download{display:inline-block;background:#e7b754;color:#151618}.pill{white-space:nowrap}
+@media(min-width:1600px){.grid{grid-template-columns:repeat(8,minmax(0,1fr))}.kpi{padding:14px;min-height:145px}.kpi-icon{position:static;margin-bottom:9px}.card-value{font-size:28px}}
+@media(max-width:1250px){.shell{grid-template-columns:205px minmax(0,1fr)}main{padding:24px 19px}.platform-layout{grid-template-columns:repeat(3,minmax(0,1fr))}.chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;gap:10px;padding:15px;overflow:visible}.sidebar .brand-logo{width:170px;margin:0}.sidebar nav{display:flex;flex-wrap:wrap;gap:5px}.sidebar nav a{font-size:12px;padding:7px 9px;gap:6px}.nav-icon{font-size:14px;min-width:auto}.side-foot{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-grid,.analysis-grid{grid-template-columns:1fr}.platform-layout{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){main{padding:17px 12px}.chart-grid,.traffic-grid,.platform-layout{grid-template-columns:1fr}.grid{gap:8px}.card{padding:12px;min-height:112px}.kpi-icon{position:static;margin-bottom:7px}.card-value{font-size:25px}.head .pill{font-size:10px}.donut{width:120px;height:120px}.schedule-list li{gap:8px}.sidebar nav a{font-size:11px}.platform-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.platform-grid div{display:block}.platform-grid strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body><div class="shell"><aside class="sidebar"><a href="#overview" aria-label="CoinoSwap dashboard"><img class="brand-logo" src="assets/coinoswap-logo.png" alt="CoinoSwap — by Coinoisseurs" width="2048" height="558"></a><nav aria-label="Dashboard navigation"><a href="#overview"><span class="nav-icon">▦</span>Dashboard</a><a href="#publishing"><span class="nav-icon">➤</span>Publishing</a><a href="#channels"><span class="nav-icon">▥</span>Analytics</a><a href="#traffic"><span class="nav-icon">↗</span>Traffic &amp; links</a><a href="#performance"><span class="nav-icon">▤</span>Reports &amp; posts</a><a href="#health"><span class="nav-icon">✓</span>Reporting health</a><a href="#methodology"><span class="nav-icon">ⓘ</span>Data quality</a></nav><div class="side-foot"><strong>CoinoSwap Analytics</strong>Private team dashboard<br>Verified data · read-only</div></aside><main id="overview">
+<div class="head"><div><div class="eyebrow">PERFORMANCE INTELLIGENCE</div><h1>Social Publishing Analytics</h1>
+<p class="muted">Report generated __ASOF__ · SAST (UTC+2) · Verified snapshots only</p></div><span class="pill">● READ-ONLY REPORTING</span></div>
+<div class="section-head"><div><div class="eyebrow">OVERVIEW</div><h2>Publishing at a glance</h2></div><p class="muted">Calendar periods · SAST · as of last build</p></div><div class="grid">__OPERATIONS__</div><div class="chart-grid">__CHARTS__</div>
+<section id="publishing"><div class="section-head"><div><div class="eyebrow">OPERATIONS</div><h2>Publishing schedule &amp; health</h2></div></div><div class="ops-grid"><article class="chart-card"><h3>Next planned publishing slots</h3>__UPCOMING__<p class="note">Projection from configured recurring slots, not a live Buffer queue. Why Swap depends on approved assets and queue eligibility; Telegram campaign posts depend on Facebook. Pauses and availability may change.</p></article><article class="chart-card"><h3>Publishing health today</h3>__DELIVERY__</article></div></section>
 <section id="channels"><div class="section-head"><div><div class="eyebrow">CHANNELS</div><h2>Platform performance</h2></div></div><div class="platform-layout">__PLATFORMS__</div></section>
-<section id="insights"><div class="section-head"><div><div class="eyebrow">INSIGHTS</div><h2>Views & data confidence</h2></div></div><div class="analysis-grid"><article class="reach-card"><h3>Facebook post views</h3><p class="muted">__REACH_NOTE__</p>__REACH_BARS__</article><article class="quality-card"><h3>Reporting confidence</h3><p>__QUALITY__</p><p><strong>Interpretation:</strong> N/A means a metric has not been measured, not that its value is zero. Coverage is shown alongside every aggregate.</p><p><strong>Freshness:</strong> This is a build-time snapshot. Changes to underlying data require a new successful collection and deployment.</p></article></div></section>
+<section id="traffic"><div class="section-head"><div><div class="eyebrow">TRAFFIC &amp; LINKS</div><h2>Link-click measurement</h2></div></div><div class="traffic-grid"><div class="card"><div class="card-label">Reported outbound link clicks</div><div class="card-value">__LINK_CLICKS__</div><div class="note">__CLICK_COVERAGE__ · provider link-click fields only</div></div><div class="card"><div class="card-label">Website traffic</div><div class="card-value">N/A</div><div class="note">Attribution not connected</div></div><div class="card"><div class="card-label">Completed swaps from social</div><div class="card-value">N/A</div><div class="note">Attribution not connected</div></div></div><p class="status-note">Post clicks are not necessarily outbound link clicks. Website sessions and swaps will be integrated separately.</p></section>
+<section id="insights"><div class="section-head"><div><div class="eyebrow">INSIGHTS</div><h2>Views & data confidence</h2></div></div><div class="analysis-grid"><article class="reach-card"><h3>Facebook post views</h3><p class="muted">__REACH_NOTE__</p>__REACH_BARS__</article><article class="quality-card"><h3>Reporting confidence</h3><p>__QUALITY__</p><div class="grid summary-legacy" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">__CARDS__</div><p><strong>Interpretation:</strong> N/A means a metric has not been measured, not that its value is zero. Coverage is shown alongside every aggregate.</p><p><strong>Freshness:</strong> This is a build-time snapshot. Changes to underlying data require a new successful collection and deployment.</p></article></div></section>
 <section id="health"><div class="section-head"><div><div class="eyebrow">COLLECTION HEALTH</div><h2>Reporting source health</h2></div><p class="muted">Evaluated at report generation, not live monitoring</p></div><div class="health-panel">__HEALTH__<div class="tracking-stats"><span>Tracked last 7 days: __WEEK__</span><span>Tracked last 30 days: __MONTH__</span><span>Only verified source records counted</span></div></div></section>
 <section id="performance"><div class="section-head"><div><div class="eyebrow">POSTS</div><h2>Publication performance</h2></div><p class="muted">Latest 90 verified posts</p></div><div class="report-bar"><p class="muted">Facebook latest metrics: __FB_SYNC__ · Instagram latest metrics: __IG_SYNC__ · Telegram latest metrics: __TG_SYNC__ · LinkedIn latest metrics: __LI_SYNC__ · X latest metrics: __X_SYNC__</p></div>
 <div class="cards series-cards">__SERIES__</div>
@@ -534,8 +651,11 @@ are not connected. Missing and unsupported counts show N/A, not zero.
 Only posts aged 24+ hours are eligible for mature-post comparisons. Off-slot/manual posts are excluded
 from randomized-slot rankings.</div></section>
 <footer>Source: CoinoSwap official GitHub + Meta Graph API + Buffer API + stored Metricool snapshots + Telegram public post counters. No social posts can be created from this dashboard.</footer>
-</main></body></html>"""
+</main></div></body></html>"""
     return (template.replace("__ASOF__",_esc(now.isoformat(timespec="minutes")))
+        .replace("__SUNRISE__",sunrise_background()).replace("__OPERATIONS__",operations_cards)
+        .replace("__CHARTS__",charts).replace("__UPCOMING__",schedule_html).replace("__DELIVERY__",delivery_html)
+        .replace("__LINK_CLICKS__",_esc(click_value)).replace("__CLICK_COVERAGE__",_esc(f"{len(clicks)} / {len(posts)} posts available"))
         .replace("__CARDS__",cards).replace("__SERIES__",series_cards).replace("__ROWS__",table_html)
         .replace("__FB_SYNC__",_esc(fb_sync)).replace("__IG_SYNC__",_esc(ig_sync))
         .replace("__TG_SYNC__",_esc(tg_sync)).replace("__LI_SYNC__",_esc(li_sync)).replace("__X_SYNC__",_esc(x_sync)).replace("__PLATFORMS__",platform_cards).replace("__REACH_BARS__",reach_bars)
@@ -549,7 +669,7 @@ def build(*, receipts=FACEBOOK_RECEIPTS, snapshots=SNAPSHOTS, output=OUTPUT,
     posts=load_posts(facebook_receipts=Path(receipts), snapshots=Path(snapshots))
     output=Path(output)
     output.parent.mkdir(parents=True,exist_ok=True)
-    output.write_text(render(posts=posts,now=now),encoding="utf-8")
+    output.write_text(render(posts=posts,now=now,delivery_states=load_delivery_states(Path(receipts).parent.parent)),encoding="utf-8")
     copy_logo(output.parent)
     return {"status":"BUILT","verified_posts":len(posts),"facebook_posts":sum(x["platform"]=="facebook" for x in posts),
             "instagram_posts":sum(x["platform"]=="instagram" for x in posts),

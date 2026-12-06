@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Mapping
 
-from dashboard import load_posts, render, copy_logo
+from dashboard import load_posts, render, copy_logo, load_delivery_states
 from model import FIELDS, SAST
 from post_catalog import campaign_key, post_name
 
@@ -129,7 +129,7 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         facebook_receipts=root / "docs/daily-rates/facebook-publications",
         snapshots=root / "docs/social-analytics/snapshots",
     )
-    page = render(posts=posts, now=now)
+    page = render(posts=posts, now=now, delivery_states=load_delivery_states(root / 'docs'))
     if "<h2>Publication performance</h2>" not in page:
         raise ValueError("unexpected dashboard template")
     page = page.replace(
