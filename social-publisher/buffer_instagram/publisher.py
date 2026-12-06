@@ -201,12 +201,7 @@ def main():
     args = parser.parse_args()
     if not re.fullmatch('[0-9]+', args.upstream_run):
         raise Block('Verified upstream run required')
-    api = Buffer()
-    channel = api.target()
-    proof = ROOT / 'docs/instagram/draft-check.json'
-    if (not proof.is_file() or json.loads(proof.read_text()).get('channel_id') != channel['id']
-            or json.loads(proof.read_text()).get('status') != 'PRIVATE_DRAFT_VERIFIED'):
-        raise Block('Private image draft validation required before recurring publishing')
+    candidates = []
     for series in SERIES:
         for path in sorted((ROOT / f'docs/{series}/facebook-publications').glob('*.json')):
             receipt = json.loads(path.read_text())
@@ -216,11 +211,24 @@ def main():
             source = source_for(ROOT, series, receipt, now, args.upstream_run, caption_formatter=lambda text: text)
             if source is None:
                 continue
-            context = None
-            if series == 'daily-rates':
-                from market_context import fetch_context
-                context = fetch_context()
-            publish(ROOT, api, channel, series, receipt, source, now, context=context)
+            candidates.append((series, receipt, source))
+    # Upstream daily jobs also run as slot checks. Those no-op completions must
+    # cost zero Buffer requests and must not exhaust the Free plan API budget.
+    if not candidates:
+        print('No new fresh verified source in this upstream run; zero Buffer requests, no post.')
+        return
+    api = Buffer()
+    channel = api.target()
+    proof = ROOT / 'docs/instagram/draft-check.json'
+    check = json.loads(proof.read_text()) if proof.is_file() else {}
+    if check.get('channel_id') != channel['id'] or check.get('status') != 'PRIVATE_DRAFT_VERIFIED':
+        raise Block('Private image draft validation required before recurring publishing')
+    for series, receipt, source in candidates:
+        context = None
+        if series == 'daily-rates':
+            from market_context import fetch_context
+            context = fetch_context()
+        publish(ROOT, api, channel, series, receipt, source, datetime.now(SAST), context=context)
 
 
 if __name__ == '__main__':
