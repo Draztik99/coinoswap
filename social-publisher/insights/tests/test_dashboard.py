@@ -93,7 +93,7 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("<script>",html)
         self.assertIn("&lt;script&gt;",html)
 
-    def test_table_has_eleven_cells_and_separate_metric_sync_from_post_link(self):
+    def test_table_has_fourteen_cells_and_separate_metric_sync_from_post_link(self):
         from html.parser import HTMLParser
 
         class Rows(HTMLParser):
@@ -139,11 +139,11 @@ class DashboardTests(unittest.TestCase):
         rows = Rows()
         rows.feed(rendered)
         self.assertEqual(len(rows.cells), 1)
-        self.assertEqual(len(rows.cells[0]), 11)
-        self.assertIn("2026-11-25 18:30", rows.cells[0][9])
-        self.assertNotIn("[source]", rows.cells[0][9])
-        self.assertIn("[source]", rows.cells[0][10])
-        self.assertIn("View post", rows.cells[0][10])
+        self.assertEqual(len(rows.cells[0]), 14)
+        self.assertIn("2026-11-25 18:30", rows.cells[0][12])
+        self.assertNotIn("[source]", rows.cells[0][12])
+        self.assertIn("[source]", rows.cells[0][13])
+        self.assertIn("View post", rows.cells[0][13])
 
     def test_dashboard_identifies_stale_observations(self):
         directory=self.snapshots/"facebook"/"2026-11-24"
