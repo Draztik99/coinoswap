@@ -30,6 +30,11 @@ def png():
 
 
 class InstagramTests(unittest.TestCase):
+    def test_empty_upstream_slot_check_uses_zero_buffer_requests(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(publisher, 'ROOT', Path(temp)), patch.object(publisher, 'Buffer') as api, patch.object(sys, 'argv', ['publisher.py','--upstream-run','42']):
+            publisher.main()
+            api.assert_not_called()
+
     def test_target_rejects_personal_disconnected_paused_and_wrong_username(self):
         for changed in ({'type': 'profile'}, {'isDisconnected': True}, {'isQueuePaused': True},
                         {'name': 'anotheraccount'}, {'externalLink': 'https://instagram.com/impostor'}):
