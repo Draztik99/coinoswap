@@ -88,7 +88,7 @@ def snapshot(r,post,now):
     if not observed or not isinstance(raw,list) or not raw: return None
     stamp=datetime.fromisoformat(observed.replace('Z','+00:00'))
     if stamp.utcoffset() is None or stamp>now+timedelta(minutes=1): raise AnalyticsError('Invalid X metrics timestamp')
-    mapping={'reach':'reach','views':'views','reactions':'reactions','likes':'likes','comments':'comments','shares':'shares','saves':'saves','impressions':'impressions','reposts':'reposts','clicks':'clicks','retweets':'reposts','replies':'comments','bookmarks':'saves','linkClicks':'link_clicks'}
+    mapping={'reach':'reach','views':'views','reactions':'likes','likes':'likes','comments':'comments','shares':'shares','saves':'saves','impressions':'impressions','reposts':'reposts','clicks':'clicks','retweets':'reposts','replies':'comments','bookmarks':'saves','linkClicks':'link_clicks'}
     extra={k:None for k in ('impressions','reposts','clicks')}
     for item in raw:
         k=mapping.get(item.get('type'))
@@ -97,8 +97,14 @@ def snapshot(r,post,now):
         if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value<0 or int(value)!=value: raise AnalyticsError('Invalid X metric count')
         # Provider may zero-fill unsupported counts; retain raw values.
         (extra if k in extra else metrics)[k]=int(value) if value>0 else None
+    # Buffer normalizes X likes to "reactions"; the dashboard's X field is Likes.
+    # Its experimental API defaults unreported metrics to 0, so ambiguous zeros
+    # remain unavailable rather than being represented as measured zero.
+    published=datetime.fromisoformat(r['published_at_sast'])
+    has_positive=any(item.get('unit')=='count' and isinstance(item.get('value'),(int,float)) and not isinstance(item.get('value'),bool) and item['value']>0 for item in raw)
+    metric_status='partial' if has_positive else ('awaiting_initial_sync' if stamp < published+timedelta(hours=24) else 'zero_filled_unavailable')
     # Shares and reposts can overlap; do not manufacture interaction totals.
-    return dict(schema_version=1,platform='x',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified X company post',metric_status='partial')
+    return dict(schema_version=1,platform='x',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified X profile post',metric_status=metric_status)
 
 def collect(docs=ROOT/'docs',now=None,api=None):
     now=now or datetime.now(SAST)
