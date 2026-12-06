@@ -121,6 +121,8 @@ def persist(path, record):
 def duplicate(posts, caption, series, day):
     from post_catalog import campaign_key
     for post in posts:
+        if post.get('status') == 'draft' and post.get('text', '').startswith('PRIVATE FORMAT CHECK — not scheduled.'):
+            continue
         if post.get('text') == caption:
             return True
         stamp = post.get('sentAt') or post.get('dueAt') or post.get('createdAt')
@@ -169,9 +171,18 @@ def publish(repo, api, channel, series, receipt, source, now, *, context=None):
         raise Block('Instagram source expired at the SAST date boundary')
     if series == 'daily-rates':
         for coin in ('BTC', 'ETH', 'XMR'):
-            quote = datetime.fromisoformat(audit['coins'][coin]['coinmarketcap']['updated_sast'])
-            if not timedelta(0) <= now - quote <= timedelta(minutes=5):
-                raise Block('Daily Prices expired before Instagram delivery; no post created')
+            for provider in ('coinmarketcap', 'kraken'):
+                if provider not in audit['coins'][coin] and receipt.get('mode') != 'INDEPENDENT_INSTAGRAM':
+                    continue
+                quote = datetime.fromisoformat(audit['coins'][coin][provider]['updated_sast'])
+                if not timedelta(0) <= now - quote <= timedelta(minutes=5):
+                    raise Block('Daily Prices expired before Instagram delivery; no post created')
+    if series == 'weekly-gainers' and receipt.get('mode') == 'INDEPENDENT_INSTAGRAM':
+        if not timedelta(0) <= now-datetime.fromisoformat(audit['prepared_at_sast']) <= timedelta(minutes=15):
+            raise Block('Weekly Gainers source expired before delivery')
+        for coin in audit['coins']:
+            if not timedelta(seconds=-60) <= now-datetime.fromisoformat(coin['quote_updated_at']) <= timedelta(minutes=15):
+                raise Block('Weekly Gainers quote expired before delivery')
     TagReservation(repo)._reserve_tag(tag, request_id=None)
     post = api.create(channel, caption, asset_id)  # Exactly one creation attempt, no HTTP retry.
     record = dict(status='ACCEPTED', platform='instagram', provider='Buffer', post_name=SERIES[series],
@@ -180,7 +191,11 @@ def publish(repo, api, channel, series, receipt, source, now, *, context=None):
         caption=caption, source_commit=receipt['source_commit'],
         source_image_sha256=receipt['source_image_sha256'], derivative_sha256=hashlib.sha256(jpeg).hexdigest(),
         reservation_tag=tag, github_run_id=os.getenv('GITHUB_RUN_ID'), upstream_run_id=receipt['github_run_id'],
-        created_at_sast=now.isoformat(timespec='seconds'), mode='AFTER_VERIFIED_FACEBOOK')
+        created_at_sast=now.isoformat(timespec='seconds'), mode=receipt.get('mode', 'AFTER_VERIFIED_FACEBOOK'))
+    if receipt.get('source_audit_path'):
+        record['source_audit_path'] = receipt['source_audit_path']
+    if audit.get('coin_key'):
+        record['coin_key'] = audit['coin_key']
     persist(output, record)  # Save accepted ID even if delivery readback later fails.
     for _ in range(5):
         result = api.post(post['id'])
