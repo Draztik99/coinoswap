@@ -1,0 +1,45 @@
+name: CoinoSwap LinkedIn — Buffer Connection Check (NO POST)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/linkedin-buffer-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Identify connected CoinoSwap LinkedIn channel (read only)
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+        run: |
+          python - <<'PY'
+          import sys,json
+          sys.path.insert(0,'social-publisher/buffer_instagram')
+          from client import Buffer
+          api=Buffer()
+          orgs=api.graphql('query CoinoSwapOrganizations { account { organizations { id } } }')['account']['organizations']
+          matched=[]
+          for org in orgs:
+              channels=api.graphql('query CoinoSwapLinkedInChannels($input: ChannelsInput!) { channels(input: $input) { id organizationId name service type externalLink timezone isDisconnected isLocked isQueuePaused allowedActions } }',{'input':{'organizationId':org['id']}})['channels']
+              for c in channels:
+                  if c.get('service')=='linkedin' and ('coinoswap' in c.get('name','').lower().replace(' ','') or 'coinoswap' in c.get('externalLink','').lower()):
+                      matched.append(c)
+          if len(matched)!=1:
+              raise SystemExit('Expected exactly one CoinoSwap LinkedIn channel; matched '+str(len(matched)))
+          c=matched[0]
+          print('COINOSWAP_LINKEDIN_CHANNEL='+json.dumps(c))
+          if any(c.get(k) is not False for k in ('isDisconnected','isLocked','isQueuePaused')) or 'scheduleUpdates' not in c.get('allowedActions',[]):
+              raise SystemExit('LinkedIn channel is not ready to schedule')
+          posts=api.posts(c,statuses=['scheduled','sending'])
+          print('Current queued/sending count:',len(posts))
+          print('LinkedIn connection verified. No post or draft created.')
+          PY
