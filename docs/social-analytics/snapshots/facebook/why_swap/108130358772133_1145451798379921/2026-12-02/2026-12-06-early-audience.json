@@ -1,0 +1,30 @@
+{
+  "campaign_key": "why_swap",
+  "collected_at_sast": "2026-12-06T14:19:15+02:00",
+  "date_sast": "2026-12-02",
+  "metric_availability": {
+    "unique_viewers": "available",
+    "views": "available"
+  },
+  "metric_status": "partial",
+  "metrics": {
+    "comments": null,
+    "interactions": null,
+    "likes": null,
+    "link_clicks": null,
+    "reach": null,
+    "reactions": null,
+    "saves": null,
+    "shares": null,
+    "unique_viewers": 0,
+    "views": 15
+  },
+  "platform": "facebook",
+  "post_name": "Why Swap",
+  "provider_post_id": "108130358772133_1145451798379921",
+  "public_url": "https://www.facebook.com/photo.php?fbid=1145451771713257&set=a.537392199185887&type=3",
+  "published_at_sast": "2026-12-02T12:39:36+02:00",
+  "schema_version": 1,
+  "source": "Meta Graph API v27.0 read-only post",
+  "source_receipt": "docs/why-swap/facebook-publications/02-TAO.json"
+}
