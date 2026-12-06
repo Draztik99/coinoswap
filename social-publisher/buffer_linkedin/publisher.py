@@ -128,7 +128,7 @@ def promote(record,post,channel):
     elif state in ('scheduled','sending'): record['status']='ACCEPTED'
     else: raise Block('Unexpected LinkedIn delivery state')
 
-def publish(series,now,api,channel,prepared):
+def publish(series,now,api,channel,prepared,*,authorized_test_date=None):
     day=now.date().isoformat()
     output=ROOT/f'docs/{series}/linkedin-publications/{day}.json'
     tag=f'coinoswap-linkedin-buffer-{series}-{day}'
@@ -145,10 +145,14 @@ def publish(series,now,api,channel,prepared):
     api.asset(channel,asset)
     now=datetime.now(SAST)
     verify_fresh(series,audit,now)
-    if series not in due_series(now): raise Block('Scheduled recovery window expired')
+    if authorized_test_date is not None:
+        if series != 'daily-rates' or authorized_test_date != now.date().isoformat() or day != authorized_test_date:
+            raise Block('One-time test date or series mismatch')
+    elif series not in due_series(now):
+        raise Block('Scheduled recovery window expired')
     TagReservation(ROOT)._reserve_tag(tag,request_id=None)
     post=api.create(channel,caption,asset)
-    record=dict(status='ACCEPTED',platform='linkedin',provider='Buffer',post_name=NAMES[series],campaign_key=series.replace('-','_') if series!='weekly-gainers' else 'weekly_gainers',date_sast=day,buffer_post_id=post['id'],buffer_asset_id=asset,channel_id=CHANNEL_ID,organization_id=ORG_ID,caption=caption,source_commit=sha,source_audit_path=path,source_image_sha256=audit['image_sha256'],derivative_sha256=hashlib.sha256(jpeg).hexdigest(),reservation_tag=tag,github_run_id=os.environ.get('GITHUB_RUN_ID'),mode='INDEPENDENT_LINKEDIN',created_at_sast=now.isoformat())
+    record=dict(status='ACCEPTED',platform='linkedin',provider='Buffer',post_name=NAMES[series],campaign_key=series.replace('-','_') if series!='weekly-gainers' else 'weekly_gainers',date_sast=day,buffer_post_id=post['id'],buffer_asset_id=asset,channel_id=CHANNEL_ID,organization_id=ORG_ID,caption=caption,source_commit=sha,source_audit_path=path,source_image_sha256=audit['image_sha256'],derivative_sha256=hashlib.sha256(jpeg).hexdigest(),reservation_tag=tag,github_run_id=os.environ.get('GITHUB_RUN_ID'),mode='MANUAL_LIVE_TEST' if authorized_test_date else 'INDEPENDENT_LINKEDIN',created_at_sast=now.isoformat())
     if audit.get('coin_key'): record['coin_key']=audit['coin_key']
     persist(output,record)
     for _ in range(5):
