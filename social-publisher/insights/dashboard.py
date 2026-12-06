@@ -100,8 +100,22 @@ def select_latest_snapshots(root: Path) -> dict:
                     raise ValueError()
             except ValueError as exc:
                 raise AnalyticsError("invalid analytics collection time") from exc
-            if key not in result or dt>datetime.fromisoformat(result[key]["collected_at_sast"]):
+            fetched=record.get("fetched_at_sast") or observed
+            try:
+                fetched_dt=datetime.fromisoformat(fetched)
+                if fetched_dt.tzinfo is None or fetched_dt.utcoffset() is None:
+                    raise ValueError()
+            except (TypeError,ValueError) as exc:
+                raise AnalyticsError("invalid analytics fetch time") from exc
+            order=(dt,fetched_dt)
+            previous=result.get(key)
+            if previous is None:
                 result[key]=record
+            else:
+                prev_collected=datetime.fromisoformat(previous["collected_at_sast"])
+                prev_fetched=datetime.fromisoformat(previous.get("fetched_at_sast") or previous["collected_at_sast"])
+                if order>(prev_collected,prev_fetched):
+                    result[key]=record
     return result
 
 def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
@@ -372,7 +386,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
         reach_bars='<p class="empty">A views comparison needs at least two Facebook posts with measured views. No values have been estimated.</p>'
         chart_note="Waiting for comparable verified Facebook views."
     data_quality=(
-        f'{measured} of {len(posts)} posts have metric snapshots. '
+        f'{measured} of {len(posts)} posts have usable metric values. '
         f'{sum(p["metrics"].get(audience_field(p)) is not None for p in posts)} have measured audience counts. '
         'Unknown measurements remain N/A; totals include only known values.'
         + (' Facebook returned zero Unique viewers on posts with nonzero Views; use Views for performance comparisons.'
@@ -393,6 +407,9 @@ def render(*, posts: list[dict], now: datetime) -> str:
         if not group:
             label="NO TRACKED POSTS"
             explanation="No verified posts in this reporting source. This does not prove no posts were published."
+        elif platform == 'x' and any(p.get("metric_status")=="awaiting_initial_sync" for p in group) and measured_reach==0:
+            label="AWAITING FIRST SYNC"
+            explanation="The X post is verified, but Buffer has not completed its first daily post-metrics ingestion. Initial values may take up to 24 hours after publication."
         elif not latest:
             label="NO METRICS"
             explanation="Tracked posts exist, but no metric snapshots are available."
