@@ -60,7 +60,7 @@ configured and verified before report delivery is activated.</p>
 COLUMNS = (
     "platform", "post_name", "campaign_key", "post_date_sast", "published_time_sast", "provider_post_id",
     "publication_status", "reach", "unique_viewers", "views", "reactions", "likes",
-    "comments", "shares", "saves", "interactions", "link_clicks", "public_post_url",
+    "comments", "shares", "saves", "interactions", "link_clicks", "impressions", "reposts", "clicks", "public_post_url",
 )
 
 
@@ -99,7 +99,7 @@ def csv_report(posts: list[dict]) -> str:
                 "reach","unique_viewers","views","reactions","likes","comments","shares",
                 "saves","interactions","link_clicks"
             )),
-            post["public_url"],
+            post.get("impressions"), post.get("reposts"), post.get("clicks"), post["public_url"],
         )
         writer.writerow([_safe_csv(x) for x in row])
     return buf.getvalue()
