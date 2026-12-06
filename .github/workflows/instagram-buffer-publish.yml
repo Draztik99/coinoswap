@@ -1,14 +1,14 @@
 name: CoinoSwap Instagram — Buffer Publishing
 on:
-  workflow_run:
-    workflows:
-      - CoinoSwap Daily Rates — Generate + Direct Facebook
-      - CoinoSwap Why Swap — Facebook Direct
-      - CoinoSwap Weekly Top Gainers — Direct Facebook
-      - CoinoSwap Facebook — Fresh Daily Rates Rescue (MANUAL LIVE POST)
-      - CoinoSwap Facebook — Same-Day Fresh Recovery (MANUAL LIVE POST)
-    types: [completed]
+  schedule:
+    # UTC; Johannesburg is UTC+2 year-round. Slot gate uses SAST.
+    - cron: '30,40,50 8 * * 1-5'
+    - cron: '*/10 9-14 * * *'
+    - cron: '0 15 * * 5'
+  push:
     branches: [main]
+    paths:
+      - '.github/workflows/instagram-buffer-publish.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,9 +17,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   instagram:
-    if: github.repository == 'Draztik99/coinoswap' && vars.COINOSWAP_INSTAGRAM_BUFFER_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main'))
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_INSTAGRAM_BUFFER_PAUSED != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -28,24 +28,58 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: pip install -r daily-rates/requirements.txt
+      - name: Check due slot and receipt locally (NO BUFFER REQUEST)
+        id: due
+        run: |
+          python - <<'PY'
+          import os, sys
+          from datetime import datetime, timedelta
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          sys.path.insert(0,'daily-rates')
+          from posting_slots import slot_for_date
+          now = datetime.now(ZoneInfo('Africa/Johannesburg'))
+          h,m = slot_for_date(now.date())
+          slots = [('daily-rates',h,m,True),('why-swap',10,30,now.weekday()<5),('weekly-gainers',15,0,now.weekday()==4)]
+          due = []
+          for s,h,m,allowed in slots:
+              target = now.replace(hour=h,minute=m,second=0,microsecond=0)
+              if allowed and target <= now <= target+timedelta(hours=2) and not Path(f'docs/{s}/instagram-publications/{now.date().isoformat()}.json').exists():
+                  due.append(s)
+          print('Due series:',due)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('due='+str(bool(due)).lower()+'\n')
+          PY
+      - name: Install approved renderer and market dependencies
+        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        run: |
+          if [ ! -f /usr/share/fonts/truetype/lato/Lato-Black.ttf ]; then
+            sudo apt-get update -qq && sudo apt-get install -y fonts-lato
+          fi
+          pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
       - name: Verify Instagram publishing safeguards offline
-        run: python -m unittest discover -s social-publisher/buffer_instagram/tests -v
-      - name: Verify connection only for manual runs (NO POST)
-        if: github.event_name != 'workflow_run'
+        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        run: |
+          python -m unittest discover -s social-publisher/buffer_instagram/tests -v
+          python -m py_compile social-publisher/buffer_instagram/independent.py
+      - name: Verify connection only for deployment or manual runs (NO POST)
+        if: github.event_name != 'schedule'
         env:
           COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
         run: python social-publisher/buffer_instagram/preflight.py
-      - name: Deliver fresh verified publication once to Instagram
-        if: github.event_name == 'workflow_run'
+      - name: Deliver independent fresh sources to Instagram
+        if: github.event_name == 'schedule' && steps.due.outputs.due == 'true'
         env:
           COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
           CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
-          UPSTREAM_RUN: ${{ github.event.workflow_run.id }}
-        run: python social-publisher/buffer_instagram/publisher.py --upstream-run "$UPSTREAM_RUN"
-      - name: Save accepted IDs and verified delivery receipts (Git retry only)
-        if: always()
         run: |
+          git config user.name 'CoinoSwap Instagram Bot'
+          git config user.email 'coinoswap-instagram@users.noreply.github.com'
+          python social-publisher/buffer_instagram/independent.py
+      - name: Save accepted IDs and verified delivery receipts (Git retry only)
+        if: always() && github.event_name == 'schedule' && steps.due.outputs.due == 'true'
+        run: |
+          set -euo pipefail
           git config user.name 'CoinoSwap Instagram Bot'
           git config user.email 'coinoswap-instagram@users.noreply.github.com'
           git add --all -- 'docs/*/instagram-publications/*.json' || true
@@ -59,7 +93,7 @@ jobs:
           echo '::error::Receipt persistence failed. Never repeat post creation; reconcile the Buffer ID.'
           exit 1
       - name: Retain delivery records for reconciliation
-        if: always()
+        if: always() && github.event_name == 'schedule' && steps.due.outputs.due == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: instagram-buffer-receipts
