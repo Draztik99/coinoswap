@@ -11,11 +11,13 @@ on:
   # Scheduled GitHub events remain best-effort; NO social publishing calls.
   schedule:
     - cron: "5 14,17,18 * * *"
+  # Independent Instagram/Telegram scheduled checks can complete without posting.
+  # Use three bounded daily collections, not a Buffer read on every no-op slot.
   workflow_run:
     workflows:
       - CoinoSwap Telegram — Direct Publishing
       - CoinoSwap Telegram — Approved Test 2026-12-05
-      - CoinoSwap Instagram — Buffer Publishing
+      - CoinoSwap Instagram — Authorized Daily Prices Test 2026-12-06
     types: [completed]
     branches: [main]
   workflow_dispatch:
