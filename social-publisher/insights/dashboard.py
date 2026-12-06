@@ -61,6 +61,13 @@ def _has_metric_values(post):
     return any(value is not None for value in values)
 
 
+def _buffer_pending_state(post, now):
+    if post.get("provider") != "Buffer" or _has_metric_values(post):
+        return None
+    grace = timedelta(hours=48 if post["platform"] == "linkedin" else 24)
+    return "awaiting_initial_sync" if now - _timestamp(post) < grace else "metrics_unavailable"
+
+
 def _read_json(path: Path):
     if path.stat().st_size>256_000:
         raise AnalyticsError("analytics source exceeds safe size")
@@ -170,7 +177,9 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
                 'date_sast': r['date_sast'], 'published_at_sast': r['published_at_sast'], 'public_url': r['public_url'],
                 'metrics': {name: post['metrics'].get(name) if post else None for name in FIELDS},
                 'collected_at_sast': post['collected_at_sast'] if post else None,
-                'status': 'Measured' if post else 'Metrics pending',
+                'fetched_at_sast': post.get('fetched_at_sast') if post else None,
+                'metric_status': post.get('metric_status') if post else 'awaiting_initial_sync',
+                'status': 'Measured' if post and _has_metric_values(post) else 'Metrics pending',
             })
     linkedin_ids = set()
     if Path(facebook_receipts).parent.name == 'daily-rates' and docs.name == 'docs':
@@ -189,7 +198,9 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
                 'reposts': post.get('reposts') if post else None,
                 'clicks': post.get('clicks') if post else None,
                 'collected_at_sast': post['collected_at_sast'] if post else None,
-                'status': 'Measured' if post else 'Metrics pending',
+                'fetched_at_sast': post.get('fetched_at_sast') if post else None,
+                'metric_status': post.get('metric_status') if post else 'awaiting_initial_sync',
+                'status': 'Measured' if post and _has_metric_values(post) else 'Metrics pending',
             })
     x_ids = set()
     if Path(facebook_receipts).parent.name == 'daily-rates' and docs.name == 'docs':
@@ -337,19 +348,22 @@ def render(*, posts: list[dict], now: datetime) -> str:
             return (f"{sum(known):,}" if known else "N/A",len(known),len(vals))
         if platform=="x":
             tiles=[("Impressions","impressions"),("Likes","likes"),("Reposts","reposts")]
+        elif platform=="instagram":
+            tiles=[("Reach","reach"),("Views","views"),("Likes","likes")]
         else:
             tiles=[(audience_label(platform),"unique_viewers" if platform=="facebook" else "reach"),
                    ("Impressions" if platform=="linkedin" else "Views","impressions" if platform=="linkedin" else "views"),
                    ("Reactions" if platform=="linkedin" else "Interactions","reactions" if platform=="linkedin" else "interactions")]
         freshness=_latest_sync(posts,platform=platform,now=now)
-        if platform=="x":
-            states={p.get("metric_status") for p in group}
-            if "awaiting_initial_sync" in states:
-                summary_note="Buffer has not completed its first daily X metrics sync yet. It can take up to 24 hours after publication; this dashboard will check again automatically."
-            elif "zero_filled_unavailable" in states:
-                summary_note="Buffer returned zero-filled or unreported values. Its API defaults unreported metrics to zero, so ambiguous values remain N/A."
+        if platform in ("instagram","linkedin","x") and any(p.get("provider")=="Buffer" for p in group):
+            states={_buffer_pending_state(p,now) for p in group}
+            if "metrics_unavailable" in states:
+                summary_note="Some Buffer posts still have no usable metrics beyond the usual ingestion window. Check native analytics and Buffer channel permissions."
+            elif "awaiting_initial_sync" in states:
+                window="24–48 hours for LinkedIn" if platform=="linkedin" else "up to 24 hours"
+                summary_note="Recent Buffer posts are awaiting usable metrics. Initial ingestion can take "+window+". Historical measured values are retained."
             else:
-                summary_note="X likes are normalized by Buffer as reactions. Impressions, likes, reposts and clicks are shown when the provider reports them."
+                summary_note="Provider-reported post totals only. Missing or ambiguous zero-filled values remain N/A."
         elif platform=="telegram":
             summary_note="Public views are approximate and include forwarded copies and repeat views. Unique reach and engagement are unavailable."
         else:
@@ -403,25 +417,27 @@ def render(*, posts: list[dict], now: datetime) -> str:
                 stamped.append(datetime.fromisoformat(raw).astimezone(SAST))
         latest=max(stamped) if stamped else None
         age_hours=(now-latest).total_seconds()/3600 if latest else None
-        measured_reach=sum(_has_metric_values(p) for p in group) if platform=="x" else sum(p["metrics"].get("views" if platform == "telegram" else audience_field(p)) is not None for p in group)
+        buffer_platform=platform in ("instagram","linkedin","x") and any(p.get("provider")=="Buffer" for p in group)
+        measured_reach=sum(_has_metric_values(p) for p in group) if buffer_platform else sum(p["metrics"].get("views" if platform == "telegram" else audience_field(p)) is not None for p in group)
+        pending_states={_buffer_pending_state(p,now) for p in group} if buffer_platform else set()
         if not group:
             label="NO TRACKED POSTS"
             explanation="No verified posts in this reporting source. This does not prove no posts were published."
-        elif platform == 'x' and any(p.get("metric_status")=="awaiting_initial_sync" for p in group) and measured_reach==0:
-            label="AWAITING FIRST SYNC"
-            explanation="The X post is verified, but Buffer has not completed its first daily post-metrics ingestion. Initial values may take up to 24 hours after publication."
+        elif "metrics_unavailable" in pending_states:
+            label="METRICS UNAVAILABLE"
+            explanation="At least one verified Buffer post has no usable data after the usual ingestion window. Review native analytics and Buffer permissions."
+        elif "awaiting_initial_sync" in pending_states:
+            label="AWAITING FIRST SYNC" if measured_reach==0 else "PARTIAL / SYNC PENDING"
+            explanation="Recent verified Buffer posts are awaiting usable data. Historical measurements remain available."
         elif not latest:
             label="NO METRICS"
             explanation="Tracked posts exist, but no metric snapshots are available."
         elif age_hours > 36:
             label="STALE SNAPSHOT"
             explanation="Latest stored metrics are older than 36 hours at report generation."
-        elif platform == 'x' and any(p.get("metric_status")=="awaiting_initial_sync" for p in group) and measured_reach==0:
-            label="AWAITING FIRST SYNC"
-            explanation="The X post is verified, but Buffer has not completed its first daily post-metrics ingestion. Initial values may take up to 24 hours after publication."
-        elif platform == 'x':
+        elif buffer_platform:
             label="PARTIAL COVERAGE" if measured_reach < len(group) else "CURRENT SNAPSHOT"
-            explanation="Buffer's experimental post-metrics API returns only metrics currently reported by X. Missing or zero-filled values remain N/A."
+            explanation="Buffer supplies only the metrics reported by the network. Missing and ambiguous zero-filled values remain N/A."
         elif platform == 'telegram':
             label = 'PUBLIC VIEWS' if measured_reach == len(group) else 'PARTIAL COVERAGE'
             explanation = 'Public post views are approximate and include forwards and repeat views. Unique reach, interactions and comments are unavailable from this source.'
@@ -434,7 +450,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
         else:
             label="CURRENT SNAPSHOT"
             explanation="Stored metrics are recent; completeness beyond tracked posts is not established."
-        measure_name="public views" if platform=="telegram" else "usable metrics" if platform=="x" else audience_label(platform).lower()
+        measure_name="public views" if platform=="telegram" else "usable metrics" if buffer_platform else audience_label(platform).lower()
         count_label=f"{measured_reach}/{len(group)} tracked posts have {measure_name}"
         return ('<div class="health-row"><div><strong>'+_esc(("LinkedIn" if platform=="linkedin" else platform.title()))+'</strong>'
                 '<p>'+_esc(explanation)+'</p></div><div class="health-side">'
@@ -465,8 +481,11 @@ def render(*, posts: list[dict], now: datetime) -> str:
         last_sync=p.get("collected_at_sast")
         sync_label=(datetime.fromisoformat(last_sync).astimezone(SAST).strftime("%Y-%m-%d %H:%M")
                     if last_sync else "N/A")
-        if p["platform"]=="x" and p.get("metric_status")=="awaiting_initial_sync":
+        pending_state=_buffer_pending_state(p,now)
+        if pending_state=="awaiting_initial_sync":
             sync_label="Awaiting first Buffer sync"
+        elif pending_state=="metrics_unavailable":
+            sync_label="Buffer metrics unavailable"
         if last_sync and (now-datetime.fromisoformat(last_sync).astimezone(SAST)).total_seconds()>36*3600:
             sync_label+=" · STALE"
         table.append(

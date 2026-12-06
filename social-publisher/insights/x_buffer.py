@@ -102,7 +102,7 @@ def snapshot(r,post,now):
     # remain unavailable rather than being represented as measured zero.
     published=datetime.fromisoformat(r['published_at_sast'])
     has_positive=any(item.get('unit')=='count' and isinstance(item.get('value'),(int,float)) and not isinstance(item.get('value'),bool) and item['value']>0 for item in raw)
-    metric_status='partial' if has_positive else ('awaiting_initial_sync' if stamp < published+timedelta(hours=24) else 'zero_filled_unavailable')
+    metric_status='partial' if has_positive else ('awaiting_initial_sync' if now < published+timedelta(hours=24) else 'zero_filled_unavailable')
     # Shares and reposts can overlap; do not manufacture interaction totals.
     return dict(schema_version=1,platform='x',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified X profile post',metric_status=metric_status)
 

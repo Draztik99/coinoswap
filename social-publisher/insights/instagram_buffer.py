@@ -67,7 +67,7 @@ def snapshot(row, post, now):
     # original values in raw_metrics, but show unconfirmed zero values as N/A.
     if observed and isinstance(raw, list):
         mapping = {'views': 'views', 'reach': 'reach', 'reactions': 'likes',
-                   'comments': 'comments', 'shares': 'shares', 'saves': 'saves'}
+                   'comments': 'comments', 'shares': 'shares', 'saves': 'saves', 'likes': 'likes'}
         for item in raw:
             if item.get('type') not in mapping or item.get('unit') != 'count':
                 continue
@@ -82,7 +82,7 @@ def snapshot(row, post, now):
         buffer_post_id=row['buffer_post_id'], collected_at_sast=(datetime.fromisoformat(observed.replace('Z', '+00:00')).astimezone(SAST).isoformat(timespec='seconds') if observed else None),
         fetched_at_sast=now.astimezone(SAST).isoformat(timespec='seconds'),
         source='Buffer API / verified automatic Instagram publication', metrics=metrics,
-        raw_metrics=raw, metric_status='partial',
+        raw_metrics=raw, metric_status=('partial' if any(v is not None for v in metrics.values()) else ('awaiting_initial_sync' if now - datetime.fromisoformat(row['published_at_sast']) < timedelta(hours=24) else 'metrics_unavailable')),
         metric_note='Daily provider refresh. Zero-filled Buffer values are ambiguous and remain N/A; raw provider values retained.')
     return result
 
@@ -94,6 +94,8 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None):
         return {'status': 'NO_VERIFIED_BUFFER_POSTS', 'records': 0, 'snapshots': 0}
     api = api or Buffer()
     channel = api.target()
+    if 'viewInsights' not in channel.get('allowedActions', []):
+        raise Block('Instagram insights access unavailable')
     # Fetch a month's status/metrics in one bounded paginated batch, not one
     # request per historical post. This keeps the Free plan's API budget usable.
     batch = api.posts(channel, metrics=True, since=(now - timedelta(days=31)).isoformat(),
@@ -111,6 +113,10 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None):
             post = by_id.get(row['buffer_post_id'])
             if post is None:
                 # Fresh posts may not yet be indexed in the list query. Read the exact verified ID.
+                post = api.post(row['buffer_post_id'], metrics=True)
+            elif (row['status'] == 'PUBLISHED' and now - datetime.fromisoformat(row['published_at_sast']) < timedelta(hours=24)
+                  and not any(isinstance(m, dict) and m.get('unit') == 'count' and isinstance(m.get('value'), (int, float)) and m['value'] > 0 for m in (post.get('metrics') or []))):
+                # Bounded exact-post read for recent empty/zero-filled batch results.
                 post = api.post(row['buffer_post_id'], metrics=True)
             if not isinstance(post, dict) or post.get('id') != row['buffer_post_id']:
                 raise Block('Stored Buffer post identity unavailable')

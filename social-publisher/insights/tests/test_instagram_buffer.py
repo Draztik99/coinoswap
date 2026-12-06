@@ -33,6 +33,7 @@ class InstagramBufferTests(unittest.TestCase):
                  published_at_sast=NOW.isoformat(),public_url='https://www.instagram.com/p/ABC/',buffer_post_id='buffer123')
         result=snapshot(row, {'metrics':None,'metricsUpdatedAt':None}, NOW)
         self.assertIsNone(result['collected_at_sast'])
+        self.assertEqual(result['metric_status'],'awaiting_initial_sync')
         self.assertTrue(all(value is None for value in result['metrics'].values()))
 
     def test_receipt_pending_and_notification_posts_are_not_verified_publications(self):
@@ -74,6 +75,8 @@ class InstagramBufferTests(unittest.TestCase):
             self.assertIsNone(posts[0]['collected_at_sast'])
             page=render(posts=posts,now=NOW)
             self.assertIn('Tracked Instagram posts',page)
+            self.assertIn('Awaiting first Buffer sync',page)
+            self.assertIn('AWAITING FIRST SYNC',page)
             self.assertIn('after Facebook',page)
 
 

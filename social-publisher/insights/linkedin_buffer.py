@@ -81,7 +81,7 @@ def snapshot(r,post,now):
         # Provider may zero-fill unsupported counts; retain raw values.
         (extra if k in extra else metrics)[k]=int(value) if value>0 else None
     # Shares and reposts can overlap; do not manufacture interaction totals.
-    return dict(schema_version=1,platform='linkedin',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified LinkedIn company post',metric_status='partial')
+    return dict(schema_version=1,platform='linkedin',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified LinkedIn company post',metric_status=('partial' if any(v is not None for v in list(metrics.values())+list(extra.values())) else ('awaiting_initial_sync' if now-datetime.fromisoformat(r['published_at_sast'])<timedelta(hours=48) else 'metrics_unavailable')))
 
 def collect(docs=ROOT/'docs',now=None,api=None):
     now=now or datetime.now(SAST)
@@ -95,7 +95,9 @@ def collect(docs=ROOT/'docs',now=None,api=None):
     for path,r in rows:
         try:
             if r['status']=='PUBLISHED' and now-datetime.fromisoformat(r['published_at_sast'])>timedelta(days=30): continue
-            post=byid.get(r['buffer_post_id']) or api.post(r['buffer_post_id'],metrics=True)
+            post=byid.get(r['buffer_post_id'])
+            if post is None or (r['status']=='PUBLISHED' and now-datetime.fromisoformat(r['published_at_sast'])<timedelta(hours=48) and not any(isinstance(m,dict) and m.get('unit')=='count' and isinstance(m.get('value'),(int,float)) and m['value']>0 for m in (post.get('metrics') or []))):
+                post=api.post(r['buffer_post_id'],metrics=True)
             reconcile(r,post)
             temp=path.with_suffix('.tmp')
             temp.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
