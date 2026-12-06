@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "platform": "linkedin",
+  "provider_post_id": "buffer:6b1588f61c3199c0f2ac0dfe",
+  "campaign_key": "daily_rates",
+  "post_name": "Daily Prices",
+  "date_sast": "2026-12-06",
+  "published_at_sast": "2026-12-06T18:10:52+02:00",
+  "public_url": "https://www.linkedin.com/feed/update/urn:li:share:7535375217658077184",
+  "collected_at_sast": "2026-12-06T18:10:30+02:00",
+  "fetched_at_sast": "2026-12-06T19:41:05+02:00",
+  "metrics": {
+    "reach": null,
+    "unique_viewers": null,
+    "views": null,
+    "reactions": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "saves": null,
+    "interactions": null,
+    "link_clicks": null
+  },
+  "impressions": null,
+  "reposts": null,
+  "clicks": null,
+  "raw_metrics": [
+    {
+      "type": "reactions",
+      "name": "Reactions",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "comments",
+      "name": "Comments",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "engagementRate",
+      "name": "Eng. Rate",
+      "value": 0,
+      "unit": "percentage"
+    },
+    {
+      "type": "impressions",
+      "name": "Impressions",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "reach",
+      "name": "Reach",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "shares",
+      "name": "Shares",
+      "value": 0,
+      "unit": "count"
+    }
+  ],
+  "source": "Buffer API / verified LinkedIn company post",
+  "metric_status": "awaiting_initial_sync"
+}
