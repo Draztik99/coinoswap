@@ -25,6 +25,14 @@ CAPTION_INTROS=(
 def caption_intro(day):
     return CAPTION_INTROS[day.toordinal() % len(CAPTION_INTROS)]
 
+def facebook_caption(day):
+    """Keep the introduction, rotating CTA and website as separate paragraphs."""
+    return (f"Your {day.day} {day.strftime('%B')} crypto price check 📊\n"
+            "$BTC, $ETH and $XMR.\n\n"
+            f"{caption_intro(day)}\n\n"
+            f"{select_cta(day, 'facebook', 'daily-rates')}\n\n"
+            "👉 coinoswap.com\n\n")
+
 SESSION=requests.Session()
 SESSION.headers.update({'User-Agent':'CoinoSwap-Daily-Rates/1.0'})
 
@@ -191,12 +199,7 @@ def main():
         if completed.date()!=now.date() or completed >= target-timedelta(minutes=1):
             raise Block('Image completed after preparation cutoff')
         image_hash=hashlib.sha256(temp.read_bytes()).hexdigest()
-        intro=caption_intro(now.date())
-        text=(f"Your {now.day} {now.strftime('%B')} crypto price check 📊\n"
-              "$BTC, $ETH and $XMR.\n\n"
-              f"{intro}\n"
-              f"{select_cta(now.date(), 'facebook', 'daily-rates')}\n\n"
-              "👉 coinoswap.com\n\n")
+        text=facebook_caption(now.date())
         record={'status':'VALIDATED','approval_state':'NOT_PUBLISHED',
                 'date_sast':date,'checked_at_sast':completed.isoformat(timespec='seconds'),
                 'target_sast':target.isoformat(timespec='seconds'),'coins':audits,
