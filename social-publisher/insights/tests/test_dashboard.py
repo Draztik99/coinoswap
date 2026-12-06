@@ -169,7 +169,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('id="performance"',markup)
         self.assertIn('id="methodology"',markup)
         self.assertIn('Reporting confidence',markup)
-        self.assertIn('1 of 1 posts have metric snapshots' if posts[0].get('collected_at_sast') else '0 of 1 posts have metric snapshots',markup)
+        self.assertIn('1 of 1 posts have usable metric values' if posts[0].get('collected_at_sast') else '0 of 1 posts have usable metric values',markup)
         self.assertIn('A views comparison needs at least two Facebook posts',markup)
         self.assertNotIn('<script>',markup)
 
