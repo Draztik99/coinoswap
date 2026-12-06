@@ -43,14 +43,19 @@ def target_for(now):
     return now.replace(hour=15, minute=0, second=0, microsecond=0)
 
 
-def caption(coins, day=None, platform="facebook"):
+def caption(coins, day=None, platform="facebook", *, format_version=3):
     # Preserve the approved headline, ranking rows and hashtags; rotate only the CTA.
     master = CAPTION.read_text(encoding='utf-8').strip().split('\n\n')
     if len(master) != 3:
         raise Block('master caption must contain heading, five rows and footer')
     rows = '\n'.join(f"{c['name']} ${c['symbol'].lstrip('$')} +{c['gain']:.1f}%" for c in coins)
     text = master[0] + '\n\n' + rows + '\n\n' + master[2]
-    return text if day is None else adapt_caption(text, day, platform, 'weekly-gainers')
+    if day is None:
+        return text
+    result = adapt_caption(text, day, platform, 'weekly-gainers')
+    if platform == "facebook" and format_version >= 3:
+        result = result.replace("\n👉 https://www.coinoswap.com/\n", "\n\n👉 https://www.coinoswap.com/\n\n")
+    return result
 
 
 def select_coins(payload, now):
@@ -182,7 +187,7 @@ def prepare(now):
     data = dict(status='VALIDATED', date_sast=now.date().isoformat(),
         target_sast=target_for(now).isoformat(), prepared_at_sast=datetime.now(SAST).isoformat(),
         source='CoinGecko', universe='market_cap_rank_1_to_300', period='7d', coins=coins,
-        caption=caption(coins, now.date()), caption_format_version=2, cta_text=select_cta(now.date(), "facebook", "weekly-gainers"), image_sha256=hashlib.sha256(png).hexdigest(),
+        caption=caption(coins, now.date()), caption_format_version=3, cta_text=select_cta(now.date(), "facebook", "weekly-gainers"), image_sha256=hashlib.sha256(png).hexdigest(),
         template_sha256=hashlib.sha256(TEMPLATE.read_bytes()).hexdigest())
     ROOT.mkdir(parents=True, exist_ok=True)
     base = ROOT / data['date_sast']
@@ -207,7 +212,7 @@ def publish(now, sha, manual=False):
     data = json.loads(base.with_suffix('.json').read_text())
     png = base.with_suffix('.png').read_bytes()
     if (data['date_sast'] != day or data['status'] != 'VALIDATED'
-            or data['caption'] != caption(data['coins'], data['date_sast'] if data.get('caption_format_version')==2 else None)
+            or data['caption'] != caption(data['coins'], data['date_sast'] if data.get('caption_format_version', 1)>=2 else None, format_version=data.get('caption_format_version', 1))
             or hashlib.sha256(png).hexdigest() != data['image_sha256']):
         raise Block('weekly source image or caption mismatch')
     target = target_for(now)
