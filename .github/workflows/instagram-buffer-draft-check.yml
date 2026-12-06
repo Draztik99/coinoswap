@@ -1,0 +1,46 @@
+name: CoinoSwap Instagram — Private Image Draft Check (NO LIVE POST)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/instagram-buffer-draft-check.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-instagram-buffer-publisher
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.repository == 'Draztik99/coinoswap'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r daily-rates/requirements.txt
+      - name: Verify Instagram safety offline
+        run: python -m unittest discover -s social-publisher/buffer_instagram/tests -v
+      - name: Upload approved artwork and verify private unscheduled draft once
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+        run: python social-publisher/buffer_instagram/draft_check.py
+      - name: Persist private draft validation
+        if: always()
+        run: |
+          git config user.name 'CoinoSwap Instagram Bot'
+          git config user.email 'coinoswap-instagram@users.noreply.github.com'
+          git add docs/instagram/ || true
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Verify private CoinoSwap Instagram image draft without publishing'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1

@@ -1,0 +1,67 @@
+name: CoinoSwap Instagram — Buffer Publishing
+on:
+  workflow_run:
+    workflows:
+      - CoinoSwap Daily Rates — Generate + Direct Facebook
+      - CoinoSwap Why Swap — Facebook Direct
+      - CoinoSwap Weekly Top Gainers — Direct Facebook
+      - CoinoSwap Facebook — Fresh Daily Rates Rescue (MANUAL LIVE POST)
+      - CoinoSwap Facebook — Same-Day Fresh Recovery (MANUAL LIVE POST)
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-instagram-buffer-publisher
+  cancel-in-progress: false
+jobs:
+  instagram:
+    if: github.repository == 'Draztik99/coinoswap' && vars.COINOSWAP_INSTAGRAM_BUFFER_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r daily-rates/requirements.txt
+      - name: Verify Instagram publishing safeguards offline
+        run: python -m unittest discover -s social-publisher/buffer_instagram/tests -v
+      - name: Verify connection only for manual runs (NO POST)
+        if: github.event_name != 'workflow_run'
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+        run: python social-publisher/buffer_instagram/preflight.py
+      - name: Deliver fresh verified publication once to Instagram
+        if: github.event_name == 'workflow_run'
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+          UPSTREAM_RUN: ${{ github.event.workflow_run.id }}
+        run: python social-publisher/buffer_instagram/publisher.py --upstream-run "$UPSTREAM_RUN"
+      - name: Save accepted IDs and verified delivery receipts (Git retry only)
+        if: always()
+        run: |
+          git config user.name 'CoinoSwap Instagram Bot'
+          git config user.email 'coinoswap-instagram@users.noreply.github.com'
+          git add --all -- 'docs/*/instagram-publications/*.json' || true
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Record CoinoSwap Instagram Buffer delivery status'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          echo '::error::Receipt persistence failed. Never repeat post creation; reconcile the Buffer ID.'
+          exit 1
+      - name: Retain delivery records for reconciliation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-buffer-receipts
+          path: docs/*/instagram-publications/*.json
+          if-no-files-found: ignore

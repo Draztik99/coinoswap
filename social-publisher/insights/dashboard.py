@@ -19,6 +19,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"daily-rates"))
 from model import FIELDS, PAGE_ID, SAST, safe_url, AnalyticsError
 from posting_slots import slot_for_date
 from telegram_collector import load_telegram_receipts
+from instagram_buffer import verified_receipts as instagram_buffer_receipts
 from post_catalog import POST_NAMES, campaign_key, post_name, receipt_sources, load_receipts, ReceiptError
 
 FACEBOOK_RECEIPTS=Path("docs/daily-rates/facebook-publications")
@@ -134,8 +135,30 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
                 'collected_at_sast': post['collected_at_sast'] if post else None,
                 'status': 'Measured' if post else 'Metrics pending',
             })
+    buffer_ids = set()
+    if Path(facebook_receipts).parent.name == 'daily-rates' and docs.name == 'docs':
+        for r in instagram_buffer_receipts(docs):
+            pid = r['provider_post_id']
+            post = latest.get(('instagram', pid))
+            if post is not None and any(post.get(name) != r[name] for name in ('date_sast', 'public_url', 'published_at_sast')):
+                raise AnalyticsError('Buffer Instagram metrics mismatch verified receipt')
+            buffer_ids.add(pid)
+            results.append({
+                'platform': 'instagram', 'provider_post_id': pid, 'provider': 'Buffer',
+                'campaign_key': r['campaign_key'], 'post_name': post_name(r), 'mode': r.get('mode'),
+                'date_sast': r['date_sast'], 'published_at_sast': r['published_at_sast'], 'public_url': r['public_url'],
+                'metrics': {name: post['metrics'].get(name) if post else None for name in FIELDS},
+                'collected_at_sast': post['collected_at_sast'] if post else None,
+                'status': 'Measured' if post else 'Metrics pending',
+            })
     for (platform,_),post in latest.items():
         if platform!="instagram":
+            continue
+        if str(post['provider_post_id']).startswith('buffer:'):
+            if post['provider_post_id'] not in buffer_ids:
+                raise AnalyticsError('Buffer Instagram snapshot lacks verified delivery receipt')
+            continue
+        if any(p['platform'] == 'instagram' and p['public_url'].rstrip('/') == post.get('public_url', '').rstrip('/') for p in results):
             continue
         safe_url(post.get("public_url"),{"instagram.com","www.instagram.com"})
         results.append({
@@ -166,7 +189,7 @@ def _slot_label(post):
         selected = _selected_slot(post['date_sast'])
     else:
         return 'N/A'
-    if post.get('platform') == 'telegram':
+    if post.get('platform') == 'telegram' or post.get('provider') == 'Buffer':
         return 'Manual / test' if str(post.get('mode', '')).startswith('MANUAL') else selected + ' · after Facebook'
     actual = _timestamp(post).strftime('%H:%M')
     if post.get('mode') == 'MANUAL':
@@ -215,7 +238,7 @@ def render(*, posts: list[dict], now: datetime) -> str:
     best_txt=(f'{post_name(best)} · {best["platform"].title()} · {best["metrics"]["views"]:,}' if best else "N/A")
     cards=("".join([
         _card("Verified Facebook posts",str(fb),"GitHub Page receipts"),
-        _card("Historical Instagram posts",str(ig),"Instagram paused · stored snapshots"),
+        _card("Tracked Instagram posts",str(ig),"Buffer publishing · historical snapshots retained"),
         _card("Posts with metric snapshots",f"{measured} / {len(posts)}","Missing values never become zero"),
         _card("Highest 24h+ Facebook views",best_txt,"Total displays or plays · mature posts"),
     ]))
@@ -377,11 +400,11 @@ def render(*, posts: list[dict], now: datetime) -> str:
 </tr></thead><tbody>__ROWS__</tbody></table></div><p class="status-note">Unique audience = Facebook unique viewers / Instagram reach. Telegram views are approximate and include forwarded copies; unique audience is unavailable. Views may include repeated displays. N/A means unavailable, not zero. * Facebook returned zero Unique viewers despite nonzero Views; this is an audience-reporting discrepancy. Off-slot posts are labeled.</p></section>
 <section id="methodology"><div class="section-head"><div><div class="eyebrow">TRANSPARENCY</div><h2>Measurement status</h2></div></div><div class="measurement">Facebook receives read-only Graph snapshots from verified publication receipts.
 Facebook Unique viewers uses post_total_media_view_unique; Views uses post_media_view. The old Facebook reach metric is deprecated and is not substituted with total views.
-Instagram is paused; its stored historical feed-post metrics remain visible. Telegram tracks verified publication receipts and public post view counters. Telegram reach, unique viewers, interactions and comments are unavailable from this source. X, website UTM sessions, and backend-verified completed swaps
+Instagram uses Buffer automatic delivery receipts and read-only metrics; stored historical feed-post snapshots remain visible. Buffer metrics refresh daily and can lag by 24 hours. Buffer zero-filled values cannot distinguish unreported measurements, so ambiguous zeros stay N/A. Telegram tracks verified publication receipts and public post view counters. Telegram reach, unique viewers, interactions and comments are unavailable from this source. X, website UTM sessions, and backend-verified completed swaps
 are not connected. Missing and unsupported counts show N/A, not zero.
 Only posts aged 24+ hours are eligible for mature-post comparisons. Off-slot/manual posts are excluded
 from randomized-slot rankings.</div></section>
-<footer>Source: CoinoSwap official GitHub + Meta Graph API + stored Metricool snapshots + Telegram public post counters. No social posts can be created from this dashboard.</footer>
+<footer>Source: CoinoSwap official GitHub + Meta Graph API + Buffer API + stored Metricool snapshots + Telegram public post counters. No social posts can be created from this dashboard.</footer>
 </main></body></html>"""
     return (template.replace("__ASOF__",_esc(now.isoformat(timespec="minutes")))
         .replace("__CARDS__",cards).replace("__SERIES__",series_cards).replace("__ROWS__",table_html)

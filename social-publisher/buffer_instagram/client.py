@@ -23,6 +23,8 @@ POST_FIELDS = '''id channelId status text dueAt sentAt externalLink schedulingTy
 CHANNEL_FIELDS = '''id organizationId name service type externalLink timezone
     isDisconnected isLocked isQueuePaused allowedActions
     metadata { ... on InstagramMetadata { defaultToReminders } }'''
+CHANNEL_ID = '6b154a4d5ead0a865d30f984'
+ORGANIZATION_ID = '6b154a0d1b96fdd2e6ef9435'
 
 
 class Buffer:
@@ -76,6 +78,8 @@ class Buffer:
         if len(matches) != 1:
             raise Block('Expected exactly one @coinoswap Instagram channel')
         channel = matches[0]
+        if channel.get('id') != CHANNEL_ID or channel.get('organizationId') != ORGANIZATION_ID:
+            raise Block('Buffer channel differs from verified CoinoSwap connection')
         if channel.get('type') == 'profile':
             raise Block('Instagram channel is personal/reminder-only; professional automatic publishing required')
         if any(channel.get(field) is not False for field in ('isDisconnected', 'isLocked', 'isQueuePaused')):
@@ -88,12 +92,14 @@ class Buffer:
                 raise Block('Instagram channel URL mismatch')
         return channel
 
-    def posts(self, channel, *, metrics=False, statuses=None, max_pages=3):
+    def posts(self, channel, *, metrics=False, statuses=None, max_pages=3, since=None):
         fields = POST_FIELDS + (' metrics { type name value unit } metricsUpdatedAt' if metrics else '')
         query = 'query CoinoSwapPosts($input: PostsInput!, $after: String) { posts(first: 50, after: $after, input: $input) { edges { node { ' + fields + ' } } pageInfo { hasNextPage endCursor } } }'
         filter_ = {'channelIds': [channel['id']]}
         if statuses:
             filter_['status'] = statuses
+        if since:
+            filter_['startDate'] = since
         variables = {'input': {'organizationId': channel['organizationId'], 'filter': filter_}, 'after': None}
         output = []
         for _ in range(max_pages):
@@ -119,12 +125,21 @@ class Buffer:
             raise Block('Buffer did not confirm ready image upload')
         return result['id']
 
-    def create(self, channel, caption, asset_id):
+    def create(self, channel, caption, asset_id, *, draft=False):
         result = self.graphql('mutation CoinoSwapInstagram($input: CreatePostInput!) { createPost(input: $input) { '
             '... on PostActionSuccess { post { ' + POST_FIELDS + ' } } ... on MutationError { message } } }', {
             'input': {'channelId': channel['id'], 'text': caption, 'schedulingType': 'automatic',
-                'mode': 'shareNow', 'aiAssisted': True, 'assets': [{'image': {'id': asset_id}}],
+                'mode': 'addToQueue' if draft else 'shareNow', 'saveToDraft': draft,
+                'aiAssisted': True, 'assets': [{'image': {'id': asset_id}}],
                 'metadata': {'instagram': {'type': 'post', 'shouldShareToFeed': True}}}}, write=True)['createPost']
         if not result.get('post'):
             raise Block('Buffer rejected post creation; reservation retained')
         return result['post']
+
+    def asset(self, channel, asset_id):
+        result = self.graphql('query CoinoSwapAsset($input: AssetsInput!) { assets(input: $input) { edges { node { id status type } } } }',
+            {'input': {'organizationId': channel['organizationId'], 'ids': [asset_id]}})['assets']
+        nodes = [edge['node'] for edge in result['edges']]
+        if len(nodes) != 1 or nodes[0].get('id') != asset_id or nodes[0].get('status') != 'ready':
+            raise Block('Buffer asset readback failed')
+        return nodes[0]
