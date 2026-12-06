@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "platform": "x",
+  "provider_post_id": "buffer:6b158e4ad2f760b733833fa7",
+  "campaign_key": "daily_rates",
+  "post_name": "Daily Prices",
+  "date_sast": "2026-12-06",
+  "published_at_sast": "2026-12-06T18:33:15+02:00",
+  "public_url": "https://twitter.com/CoinoSwap/status/2129615161493184948",
+  "collected_at_sast": "2026-12-06T18:33:24+02:00",
+  "fetched_at_sast": "2026-12-06T18:38:12+02:00",
+  "metrics": {
+    "reach": null,
+    "unique_viewers": null,
+    "views": null,
+    "reactions": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "saves": null,
+    "interactions": null,
+    "link_clicks": null
+  },
+  "impressions": null,
+  "reposts": null,
+  "clicks": null,
+  "raw_metrics": [
+    {
+      "type": "reactions",
+      "name": "Reactions",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "comments",
+      "name": "Comments",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "engagementRate",
+      "name": "Eng. Rate",
+      "value": 0,
+      "unit": "percentage"
+    },
+    {
+      "type": "reposts",
+      "name": "Reposts",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "impressions",
+      "name": "Impressions",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "clicks",
+      "name": "Clicks",
+      "value": 0,
+      "unit": "count"
+    }
+  ],
+  "source": "Buffer API / verified X company post",
+  "metric_status": "partial"
+}
