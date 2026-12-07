@@ -71,7 +71,7 @@ function renderInsights(){
  siBreakdown("si-link-platforms",platforms.filter(p=>channel.value==="all"||channel.value===p).map(p=>[labels[p],siSum(rows.filter(r=>r.platform===p),"link_clicks")]));
  siBreakdown("si-link-series",[["Daily Rates","daily_rates"],["Why Swap","why_swap"],["Weekly Top Gainers","weekly_gainers"]].map(([label,k])=>[label,siSum(rows.filter(r=>r.campaign_key===k),"link_clicks")]));
 }
-if(period&&channel){period.addEventListener("change",renderInsights);channel.addEventListener("change",renderInsights);}
+if(period&&channel){period.addEventListener("change",renderInsights);channel.addEventListener("change",renderInsights);try{const initial=JSON.parse(document.getElementById("social-insights").dataset.posts);if(Array.isArray(initial)){insightRows=initial;renderInsights();}}catch(_){/* Wait for the verified live feed. */}}
 
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;

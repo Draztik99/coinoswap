@@ -1,0 +1,25 @@
+name: CoinoSwap Buffer — Aggregate Insights Capability (NO POST)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/coinoswap-buffer-aggregate-probe.yml'
+      - 'social-publisher/insights/aggregate_probe.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capability:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: facebook-live
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Probe aggregate metrics availability (maximum 3 read-only requests)
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+        run: python social-publisher/insights/aggregate_probe.py
