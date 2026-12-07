@@ -8,6 +8,7 @@ on:
       - feature/telegram-subscriber-insights
       - feature/live-buffer-aggregate-refresh
       - feature/buffer-readback-resilience
+      - feature/retain-measured-post-snapshots
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
