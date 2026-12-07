@@ -157,13 +157,19 @@ function refreshMergedPlatformCards(rows){
   const group=rows.filter(p=>p.platform===platform);
   const metric=(p,k)=>["impressions","reposts","clicks","quotes"].includes(k)?p[k]:p.metrics?.[k];
   card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{
+   if(platform==="telegram"&&card.querySelector("[data-metric=average-views]")){
+    const vals=group.map(p=>p.metrics?.views).filter(integer),sum=vals.reduce((a,b)=>a+b,0);
+    const average=tile.dataset.metric==="average-views";
+    tile.querySelector("strong").textContent=vals.length?(average?(sum/vals.length).toLocaleString("en-ZA",{minimumFractionDigits:1,maximumFractionDigits:1}):fmt(sum)):"N/A";
+    tile.querySelector("small").textContent=average?"Measured posts only":vals.length+" / "+group.length+" available";return;
+   }
    const vals=group.map(p=>metric(p,fields[platform][j])).filter(integer);
    tile.querySelector("strong").textContent=fmt(vals.length?vals.reduce((a,b)=>a+b,0):null);
    tile.querySelector("small").textContent=vals.length+" / "+group.length+" available";
   });
   const measured=group.filter(p=>[...Object.values(p.metrics||{}),p.impressions,p.reposts,p.clicks].some(integer));
   const timestamps=measured.map(p=>Date.parse(p.collected_at_sast)).filter(Number.isFinite);
-  const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild,fresh=fmt(measured.length)+" measured records · latest usable metrics "+date(timestamps.length?new Date(Math.max(...timestamps)).toISOString():null);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL"))tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
+  const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild,fresh=fmt(measured.length)+" measured records · latest usable metrics "+date(timestamps.length?new Date(Math.max(...timestamps)).toISOString():null);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL")){tail.textContent=fresh;if(tail.tagName==="SMALL"){for(const node of [...foot.childNodes])if(node.nodeType===3)node.remove();}}else foot.append(document.createTextNode(fresh));}
  });
 }
 
@@ -171,7 +177,7 @@ function refreshMergedPlatformCards(rows){
 function publicationValues(p){
  const metrics=p.metrics||{},labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"},series={daily_rates:"Daily Rates",why_swap:"Why Swap",weekly_gainers:"Weekly Top Gainers"};
  const published=Date.parse(p.published_at_sast),audience=metrics[p.platform==="facebook"?"unique_viewers":"reach"];
- return [labels[p.platform],p.post_name||series[p.campaign_key]||"Other",date(p.published_at_sast),p.slot_label||"N/A",fmt(audience)+(p.platform==="facebook"&&audience===0&&metrics.views>0?"*":""),fmt(metrics.views),fmt(p.impressions),fmt(metrics.interactions),fmt(metrics.reactions??metrics.likes),fmt(metrics.comments),fmt(metrics.shares),fmt(metrics.saves),fmt(p.reposts),fmt(metrics.link_clicks),Number.isFinite(published)?(Date.now()-published>=86400000?"24h+":"New (<24h)"):"N/A",date(p.collected_at_sast)];
+ return [labels[p.platform],p.post_name||series[p.campaign_key]||"Other",date(p.published_at_sast),p.slot_label||"N/A",fmt(audience)+(p.platform==="facebook"&&audience===0&&metrics.views>0?"*":""),fmt(metrics.views),fmt(p.impressions),fmt(metrics.interactions),fmt(metrics.reactions??metrics.likes),fmt(metrics.comments),fmt(metrics.shares),fmt(metrics.saves),fmt(p.reposts),fmt(metrics.link_clicks),Number.isFinite(published)?(Date.now()-published>=86400000?"24h+":"New (<24h)"):"N/A",([...Object.values(metrics),p.impressions,p.reposts,p.clicks].some(integer)?date(p.collected_at_sast):"No usable metrics")];
 }
 function publicPostUrl(p){
  try{const u=new URL(p.public_url),hosts={facebook:["facebook.com","www.facebook.com","m.facebook.com"],instagram:["instagram.com","www.instagram.com"],telegram:["t.me"],linkedin:["linkedin.com","www.linkedin.com"],x:["x.com","www.x.com","twitter.com","www.twitter.com"]};if(u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&hosts[p.platform]?.includes(u.hostname)&&!/(?:access_token|api_key|secret|token)=/i.test(u.search))return u.href;}catch(_){}return null;
@@ -234,8 +240,8 @@ async function refresh(){
   document.querySelectorAll(".platform-card").forEach((card,i)=>{
    const p=d.platforms[platforms[i]];if(!p)return;
    card.querySelector(".tiny-pill").textContent=p.posts+" posts";
-   card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{const m=p.metrics[j];if(m){tile.querySelector("strong").textContent=fmt(m.value);tile.querySelector("small").textContent=m.available+" / "+m.total+" available";}});
-   const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild;const fresh=fmt(p.measured)+" measured records · latest usable metrics "+date(p.last_metrics);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL"))tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
+   if(platforms[i]!=="telegram"||!card.querySelector("[data-metric=average-views]"))card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{const m=p.metrics[j];if(m){tile.querySelector("strong").textContent=fmt(m.value);tile.querySelector("small").textContent=m.available+" / "+m.total+" available";}});
+   const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild;const fresh=fmt(p.measured)+" measured records · latest usable metrics "+date(p.last_metrics);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL")){tail.textContent=fresh;if(tail.tagName==="SMALL"){for(const node of [...foot.childNodes])if(node.nodeType===3)node.remove();}}else foot.append(document.createTextNode(fresh));}
   });
   if(insightRows?.length)refreshMergedPlatformCards(insightRows);
   const charts=document.querySelectorAll(".chart-grid .chart-card");
