@@ -11,6 +11,7 @@ on:
       - feature/retain-measured-post-snapshots
       - feature/instagram-verified-insights
       - feature/analytics-final-safe-recovery
+      - feature/telegram-public-reactions
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
@@ -27,6 +28,7 @@ on:
       - "social-publisher/insights/facebook_collector.py"
       - "social-publisher/insights/telegram_collector.py"
       - "social-publisher/insights/tests/test_heartbeat.py"
+      - "social-publisher/insights/tests/test_telegram.py"
       - "social-publisher/insights/tests/test_facebook_collector.py"
       - "social-publisher/insights/tests/test_header_heartbeat.cjs"
       - "social-publisher/insights/tests/test_dashboard.py"
