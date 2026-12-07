@@ -63,8 +63,8 @@ export class PrivateXStore {
     if(path==="/report"&&req.method==="GET"){
       if(this.env.PRIVATE_X_REPORT_ENABLED!=="true")return reply({status:"disabled",rows:[]},503);
       const status=await this.storage.get("status")??{state:"not_collected"};
-      const rows=await this.storage.get("rows")??{};
-      return reply({schema:1,status,rows:Object.values(rows).sort((a,b)=>b.created_at.localeCompare(a.created_at))});
+      const rows=await this.storage.list({prefix:"post:",limit:2000});
+      return reply({schema:1,status,rows:[...rows.values()].sort((a,b)=>b.created_at.localeCompare(a.created_at))});
     }
     if(path!=="/collect"||req.method!=="POST")return reply({error:"not_found"},404);
     if(this.env.PRIVATE_X_ENABLED!=="true"||this.env.PRIVATE_X_BUDGET_APPROVED!=="true")return reply({state:"disabled"});
@@ -109,16 +109,17 @@ export class PrivateXStore {
     const q=new URLSearchParams({max_results:String(MAX),exclude:"retweets,replies",
       "tweet.fields":"author_id,created_at,entities,attachments,referenced_tweets,public_metrics,non_public_metrics"});
     const payload=await xrequest("users/"+OWNER+"/tweets?"+q,{headers:{Authorization:"Bearer "+grant.access_token}});
-    const fresh=observations(payload,Date.now()),rows=await this.storage.get("rows")??{};
-    // Replace each cumulative observation, never sum snapshots; do not overwrite measured values with missing values.
+    const fresh=observations(payload,Date.now());
+    // One record per native post ID. Never sum repeated lifetime observations.
     for(const row of fresh){
-      const old=rows[row.id];
-      if(row.all_url_clicks!==null||!old)rows[row.id]=row;
+      const k="post:"+row.id,old=await this.storage.get(k);
+      if(row.all_url_clicks!==null||!old)await this.storage.put(k,row);
     }
-    // Bound storage to the most recent 365 publication days; preserve private observations beyond the X retrieval window.
-    for(const [k,v] of Object.entries(rows))if(Date.parse(v.created_at)<now-365*DAY)delete rows[k];
+    // At most 5 new rows/day; a 365-day retention window fits the bounded list.
+    const rows=await this.storage.list({prefix:"post:",limit:2000});
+    for(const [k,v] of rows)if(Date.parse(v.created_at)<now-365*DAY)await this.storage.delete(k);
     const status={state:"ok",collected_at:new Date().toISOString(),sample_size:fresh.length};
-    await this.storage.put({rows,status});
+    await this.storage.put("status",status);
     return status;
   }
 }
