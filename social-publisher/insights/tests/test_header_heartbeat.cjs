@@ -5,12 +5,20 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const script=fs.readFileSync(require('node:path').join(__dirname,'..','heartbeat.js'),'utf8');
 const names=['facebook','instagram','telegram','linkedin','x'];
-async function run({age=0,fail=false,older=false,account=false,telegram=false}={}){
+async function run({age=0,fail=false,older=false,account=false,telegram=false,buffer=false,newerBuffer=false}={}){
  const ids={};
  for(const id of ['hb-status','hb-updated','header-collection','health-collection','health-publishing',...names.map(n=>'health-'+n),'header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
  ids['hb-status'].dataset.buildAt=new Date(Date.now()-(older?0:120)*60000).toISOString();
  ids['header-updated'].textContent='Build time';
  const data={schema:1,generated_at:new Date(Date.now()-age*60000-1000).toISOString(),kpis:[0,0,0,0,0,0,0,'0 / 0'],platforms:Object.fromEntries(names.map(n=>[n,{posts:0,metrics:[1,2,3].map(()=>({value:null,available:0,total:0}))}]))};
+ if(buffer){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const end=parts.year+'-'+parts.month+'-'+parts.day,start=new Date(Date.parse(end+'T00:00:00Z')-29*86400000).toISOString().slice(0,10);
+  const fields=Object.fromEntries(['[data-buffer-period]','[data-buffer-values]','[data-buffer-updated]'].map(k=>[k,{textContent:'Build value'}]));
+  ids['buffer-card-instagram']={dataset:{observedAt:new Date(Date.parse(data.generated_at)+(newerBuffer?500: -500)).toISOString()},querySelector:k=>fields[k],fields};
+  ids['buffer-row-instagram']={cells:Array.from({length:10},()=>({textContent:'Build value'})),querySelectorAll(){return this.cells;}};
+  data.buffer_summaries={instagram:{platform:'instagram',start,end,collected_at:data.generated_at,metrics:{postCount:5,engagementRate:11.11,reactions:2,comments:0}}};
+ }
  if(telegram){for(const id of ['tg-subscriber-tile','tg-subscribers','tg-subscriber-status'])ids[id]={textContent:'',hidden:true};data.telegram_account={subscribers:344,at:data.generated_at,status:'ok',source:'Telegram public channel preview'};}
  if(account){
   for(const id of ['xa-followers','xa-following','xa-post-count','xa-sample','xa-engagement','xa-status','si-posts','si-impressions'])ids[id]={textContent:''};
@@ -67,3 +75,6 @@ test('fresh export without collector checks never reports analytics healthy',asy
 test('feed unavailable marks collection status unverified',async()=>{const ids=await run({fail:true});assert.equal(ids['header-collection'].textContent,'Collection status unverified');});
 
 test('Telegram subscriber count is a distinct live channel metric',async()=>{const ids=await run({telegram:true});assert.equal(ids['tg-subscriber-tile'].hidden,false);assert.equal(ids['tg-subscribers'].textContent,'344');assert.match(ids['tg-subscriber-status'].textContent,/Observed/);});
+
+test('Buffer channel aggregates refresh without a dashboard rebuild',async()=>{const ids=await run({buffer:true});assert.match(ids['buffer-card-instagram'].fields['[data-buffer-values]'].textContent,/11.11%/);assert.equal(ids['buffer-row-instagram'].cells[4].textContent,'0');assert.equal(ids['buffer-row-instagram'].cells[6].textContent,'N/A');});
+test('Older Buffer observation cannot replace a newer build value',async()=>{const ids=await run({buffer:true,newerBuffer:true});assert.equal(ids['buffer-card-instagram'].fields['[data-buffer-values]'].textContent,'Build value');});
