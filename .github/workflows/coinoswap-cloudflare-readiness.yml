@@ -13,6 +13,7 @@ on:
       - feature/analytics-final-safe-recovery
       - feature/telegram-public-reactions
       - feature/retire-metricool
+      - feature/live-coverage-kpi
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
