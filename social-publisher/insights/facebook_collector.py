@@ -30,7 +30,7 @@ RECEIPT_DIR = Path("docs/daily-rates/facebook-publications")
 OUTPUT_DIR = Path("docs/social-analytics/snapshots/facebook")
 MAX_BYTES = 64_000
 TOKEN_ENV = "COINOSWAP_FB_PAGE_ACCESS_TOKEN"
-POST_FIELDS = "id,from{id}"
+POST_FIELDS = "id,from{id},message"
 METRICS = {"post_media_view": "views", "post_total_media_view_unique": "unique_viewers"}
 MAX_AGE_DAYS = 32
 
@@ -89,6 +89,55 @@ def _read_verified_photo(opener, receipt: dict, token: str) -> tuple[dict, str]:
     response = graph_get(opener, url=url, token=token, allowlist={url})
     verify_facebook_photo(photo_id, response, expected_post_id=receipt["provider_post_id"])
     return response, photo_id
+
+
+
+# The provider returns a post-level link-click breakdown, not destination URLs.
+# Attribute it only to posts whose message has exactly one recognizable web URL,
+# and where that URL is the genuine CoinoSwap domain. Conservative exclusions
+# are intentional; no generic post clicks or absent buckets become zero.
+def website_only_message(message):
+    if not isinstance(message,str) or len(message)>10000:
+        return False
+    tokens=re.findall(r'(?i)(?:https?://|www\.)[^\s<>"\x27]+|(?<![@\w.-])(?:[a-z0-9-]+\.)+[a-z]{2,63}(?:/[^\s<>"\x27]*)?',message)
+    if len(tokens)!=1:
+        return False
+    raw=tokens[0].rstrip('.,;:!?)]}')
+    try:
+        u=urlsplit(raw if '://' in raw else 'https://'+raw)
+        return u.scheme=='https' and u.hostname in ('coinoswap.com','www.coinoswap.com') and not u.username and not u.password and u.port is None
+    except ValueError:
+        return False
+
+def link_click_count(response):
+    rows=response.get('data') if isinstance(response,dict) else None
+    if not isinstance(rows,list):
+        return None
+    rows=[r for r in rows if isinstance(r,dict) and r.get('name')=='post_clicks_by_type' and r.get('period')=='lifetime']
+    if len(rows)!=1:return None
+    values=rows[0].get('values')
+    if not isinstance(values,list) or len(values)!=1 or not isinstance(values[0],dict):return None
+    breakdown=values[0].get('value')
+    if not isinstance(breakdown,dict):return None
+    keys=[k for k in breakdown if isinstance(k,str) and k.lower().strip()=='link clicks']
+    if len(keys)!=1:return None
+    n=breakdown[keys[0]]
+    return n if type(n) is int and 0<=n<=10**12 else None
+
+def read_link_clicks(opener,post,receipt,token):
+    if not website_only_message(post.get('message')):
+        return None,'destination_not_verified'
+    pid=receipt['provider_post_id']
+    if post.get('id')!=pid or post.get('from',{}).get('id')!=PAGE_ID:
+        return None,'identity_not_verified'
+    url=f'https://graph.facebook.com/{META_API_VERSION}/{pid}/insights?'+urlencode({'metric':'post_clicks_by_type','period':'lifetime'})
+    try:
+        value=link_click_count(graph_get(opener,url=url,token=token,allowlist={url}))
+        return value,'available' if value is not None else 'link_click_bucket_not_returned'
+    except HTTPError as e:
+        return None,'http_'+str(e.code)
+    except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
+        return None,'unavailable'
 
 
 def _collect_post(opener, receipt, token, now):
@@ -153,6 +202,11 @@ def _collect_post(opener, receipt, token, now):
         }
         if fallback:
             snap["source"] = "Meta Graph API v27.0 verified photo readback"
+        value,status=read_link_clicks(opener,post,receipt,token)
+        snap["metrics"]["link_clicks"]=value
+        snap["metric_availability"]["link_clicks"]=status
+        if value is not None:
+            snap["link_click_scope"]="Meta lifetime link clicks on a verified single-CoinoSwap-link message; not landing-page visits"
     except AnalyticsError:
         raise CollectorUnavailable("provider metrics failed provenance validation") from None
     return snap

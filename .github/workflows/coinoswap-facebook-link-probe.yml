@@ -1,0 +1,40 @@
+name: CoinoSwap Facebook — Post link clicks capability check (NO POST)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/coinoswap-facebook-link-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: facebook-live
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s social-publisher/insights/tests -p test_facebook_collector.py -v
+      - name: Check latest verified Facebook post link bucket, read-only
+        env:
+          COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,sys,ssl,json
+          from datetime import datetime
+          from urllib.request import build_opener,ProxyHandler,HTTPSHandler
+          sys.path.insert(0,'social-publisher/insights')
+          import facebook_collector as f
+          token=os.getenv(f.TOKEN_ENV,'')
+          if not f._safe_token(token): raise SystemExit('No Page token')
+          opener=build_opener(ProxyHandler({}),HTTPSHandler(context=ssl.create_default_context()),f._RejectRedirects())
+          f.confirm_page_token_identity(f.graph_get(opener,url=f.GRAPH_ME_URL,token=token,allowlist={f.GRAPH_ME_URL}))
+          receipts=f.load_receipts(f.receipt_sources(f.RECEIPT_DIR))
+          receipt=max(receipts,key=lambda r:datetime.fromisoformat(r['published_at_sast']))
+          snap=f._collect_post(opener,receipt,token,datetime.now(f.SAST))
+          print(json.dumps({'platform':'facebook','published_at':receipt['published_at_sast'],'link_click_status':snap['metric_availability']['link_clicks'],'link_clicks':snap['metrics']['link_clicks']}))
+          PY

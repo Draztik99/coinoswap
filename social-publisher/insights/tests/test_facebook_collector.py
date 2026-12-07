@@ -9,7 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from facebook_collector import collect, CollectorUnavailable, PAGE_ID, GRAPH_ME_URL, snapshot_filename
+from facebook_collector import collect, CollectorUnavailable, PAGE_ID, GRAPH_ME_URL, snapshot_filename, website_only_message, link_click_count
 
 NOW=datetime.fromisoformat("2026-11-25T18:30:00+02:00")
 PID=PAGE_ID+"_1137307232527711"
@@ -59,6 +59,32 @@ class FacebookCollectorTests(unittest.TestCase):
         self.root.mkdir()
         (self.root/"2026-11-24.json").write_text(json.dumps(RECEIPT))
 
+    def test_website_only_destination_and_breakdown(self):
+        self.assertTrue(website_only_message("Swap now https://www.coinoswap.com/"))
+        self.assertTrue(website_only_message("Compare offers 👉 coinoswap.com"))
+        for value in ("https://coinoswap.com.evil.com/", "https://coinoswap.com/ https://x.com/CoinoSwap/status/123", "No link", "http://coinoswap.com/"):
+            self.assertFalse(website_only_message(value))
+        def data(v):
+            return {"data":[{"name":"post_clicks_by_type","period":"lifetime","values":[{"value":v}]}]}
+        self.assertEqual(link_click_count(data({"link clicks":0,"photo view":90})),0)
+        self.assertEqual(link_click_count(data({"link clicks":7,"other clicks":99})),7)
+        self.assertIsNone(link_click_count(data({"other clicks":10})))
+        self.assertIsNone(link_click_count(data({"link clicks":True})))
+    def test_real_collection_uses_explicit_link_breakdown(self):
+        class LinkGraph(FakeGraph):
+            def open(self,req,timeout):
+                if 'metric=post_clicks_by_type' in req.full_url:
+                    self.requests.append(req)
+                    return Response({"data":[{"name":"post_clicks_by_type","period":"lifetime","values":[{"value":{"link clicks":3,"other clicks":50}}]}]})
+                if 'message' in req.full_url and '/'+PID+'?' in req.full_url:
+                    self.requests.append(req)
+                    return Response({"id":PID,"from":{"id":PAGE_ID},"message":"Swap now at coinoswap.com"})
+                return super().open(req,timeout)
+        result=collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=LinkGraph())
+        snap=json.loads(next(self.out.glob("**/*.json")).read_text())
+        self.assertEqual(result["snapshots_created"],1)
+        self.assertEqual(snap["metrics"]["link_clicks"],3)
+        self.assertEqual(snap["metric_availability"]["link_clicks"],"available")
     def test_first_snapshot_uses_real_graph_gets_and_is_immutable(self):
         mock=FakeGraph()
         r=collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=mock)
