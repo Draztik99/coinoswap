@@ -6,7 +6,7 @@ from dashboard import render
 class HeaderTests(unittest.TestCase):
     def test_clean_header_uses_sast_and_pending_heartbeat(self):
         html=render(posts=[],now=datetime.fromisoformat("2026-12-07T22:05:00+00:00"))
-        self.assertIn("Version 2.0",html)
+        self.assertIn("Version 2.1",html)
         self.assertIn('id="header-heartbeat-label">Checking heartbeat',html)
         self.assertIn('id="header-today" datetime="2026-12-08">8 Dec 2026',html)
         self.assertIn("8 Dec 2026 · 00:05 SAST",html)

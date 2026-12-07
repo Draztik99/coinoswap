@@ -17,7 +17,9 @@ class CorporateDashboardTests(unittest.TestCase):
         self.assertFalse(scheduled_publication(post(None)))
         cards,_,health=operations([post("RANDOMIZED"),post("MANUAL_LIVE_TEST")],NOW,[dict(status="FAILED",date_sast="2026-12-06")])
         self.assertIn("Scheduled published this month",cards)
-        self.assertIn("Recorded failed today",cards)
+        self.assertNotIn("Recorded failed today",cards)
+        self.assertNotIn("Successful today",cards)
+        self.assertIn("Recorded failures",health)
         self.assertIn("Buffer terminal failures only",cards)
         self.assertIn("No overall success rate is inferred",health)
     def test_upcoming_is_bounded(self):
