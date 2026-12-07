@@ -32,7 +32,9 @@ def request_json(url,*,token=None,data=None):
     if len(raw)>MAX_BYTES:raise ValueError("Oversize response")
     return json.loads(raw)
 
-def authorize(client_id):
+def authorize_grant(client_id, scope=SCOPE):
+    if scope not in (SCOPE, SCOPE + " offline.access"):
+        raise ValueError("Unexpected authorization scope")
     verifier=secrets.token_urlsafe(64)
     state=secrets.token_urlsafe(32)
     challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -49,7 +51,7 @@ def authorize(client_id):
             self.wfile.write(b"Authorization received. Close this tab." if valid else b"Authorization not accepted. Return to terminal.")
             if valid:result["code"]=q["code"][0]
             elif u.path=="/callback" and q.get("state")==[state] and q.get("error"):result["denied"]=True
-    params=dict(response_type="code",client_id=client_id,redirect_uri=CALLBACK,scope=SCOPE,state=state,code_challenge=challenge,code_challenge_method="S256")
+    params=dict(response_type="code",client_id=client_id,redirect_uri=CALLBACK,scope=scope,state=state,code_challenge=challenge,code_challenge_method="S256")
     with HTTPServer(("127.0.0.1",8765),Callback) as server:
         server.timeout=1
         url="https://x.com/i/oauth2/authorize?"+urlencode(params)
@@ -58,11 +60,16 @@ def authorize(client_id):
         while not result and time.monotonic()<deadline:server.handle_request()
     if "code" not in result:raise ValueError("Authorization expired or declined")
     payload=request_json("https://api.x.com/2/oauth2/token",data=dict(code=result["code"],grant_type="authorization_code",client_id=client_id,redirect_uri=CALLBACK,code_verifier=verifier))
-    if not isinstance(payload.get("access_token"),str) or not set(SCOPE.split()).issubset(set(payload.get("scope","").split())):
+    if not isinstance(payload.get("access_token"),str) or set(scope.split()) != set(payload.get("scope","").split()):
         raise ValueError("Required read permissions missing")
     if any(s.endswith(".write") for s in payload.get("scope","").split()):
         raise ValueError("Unexpected write permission")
-    return payload["access_token"]
+    if "offline.access" in scope.split() and not isinstance(payload.get("refresh_token"),str):
+        raise ValueError("Offline grant missing refresh token")
+    return payload
+
+def authorize(client_id):
+    return authorize_grant(client_id)["access_token"]
 
 def single_site(post):
     """Conservative attribution: no multiple links, quoted-post links, or unknown entity destinations."""
