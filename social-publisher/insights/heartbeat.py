@@ -53,7 +53,11 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
         prior=old.get((r['platform'],r['provider_post_id']))
         if prior and prior.get('published_at_sast')==r['published_at_sast']:
             a,b=stamp(prior.get('collected_at_sast')),r['collected_at_sast']
-            if a and (not b or datetime.fromisoformat(a)>datetime.fromisoformat(b)):
+            prior_measured=any(count(v) is not None for v in list(prior.get('metrics',{}).values())+[prior.get(k) for k in ('impressions','reposts','clicks')])
+            current_measured=_has_metric_values(r)
+            # A later empty provider response is not a new measurement.
+            # Preserve the original measured timestamp, not the empty fetch time.
+            if a and (not b or datetime.fromisoformat(a)>datetime.fromisoformat(b) or (prior_measured and not current_measured)):
                 r['metrics']={k:count(prior.get('metrics',{}).get(k)) for k in FIELDS}
                 r.update({k:count(prior.get(k)) for k in ('impressions','reposts','clicks')})
                 r['collected_at_sast']=a
