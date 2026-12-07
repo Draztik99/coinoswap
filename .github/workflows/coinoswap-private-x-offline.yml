@@ -23,6 +23,9 @@ jobs:
         run: |
           python -m unittest discover -s social-publisher/insights/tests -p 'test_x_owner*.py' -v
           python -m unittest discover -s social-publisher/insights/tests -p 'test_cloudflare_build.py' -v
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_x_public_metrics.py' -v
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_x_account_metrics.py' -v
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_heartbeat.py' -v
           node --test social-publisher/insights/tests/test_private_x.mjs
           node --check social-publisher/insights/private-x/dashboard.js
           node --test social-publisher/insights/tests/test_header_heartbeat.cjs
