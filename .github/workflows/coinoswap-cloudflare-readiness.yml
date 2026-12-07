@@ -45,11 +45,13 @@ jobs:
           python social-publisher/insights/cloudflare_build.py --output "$stage/dist"
           test -f "$stage/dist/reports/post-performance.csv"
           test -f "$stage/dist/assets/coinoswap-logo.png"
+          test -f "$stage/dist/assets/heartbeat.js"
+          node --check "$stage/dist/assets/heartbeat.js"
           grep -q "Facebook" "$stage/dist/index.html"
           grep -q "Tracked X posts" "$stage/dist/index.html"
           grep -q "Impressions" "$stage/dist/index.html"
           grep -q "Likes" "$stage/dist/index.html"
-          test "$(find "$stage/dist" -type f | wc -l | tr -d ' ')" = "5"
+          test "$(find "$stage/dist" -type f | wc -l | tr -d ' ')" = "6"
           rm -rf "$stage"
       - name: Rebuild locked-only preview for CI artifact
         env:

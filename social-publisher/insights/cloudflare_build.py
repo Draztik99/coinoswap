@@ -32,7 +32,7 @@ HEADERS = """/*
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://raw.githubusercontent.com; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Cache-Control: private, no-store, max-age=0
 """
 PLACEHOLDER = """<!doctype html>
@@ -139,7 +139,10 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         '</p>',
         1,
     )
+    page = page.replace("</body>", '<script src="/assets/heartbeat.js" defer></script></body>', 1)
     (output / "index.html").write_text(page, encoding="utf-8")
+    (output / "assets").mkdir(exist_ok=True)
+    shutil.copyfile(Path(__file__).with_name("heartbeat.js"), output / "assets/heartbeat.js")
     copy_logo(output)
     reports_dir = output / "reports"
     reports_dir.mkdir()
@@ -149,7 +152,7 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
     # Entire deployable output is intentionally constrained to five files.
     files = sorted(p.relative_to(output).as_posix()
                    for p in output.rglob("*") if p.is_file())
-    if files != ["_headers", "assets/coinoswap-logo.png", "index.html", "reports/post-performance.csv", "robots.txt"]:
+    if files != ["_headers", "assets/coinoswap-logo.png", "assets/heartbeat.js", "index.html", "reports/post-performance.csv", "robots.txt"]:
         raise ValueError("build attempted to export an unexpected file")
     return {"status":"PRIVATE_DASHBOARD_ARTIFACT_BUILT",
             "posts":len(posts), "data_files_exported":1, "files":files}
