@@ -15,6 +15,16 @@ class BudgetTests(unittest.TestCase):
             api.request('https://api.buffer.com',payload)
             with self.assertRaises(Block):api.request('https://api.buffer.com',b'{"query":"mutation { createPost }"}')
             self.assertEqual(call.call_count,7)
+    def test_reallocated_channel_allowances_stay_within_global_cap(self):
+        api=BudgetedBuffer('fake',limit=18)
+        payload=b'{"query":"query { account { id } }"}'
+        with patch.object(Buffer,'request',return_value={}) as call:
+            for cap in (7,7,4):
+                api.channel_start=api.used
+                api.channel_limit=cap
+                for i in range(cap):api.request('https://api.buffer.com',payload)
+                with self.assertRaises(Block):api.request('https://api.buffer.com',payload)
+            self.assertEqual(call.call_count,18)
     def test_stop_after_rate_limit(self):
         api=BudgetedBuffer('fake')
         payload=b'{"query":"query { account { id } }"}'
