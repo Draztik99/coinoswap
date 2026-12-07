@@ -72,13 +72,14 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--previous',type=Path);p.add_argument('--output',required=True,type=Path)
-    p.add_argument('--collect-recent',action='store_true');a=p.parse_args()
+    p.add_argument('--collect-recent',action='store_true');p.add_argument('--collect-free-recent',action='store_true');a=p.parse_args()
     previous=json.loads(a.previous.read_text()) if a.previous and a.previous.exists() else {}
     now=datetime.now(SAST);checks={}
     last_attempt=stamp(previous.get('recent_attempt_at'))
     # Shared cadence gate covers both cron and independent workflow-run wakeups.
     recent=a.collect_recent and (not last_attempt or now-datetime.fromisoformat(last_attempt)>=timedelta(minutes=28))
-    if recent:
+    free_recent=recent or a.collect_free_recent
+    if free_recent:
         from facebook_collector import collect as fb
         from telegram_collector import collect as tg
         for name,run in [('facebook',lambda:fb(token=os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),now=now,max_age_days=1)),
