@@ -1,0 +1,11 @@
+name = "coinoswap-analytics-heartbeat"
+main = "src/index.mjs"
+compatibility_date = "2026-12-07"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
