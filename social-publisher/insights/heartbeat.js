@@ -9,7 +9,7 @@ if(!status||!stamp)return;
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
 const fmt=v=>integer(v)?v.toLocaleString("en-ZA"):"N/A";
 const date=v=>typeof v==="string"&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat("en-ZA",{timeZone:"Africa/Johannesburg",dateStyle:"short",timeStyle:"short"}).format(new Date(v))+" SAST":"Not available";
-let busy=false,last=0;
+let busy=false,last=Date.parse(status.dataset.buildAt)||0;
 function donut(card,values,palette){
  if(!Array.isArray(values)||values.length!==palette.length||!values.every(integer))return;
  const total=values.reduce((a,b)=>a+b,0);let start=0;const stops=[];
@@ -27,8 +27,10 @@ async function refresh(){
   if(!res.ok)throw Error("feed unavailable");
   const raw=await res.text();if(raw.length>2000000)throw Error("oversize");
   const d=JSON.parse(raw),observed=Date.parse(d.generated_at);
-  if(d.schema!==1||!Number.isFinite(observed)||observed>Date.now()+60000||observed<last||!Array.isArray(d.kpis)||d.kpis.length!==8||!d.kpis.slice(0,7).every(integer)||!/^\d+ \/ \d+$/.test(d.kpis[7]))throw Error("invalid feed");
+  if(d.schema!==1||!Number.isFinite(observed)||observed>Date.now()+60000||!Array.isArray(d.kpis)||d.kpis.length!==8||!d.kpis.slice(0,7).every(integer)||!/^\d+ \/ \d+$/.test(d.kpis[7]))throw Error("invalid feed");
   if(!d.platforms||!platforms.every(p=>integer(d.platforms[p]?.posts)&&Array.isArray(d.platforms[p]?.metrics)&&d.platforms[p].metrics.length===3&&d.platforms[p].metrics.every(m=>(m.value===null||integer(m.value))&&integer(m.available)&&integer(m.total))))throw Error("invalid platform data");
+  stamp.textContent=date(d.generated_at);
+  if(observed<last){status.textContent="Feed older than displayed snapshot · latest build retained";status.className="hb-warn";return;}
   last=observed;
   document.querySelectorAll(".kpi .card-value").forEach((el,i)=>{el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
   document.querySelectorAll(".platform-card").forEach((card,i)=>{

@@ -1,11 +1,5 @@
 name: CoinoSwap Social Analytics — Read-Only Daily Collector
 on:
-  # One-time bootstrap on merge, never triggered by its own data commits.
-  push:
-    branches: [main]
-    paths:
-      - "social-publisher/insights/**"
-      - ".github/workflows/coinoswap-social-analytics.yml"
   # Twice daily full historical and Buffer collection: 08:05 and 20:05 SAST.
   schedule:
     - cron: "5 6,18 * * *"

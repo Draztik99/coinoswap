@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   export:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_HEARTBEAT_PREVIEW_EXCLUDED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     environment: facebook-live
