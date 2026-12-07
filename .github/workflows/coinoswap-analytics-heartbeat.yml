@@ -43,7 +43,7 @@ jobs:
       - name: Export public aggregates; recent Facebook and Telegram checks every 30 minutes
         env:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
-          RECENT: ${{ github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *' && 'true' || 'false' }}
+          RECENT: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
         run: |
           args=()
           if [ "$RECENT" = true ]; then args+=(--collect-recent); fi
