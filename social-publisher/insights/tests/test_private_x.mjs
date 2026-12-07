@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {classify,observations,parseGrant,PrivateXStore} from "../private-x/worker.mjs";
 const source=await readFile(new URL("../../../functions/api/private-x.js",import.meta.url),"utf8");
-const {verifyAccess,onRequest}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const {verifyAccess,onRequest,accessToken,accessResult}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 const now=Date.parse("2026-12-07T12:00:00Z"),owner="1534920623335555073";
 const post=()=>({id:"123",author_id:owner,created_at:"2026-12-07T11:00:00Z",entities:{urls:[{expanded_url:"https://www.coinoswap.com/"}]},non_public_metrics:{url_link_clicks:0},public_metrics:{impression_count:100}});
 test("measured zero and same-observation impressions",()=>{
@@ -45,9 +45,26 @@ test("Access JWT signature, issuer, audience and lifetime",async()=>{
   const sig=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",keys.privateKey,new TextEncoder().encode(h+"."+p));return h+"."+p+"."+Buffer.from(sig).toString("base64url");
  }
  const valid=await token();assert.equal(await verifyAccess(valid,env,opts),true);
+ const request=new Request("https://coinoswap-analytics-team.pages.dev/api/private-x",{headers:{Cookie:"CF_Authorization="+valid}});
+ assert.equal(await verifyAccess(accessToken(request),env,opts),true);
+ assert.equal(await verifyAccess(accessToken(request),{...env,PRIVATE_X_ACCESS_AUD:"wrong"},opts),false);
+ assert.equal(await verifyAccess(valid,{...env,PRIVATE_X_ACCESS_AUD:" fixture-aud "},opts),true);
  assert.equal(await verifyAccess(await token({aud:["other"]}),env,opts),false);
  assert.equal(await verifyAccess(await token({iss:"https://wrong.cloudflareaccess.com"}),env,opts),false);
  assert.equal(await verifyAccess(await token({exp:1000}),env,opts),false);
  assert.equal(await verifyAccess(await token({nbf:1001}),env,opts),false);
  assert.equal(await verifyAccess(valid.split(".").slice(0,2).join(".")+".AAAA",env,opts),false);
+});
+
+test("header preferred and browser cookie fallback remains signed",()=>{
+ const url="https://coinoswap-analytics-team.pages.dev/api/private-x";
+ assert.equal(accessToken(new Request(url,{headers:{Cookie:"other=1; CF_Authorization=fixture.jwt.sig"}})),"fixture.jwt.sig");
+ assert.equal(accessToken(new Request(url,{headers:{Cookie:"CF_Authorization=fixture.jwt.sig","Cf-Access-Jwt-Assertion":"header.jwt.sig"}})),"header.jwt.sig");
+ assert.equal(accessToken(new Request(url,{headers:{Cookie:"CF_Authorization=a; CF_Authorization=b"}})),null);
+});
+test("safe failure codes and missing-session rejection",async()=>{
+ const env={PRIVATE_X_ACCESS_ISSUER:"https://test.cloudflareaccess.com",PRIVATE_X_ACCESS_AUD:"fixture-aud"};
+ assert.equal(await accessResult(null,env),"session_missing");
+ assert.equal(await accessResult("bad-token",env),"session_invalid");
+ assert.equal(await accessResult(null,{}),"access_configuration");
 });
