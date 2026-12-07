@@ -2,9 +2,9 @@
 import argparse,json,os
 from pathlib import Path
 from datetime import datetime,timedelta
-from dashboard import load_posts,load_delivery_states,upcoming_slots,scheduled_publication,_timestamp,_has_metric_values,PLATFORM_NAMES
+from dashboard import load_posts,load_delivery_states,upcoming_slots,scheduled_publication,_timestamp,_has_metric_values,PLATFORM_NAMES,_slot_label
 from model import SAST,FIELDS
-from post_catalog import campaign_key,POST_NAMES
+from post_catalog import campaign_key,post_name,POST_NAMES
 
 def count(v):
     return v if type(v) is int and 0<=v<=10**12 else None
@@ -22,7 +22,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
     rows=[]
     for p in posts:
         r=dict(platform=p['platform'],provider_post_id=p['provider_post_id'],campaign_key=campaign_key(p),
-            date_sast=p['date_sast'],published_at_sast=_timestamp(p).isoformat(),mode=p.get('mode'),provider=p.get('provider'),
+            date_sast=p['date_sast'],published_at_sast=_timestamp(p).isoformat(),mode=p.get('mode'),provider=p.get('provider'),public_url=p.get('public_url'),post_name=post_name(p),slot_label=_slot_label(p),
             metrics={k:count(p['metrics'].get(k)) for k in FIELDS},collected_at_sast=stamp(p.get('collected_at_sast')),
             **{k:count(p.get(k)) for k in ('impressions','reposts','clicks')})
         prior=old.get((r['platform'],r['provider_post_id']))
@@ -75,7 +75,10 @@ def main():
     p.add_argument('--collect-recent',action='store_true');a=p.parse_args()
     previous=json.loads(a.previous.read_text()) if a.previous and a.previous.exists() else {}
     now=datetime.now(SAST);checks={}
-    if a.collect_recent:
+    last_attempt=stamp(previous.get('recent_attempt_at'))
+    # Shared cadence gate covers both cron and independent workflow-run wakeups.
+    recent=a.collect_recent and (not last_attempt or now-datetime.fromisoformat(last_attempt)>=timedelta(minutes=28))
+    if recent:
         from facebook_collector import collect as fb
         from telegram_collector import collect as tg
         for name,run in [('facebook',lambda:fb(token=os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),now=now,max_age_days=1)),
@@ -90,19 +93,20 @@ def main():
     from x_buffer import verified_receipts
     try:
         x_receipts=verified_receipts(Path('docs'))
-        if a.collect_recent:
+        if recent:
             x_state=x_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true')
             checks['x']=dict(at=x_state.get('last_attempt') or now.isoformat(timespec='seconds'),status=x_state['status'])
     except Exception:
         checks['x']=dict(at=now.isoformat(timespec='seconds'),status='error')
     account=previous.get('x_account',{})
-    if a.collect_recent:
+    if recent:
         from x_account_metrics import collect as account_collect
         try:
             account=account_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',blocked=x_state.get('blocked',False))
         except Exception:
             account={**account,'status':'error'}
     data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts,account)
+    data['recent_attempt_at']=now.isoformat(timespec='seconds') if recent else last_attempt
     a.output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
     print('Public aggregate export:',len(data['posts']),'verified posts')
 if __name__=='__main__':main()

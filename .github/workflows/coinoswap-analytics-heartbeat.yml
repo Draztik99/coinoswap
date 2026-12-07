@@ -11,6 +11,10 @@ on:
       - 'social-publisher/insights/x_public_metrics.py'
       - 'social-publisher/insights/x_account_metrics.py'
       - '.github/workflows/coinoswap-analytics-heartbeat.yml'
+  workflow_run:
+    workflows: ['CoinoSwap Daily Rates — Generate + Direct Facebook', 'CoinoSwap Social Analytics — Read-Only Daily Collector', 'CoinoSwap Weekly Top Gainers — Direct Facebook']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   export:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_HEARTBEAT_PREVIEW_EXCLUDED == 'true'
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_HEARTBEAT_PREVIEW_EXCLUDED == 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     environment: facebook-live
@@ -51,7 +55,7 @@ jobs:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
           COINOSWAP_X_BEARER_TOKEN: ${{ secrets.COINOSWAP_X_BEARER_TOKEN }}
           COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
-          RECENT: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
+          RECENT: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run' || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
         run: |
           args=()
           if [ "$RECENT" = true ]; then args+=(--collect-recent); fi

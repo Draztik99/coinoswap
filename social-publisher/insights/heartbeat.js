@@ -167,6 +167,36 @@ function refreshMergedPlatformCards(rows){
  });
 }
 
+
+function publicationValues(p){
+ const metrics=p.metrics||{},labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"},series={daily_rates:"Daily Rates",why_swap:"Why Swap",weekly_gainers:"Weekly Top Gainers"};
+ const published=Date.parse(p.published_at_sast),audience=metrics[p.platform==="facebook"?"unique_viewers":"reach"];
+ return [labels[p.platform],p.post_name||series[p.campaign_key]||"Other",date(p.published_at_sast),p.slot_label||"N/A",fmt(audience)+(p.platform==="facebook"&&audience===0&&metrics.views>0?"*":""),fmt(metrics.views),fmt(p.impressions),fmt(metrics.interactions),fmt(metrics.reactions??metrics.likes),fmt(metrics.comments),fmt(metrics.shares),fmt(metrics.saves),fmt(p.reposts),fmt(metrics.link_clicks),Number.isFinite(published)?(Date.now()-published>=86400000?"24h+":"New (<24h)"):"N/A",date(p.collected_at_sast)];
+}
+function publicPostUrl(p){
+ try{const u=new URL(p.public_url),hosts={facebook:["facebook.com","www.facebook.com","m.facebook.com"],instagram:["instagram.com","www.instagram.com"],telegram:["t.me"],linkedin:["linkedin.com","www.linkedin.com"],x:["x.com","www.x.com","twitter.com","www.twitter.com"]};if(u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&hosts[p.platform]?.includes(u.hostname)&&!/(?:access_token|api_key|secret|token)=/i.test(u.search))return u.href;}catch(_){}return null;
+}
+function renderPublicationRows(){
+ const body=document.getElementById("live-publication-rows");if(!body||!insightRows?.length)return;
+ // Older deployed feeds omit source URLs. Preserve the static table until every row can be identified.
+ if(insightRows.some(p=>!publicPostUrl(p)))return;
+ const fragment=document.createDocumentFragment();
+ for(const p of [...insightRows].sort((a,b)=>Date.parse(b.published_at_sast)-Date.parse(a.published_at_sast)).slice(0,90)){
+  const tr=document.createElement("tr");publicationValues(p).forEach((v,i)=>{const td=document.createElement("td");if(i===1)td.className="post-name";td.textContent=v;tr.append(td);});
+  const td=document.createElement("td"),a=document.createElement("a");a.href=publicPostUrl(p);a.target="_blank";a.rel="noopener noreferrer";a.textContent="View post";td.append(a);tr.append(td);fragment.append(tr);
+ }
+ body.replaceChildren(fragment);
+}
+const download=document.querySelector(".download");
+if(download)download.addEventListener("click",event=>{
+ if(!insightRows?.length||insightRows.some(p=>!publicPostUrl(p)))return;
+ event.preventDefault();
+ const escape=v=>'"'+String(v??"N/A").replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const columns=["platform","post","published SAST","scheduled SAST","unique audience","views","impressions","interactions","likes/reactions","comments","shares","saves","reposts","post link clicks","age","metrics sync","source"];
+ const csv=[columns,...insightRows.map(p=>[...publicationValues(p),publicPostUrl(p)])].map(row=>row.map(escape).join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="post-performance.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
  try{
@@ -183,12 +213,20 @@ async function refresh(){
     if(Array.isArray(d.posts)&&Array.isArray(insightRows)){insightRows=mergeOlderMetrics(insightRows,d.posts);renderInsights();refreshMergedPlatformCards(insightRows);}
     if(d.x_account&&(!xAccountState||Date.parse(d.x_account.profile?.at)>=Date.parse(xAccountState.profile?.at)||!xAccountState.profile)){xAccountState=d.x_account;renderXAccount();}
    }
-   status.textContent="Publishing snapshot retained · latest available metrics merged";status.className="hb-warn";updateHeader("warning","Heartbeat syncing");return;
+   renderPublicationRows();
+   const stale=(Date.now()-observed)/60000>40;
+   status.textContent=stale?"Data feed stale · latest measurements retained":"Feed connected · newer publishing snapshot retained";
+   status.className=stale?"hb-warn":"hb-good";
+   updateHeader(stale?"warning":"active",stale?"Heartbeat stale":"Heartbeat active",observed);return;
   }
   last=observed;lastFeed=observed;
-  if(Array.isArray(d.posts)){insightRows=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object");renderInsights();}
+  if(Array.isArray(d.posts)){
+   const old=new Map((insightRows||[]).map(p=>[p.platform+":"+p.provider_post_id,p]));
+   insightRows=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object").map(p=>({...old.get(p.platform+":"+p.provider_post_id),...p}));renderInsights();}
+
   xAccountState=d.x_account||null;renderXAccount();
-  document.querySelectorAll(".kpi .card-value").forEach((el,i)=>{el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
+  document.querySelectorAll(".kpi[data-kpi]").forEach(card=>{const i=Number(card.dataset.kpi),el=card.querySelector(".card-value");if(el)el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
+  renderPublicationRows();
   document.querySelectorAll(".platform-card").forEach((card,i)=>{
    const p=d.platforms[platforms[i]];if(!p)return;
    card.querySelector(".tiny-pill").textContent=p.posts+" posts";

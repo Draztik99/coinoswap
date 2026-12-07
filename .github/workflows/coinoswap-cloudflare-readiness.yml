@@ -50,7 +50,7 @@ jobs:
           test -f "$stage/dist/assets/heartbeat.js"
           node --check "$stage/dist/assets/heartbeat.js"
           node --test social-publisher/insights/tests/test_header_heartbeat.cjs
-          grep -q "Version 2.0" "$stage/dist/index.html"
+          grep -q "Version 2.1" "$stage/dist/index.html"
           grep -q "Facebook" "$stage/dist/index.html"
           grep -q "Tracked X posts" "$stage/dist/index.html"
           grep -q "Impressions" "$stage/dist/index.html"

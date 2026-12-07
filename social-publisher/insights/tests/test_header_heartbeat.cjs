@@ -31,14 +31,16 @@ async function run({age=0,fail=false,older=false,account=false}={}){
 test('fresh valid feed is green and updates displayed date',async()=>{const ids=await run();assert.match(ids['header-heartbeat'].className,/ active$/);assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat active');assert.match(ids['header-updated'].textContent,/SAST$/);});
 test('stale data is amber',async()=>{const ids=await run({age:41});assert.match(ids['header-heartbeat'].className,/warning$/);assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat stale');});
 test('failed network preserves previous date',async()=>{const ids=await run({fail:true});assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat unavailable');assert.equal(ids['header-updated'].textContent,'Build time');});
-test('older feed cannot overwrite newer build',async()=>{const ids=await run({older:true});assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat syncing');assert.equal(ids['header-updated'].textContent,'Build time');});
+test('older feed cannot overwrite newer build',async()=>{const ids=await run({older:true});assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat active');assert.match(ids['header-updated'].textContent,/SAST$/);});
 
 test('older export supplies X account and measured posts without removing newer build receipts',async()=>{
  const ids=await run({older:true,account:true});
- assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat syncing');
+ assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat active');
  assert.equal(ids['xa-followers'].textContent,(2901).toLocaleString('en-ZA'));
  assert.equal(ids['xa-post-count'].textContent,'551');
  assert.equal(ids['si-posts'].textContent,'2');
  assert.equal(ids['si-impressions'].textContent,'69');
- assert.equal(ids['header-updated'].textContent,'Build time');
+ assert.match(ids['header-updated'].textContent,/SAST$/);
 });
+
+test('old feed stays stale even after a new build',async()=>{const ids=await run({older:true,age:41});assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat stale');});
