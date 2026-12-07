@@ -129,6 +129,56 @@ def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/t
                 snapshots_created=written, unavailable_posts=unavailable)
 
 
+class ChannelPreview(HTMLParser):
+    """Read the public channel's subscriber count, not individual member data."""
+    def __init__(self):
+        super().__init__()
+        self.capture=False
+        self.counts=[]
+    def handle_starttag(self,tag,attrs):
+        if tag=="div" and "tgme_page_extra" in dict(attrs).get("class","").split():
+            self.capture=True
+            self.counts.append("")
+    def handle_endtag(self,tag):
+        if tag=="div":
+            self.capture=False
+    def handle_data(self,data):
+        if self.capture:
+            self.counts[-1]+=data
+
+
+def public_subscribers(document):
+    parser=ChannelPreview()
+    parser.feed(document)
+    if len(parser.counts)!=1:
+        raise AnalyticsError("Telegram subscriber counter missing or ambiguous")
+    raw=" ".join(parser.counts[0].split())
+    match=re.fullmatch(r"([0-9]+(?:[ ,][0-9]{3})*) subscribers?",raw,re.I)
+    if not match:
+        raise AnalyticsError("Telegram exact subscriber count unavailable")
+    value=int(match[1].replace(" ","").replace(",",""))
+    if not 0<=value<=10**12:
+        raise AnalyticsError("Telegram subscriber count out of range")
+    return value
+
+
+def fetch_channel():
+    url="https://t.me/coinoswap"
+    request=Request(url,headers={"User-Agent":"CoinoSwap-ReadOnly-Analytics/1.0"})
+    with build_opener(NoRedirect()).open(request,timeout=12) as response:
+        if response.status!=200 or response.geturl()!=url:
+            raise AnalyticsError("Telegram channel preview unavailable")
+        body=response.read(1_000_001)
+    if len(body)>1_000_000:
+        raise AnalyticsError("Telegram channel preview too large")
+    return body.decode("utf-8")
+
+
+def channel_observation(now,fetch=fetch_channel):
+    value=public_subscribers(fetch())
+    return {"subscribers":value,"at":now.astimezone(SAST).isoformat(timespec="seconds"),
+            "source":"Telegram public channel preview"}
+
 if __name__ == '__main__':
     result = collect()
     print(json.dumps(result))
