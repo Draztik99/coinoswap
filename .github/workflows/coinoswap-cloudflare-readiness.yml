@@ -54,7 +54,9 @@ jobs:
         run: |
           test ! -e social-publisher/insights/instagram_import.py
           test ! -e social-publisher/insights/instagram_inbox.py
-          if git grep -inE 'metricool|instagram_inbox|instagram_import|IG_FIELDS' -- .github/workflows ':!.github/workflows/coinoswap-cloudflare-readiness.yml' social-publisher/insights ':!social-publisher/insights/tests' ':!social-publisher/insights/private-x/*.md'; then echo 'Retired provider dependency detected'; exit 1; fi
+          # Negative cutover flags are existing duplicate-post safety guards, not provider access.
+          if git grep -inE 'metricool|instagram_inbox|instagram_import|IG_FIELDS' -- social-publisher/insights ':!social-publisher/insights/tests' ':!social-publisher/insights/private-x/*.md'; then echo 'Retired analytics dependency detected'; exit 1; fi
+          if git grep -inE 'instagram_inbox|instagram_import|IG_FIELDS|metricool\\.com|METRICOOL_(API|TOKEN|ACCESS|BRAND)|getAnalyticsDataByMetrics' -- .github/workflows ':!.github/workflows/coinoswap-cloudflare-readiness.yml'; then echo 'Retired workflow dependency detected'; exit 1; fi
       - name: Test locked and authorized build behavior (no network)
         run: |
           python -m compileall -q social-publisher/insights
