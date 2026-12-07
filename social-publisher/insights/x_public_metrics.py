@@ -8,7 +8,7 @@ from pathlib import Path
 from model import SAST
 from x_buffer import verified_receipts
 
-MAX_DAILY_IDS=3
+MAX_DAILY_IDS=2
 MAX_RESPONSE=256000
 FIELD_MAP={'impression_count':'impressions','like_count':'likes','retweet_count':'reposts',
            'reply_count':'comments','quote_count':'quotes','bookmark_count':'saves'}
@@ -71,7 +71,20 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             result['status']=state.get('status','waiting')
             return result
     eligible=[r for r in receipts if now-timedelta(hours=48)<=datetime.fromisoformat(r['published_at_sast'])<=now]
+    # Preserve today's two slots for new publications. Before the end of the
+    # publishing/recovery window, never spend them on yesterday's posts.
+    local=now.astimezone(SAST)
+    today=[r for r in eligible if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
+    if (local.hour,local.minute)<(17,30):
+        eligible=[r for r in today if post_id(r) not in retained]
+    else:
+        # Backfill genuinely missing posts before refreshing measured posts.
+        eligible.sort(key=lambda r:(post_id(r) not in retained,
+            datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date(),
+            datetime.fromisoformat(r['published_at_sast'])),reverse=True)
     eligible.sort(key=lambda r:(post_id(r) not in retained,datetime.fromisoformat(r['published_at_sast'])),reverse=True)
+    # Prioritize today's missing data over any backlog. On Friday a third
+    # publication may need to wait for a subsequent day's unused capacity.
     ids=[]
     for r in eligible:
         i=post_id(r)
@@ -80,7 +93,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         attempted.append(i)
         ids.append(i)
     if not ids:
-        result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'no_recent_posts'
+        result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_new_posts' if (local.hour,local.minute)<(17,30) else 'no_recent_posts'
         return result
     result['last_attempt']=now.isoformat(timespec='seconds')
     try:
