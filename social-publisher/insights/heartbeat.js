@@ -167,7 +167,14 @@ function mergeOlderMetrics(rows,incoming){
   return out;
  });
 }
+function refreshMeasuredCoverage(rows){
+ if(!Array.isArray(rows))return;
+ const measured=rows.filter(p=>[...Object.values(p.metrics||{}),p.impressions,p.reposts,p.clicks].some(integer)).length;
+ const card=document.querySelector('.kpi[data-kpi="7"]'),value=card?.querySelector(".card-value");
+ if(value)value.textContent=fmt(measured)+" / "+fmt(rows.length);
+}
 function refreshMergedPlatformCards(rows){
+ refreshMeasuredCoverage(rows);
  const fields={facebook:["unique_viewers","views","interactions"],instagram:["reach","views","likes"],telegram:["reach","views","interactions"],linkedin:["reach","impressions","reactions"],x:["impressions","likes","reposts"]};
  document.querySelectorAll(".platform-card").forEach((card,i)=>{
   const platform=platforms[i];if(!platform)return;
@@ -293,7 +300,7 @@ async function refresh(){
     if(Array.isArray(d.posts)&&Array.isArray(insightRows)){insightRows=mergeOlderMetrics(insightRows,d.posts);renderInsights();refreshMergedPlatformCards(insightRows);}
     if(d.x_account&&(!xAccountState||Date.parse(d.x_account.profile?.at)>=Date.parse(xAccountState.profile?.at)||!xAccountState.profile)){xAccountState=d.x_account;renderXAccount();}
    }
-   renderPublicationRows();renderSystemHealth(d);
+   refreshMeasuredCoverage(insightRows);renderPublicationRows();renderSystemHealth(d);
    const stale=(Date.now()-observed)/60000>40;
    status.textContent=stale?"Data feed stale · latest measurements retained":"Feed connected · newer publishing snapshot retained";
    status.className=stale?"hb-warn":"hb-good";
@@ -315,7 +322,7 @@ async function refresh(){
    if(!card.querySelector("[data-metric]"))card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{const m=p.metrics[j];if(m){tile.querySelector("strong").textContent=fmt(m.value);tile.querySelector("small").textContent=m.available+" / "+m.total+" available";}});
    const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild;const fresh=fmt(p.measured)+" / "+fmt(p.posts)+" posts measured";if(tail&&(tail.nodeType===3||tail.tagName==="SMALL")){tail.textContent=fresh;if(tail.tagName==="SMALL"){for(const node of [...foot.childNodes])if(node.nodeType===3)node.remove();}}else foot.append(document.createTextNode(fresh));}
   });
-  if(insightRows?.length)refreshMergedPlatformCards(insightRows);
+  if(Array.isArray(d.posts)&&Array.isArray(insightRows))refreshMergedPlatformCards(insightRows);
   const charts=document.querySelectorAll(".chart-grid .chart-card");
   if(charts.length>=2){donut(charts[0],platforms.map(p=>d.platforms[p].posts),colors[0]);donut(charts[1],d.content,colors[1]);if(charts.length>=3)donut(charts[2],d.coverage,colors[2]);}
   if(Array.isArray(d.delivery)&&d.delivery.length===3&&d.delivery.every(integer))document.querySelectorAll(".delivery-stats b").forEach((e,i,all)=>e.textContent=fmt(d.delivery[i+(all.length===2?1:0)]));
