@@ -294,10 +294,11 @@ function renderSystemHealth(d){
   const age=validAt(check?.at)?(now-Date.parse(check.at))/60000:Infinity;
   const raw=String(check?.status||"unknown");
   const xBudget=p==="x"&&d.x_direct?.utc_day===new Date(now).toISOString().slice(0,10)&&integer(d.x_direct?.daily_limit)&&Array.isArray(d.x_direct?.attempted_ids)&&d.x_direct.attempted_ids.length>=d.x_direct.daily_limit&&count<total&&["ok","partial","budget_limited","already_sampled"].includes(raw);
-  const label=!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"||raw==="not_configured"?"Collection error":(p==="x"&&raw==="budget_limited")||xBudget?"Budget-limited sample":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="waiting_for_new_posts"?"Waiting for new posts":raw==="already_sampled"||raw==="no_recent_posts"?"No new eligible sample":raw==="partial"?"Partial collection":"Check: "+raw.slice(0,32);
+  const budgetAt=d.x_direct?.budget_evaluated_at, budgetCurrent=xBudget&&validAt(budgetAt)&&(now-Date.parse(budgetAt))/60000<=75;
+  const label=budgetCurrent?"Budget-limited sample":!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"||raw==="not_configured"?"Collection error":(p==="x"&&raw==="budget_limited")||xBudget?"Budget-limited sample":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="waiting_for_new_posts"?"Waiting for new posts":raw==="already_sampled"||raw==="no_recent_posts"?"No new eligible sample":raw==="partial"?"Partial collection":"Check: "+raw.slice(0,32);
   const good=label==="Checked successfully";if(!good&&label!=="Budget-limited sample"&&label!=="No new eligible sample"&&label!=="Waiting for new posts")attention++;
   const el=document.getElementById("health-"+p);if(el){el.textContent=label;el.className="health-label "+(good?"collection-good":"collection-warn");}
-  siText("hb-"+p,fmt(count)+"/"+fmt(total)+" measured · Check: "+date(check?.at)+" · Latest usable: "+date(latest));
+  siText("hb-"+p,fmt(count)+"/"+fmt(total)+" measured · "+(budgetCurrent?"Budget checked: "+date(budgetAt)+" · Last collector check: ":"Check: ")+date(check?.at)+" · Latest usable: "+date(latest));
  }
  const label=attention?"Analytics: "+attention+" sources need attention":"Analytics: checks current";
  for(const id of ["header-collection","health-collection"]){const el=document.getElementById(id);if(el){el.textContent=label;el.className=(id==="header-collection"?"header-chip ":"")+(attention?"collection-warn":"collection-good");}}

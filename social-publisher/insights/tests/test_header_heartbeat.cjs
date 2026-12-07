@@ -5,12 +5,17 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const script=fs.readFileSync(require('node:path').join(__dirname,'..','heartbeat.js'),'utf8');
 const names=['facebook','instagram','telegram','linkedin','x'];
-async function run({age=0,fail=false,older=false,account=false,telegram=false,buffer=false,newerBuffer=false,audience=false}={}){
+async function run({age=0,fail=false,older=false,account=false,telegram=false,buffer=false,newerBuffer=false,audience=false,budget=false}={}){
  const ids={};
  for(const id of ['hb-status','hb-updated','header-collection','health-collection','health-publishing',...names.map(n=>'health-'+n),'header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
  ids['hb-status'].dataset.buildAt=new Date(Date.now()-(older?0:120)*60000).toISOString();
  ids['header-updated'].textContent='Build time';
  const data={schema:1,generated_at:new Date(Date.now()-age*60000-1000).toISOString(),kpis:[0,0,0,0,0,0,0,'0 / 0'],platforms:Object.fromEntries(names.map(n=>[n,{posts:0,metrics:[1,2,3].map(()=>({value:null,available:0,total:0}))}]))};
+ if(budget){
+  data.platforms.x.posts=3;data.platforms.x.measured=2;
+  data.checks={x:{at:new Date(Date.now()-6*3600000).toISOString(),status:"ok"}};
+  data.x_direct={utc_day:new Date().toISOString().slice(0,10),daily_limit:2,attempted_ids:["1","2"],budget_evaluated_at:data.generated_at};
+ }
  if(audience){
   for(const n of names)for(const field of ["count","growth","status"])ids["audience-"+field+"-"+n]={textContent:""};
   data.audience={facebook:{latest:{count:12,at:data.generated_at},growth_30:-3,status:"ok"},instagram:{latest:null,status:"http_403"},telegram:{latest:{count:344,at:data.generated_at},growth_30:0,status:"ok"},linkedin:{latest:null,status:"not_supported"},x:{latest:{count:2901,at:data.generated_at},growth_30:null,status:"ok"}};
@@ -89,3 +94,6 @@ test('Older Buffer observation cannot replace a newer build value',async()=>{con
 test('newer feed coverage uses reconciled post inventory',async()=>{const ids=await run({account:true});assert.equal(ids.coverage.textContent,'1 / 1');});
 
 test('platform audience cards show verified counts, actual growth and explicit unavailable data',async()=>{const ids=await run({audience:true});assert.equal(ids["audience-count-facebook"].textContent,"12");assert.equal(ids["audience-growth-facebook"].textContent,"30-day growth: -3");assert.equal(ids["audience-count-telegram"].textContent,"344");assert.equal(ids["audience-growth-telegram"].textContent,"30-day growth: 0");assert.equal(ids["audience-count-x"].textContent,(2901).toLocaleString("en-ZA"));assert.equal(ids["audience-count-instagram"].textContent,"N/A");assert.equal(ids["audience-status-linkedin"].textContent,"Provider does not expose count");});
+
+test('current local budget check does not pretend provider data was refreshed',async()=>{const ids=await run({budget:true});assert.equal(ids["health-x"].textContent,"Budget-limited sample");assert.match(ids["hb-x"].textContent,/Budget checked:.*Last collector check:/);});
+test('stale local budget evaluation does not hide overdue collection',async()=>{const ids=await run({budget:true,age:90});assert.equal(ids["health-x"].textContent,"Collection overdue");});
