@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-07",
+  "checked_at_sast": "2026-12-07T12:56:54+02:00",
+  "target_sast": "2026-12-07T13:00:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47623.7,
+      "coinmarketcap": {
+        "usd": 47623.7035061768,
+        "updated_sast": "2026-12-07T12:56:02+02:00",
+        "age_seconds": 45.0
+      },
+      "kraken": {
+        "usd": 47632.8,
+        "updated_sast": "2026-12-07T12:56:45+02:00",
+        "age_seconds": 1.8
+      },
+      "deviation_pct": 0.0191,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1484.42,
+      "coinmarketcap": {
+        "usd": 1484.4179817397062,
+        "updated_sast": "2026-12-07T12:56:02+02:00",
+        "age_seconds": 45.0
+      },
+      "kraken": {
+        "usd": 1484.74,
+        "updated_sast": "2026-12-07T12:56:45+02:00",
+        "age_seconds": 1.4
+      },
+      "deviation_pct": 0.02169,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 316.15,
+      "coinmarketcap": {
+        "usd": 316.1479397698514,
+        "updated_sast": "2026-12-07T12:56:02+02:00",
+        "age_seconds": 45.0
+      },
+      "kraken": {
+        "usd": 316.27,
+        "updated_sast": "2026-12-07T12:56:12+02:00",
+        "age_seconds": 34.7
+      },
+      "deviation_pct": 0.03861,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "13:00",
+    "week_start_sast": "2026-12-07",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-07.png",
+    "sha256": "7b10fc00040435d4e3cea967db6183c0e40c1634e00a6a0cbcfda76fc7538f24",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$47,623.70",
+    "ETH": "$1,484.42",
+    "XMR": "$316.15"
+  },
+  "caption": "Your 7 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nA simpler way to check the market before you swap.\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 coinoswap.com\n\n",
+  "caption_format_version": 2,
+  "cta_text": "Compare multiple exchange offers.\nNo account needed."
+}
