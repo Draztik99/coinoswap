@@ -1,5 +1,5 @@
 """Small, public aggregate-only feed; no social publishing or private events."""
-import argparse,json,os
+import argparse,json,os,math
 from pathlib import Path
 from datetime import datetime,timedelta
 from dashboard import load_posts,load_delivery_states,upcoming_slots,scheduled_publication,_timestamp,_has_metric_values,PLATFORM_NAMES,_slot_label
@@ -15,6 +15,31 @@ def stamp(v):
         d=datetime.fromisoformat(v)
         return d.astimezone(SAST).isoformat(timespec='seconds') if d.tzinfo else None
     except (TypeError,ValueError):return None
+
+def buffer_summaries(root, now):
+    """Export only validated provider aggregates, never credentials or raw responses."""
+    result={}
+    for platform in ('instagram','linkedin'):
+        path=Path(root)/('buffer-summary-'+platform+'.json')
+        try:
+            if path.is_symlink() or path.stat().st_size>8000:continue
+            data=json.loads(path.read_text())
+            if data['platform']!=platform:continue
+            start=datetime.strptime(data['start'],'%Y-%m-%d').date()
+            end=datetime.strptime(data['end'],'%Y-%m-%d').date()
+            at=stamp(data['collected_at'])
+            if (end-start).days!=29 or end>now.date() or not at or datetime.fromisoformat(at)>now:continue
+            m=data['metrics']
+            metrics={k:count(m.get(k)) for k in ('postCount','reactions','comments','impressions','reach','views')}
+            if metrics['postCount'] is None:continue
+            rate=m.get('engagementRate')
+            if type(rate) in (int,float) and math.isfinite(rate) and 0<=rate<=10**12:
+                metrics['engagementRate']=rate
+            result[platform]={'platform':platform,'start':start.isoformat(),'end':end.isoformat(),'collected_at':at,
+                              'metrics':{k:v for k,v in metrics.items() if v is not None}}
+        except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
+            continue
+    return result
 
 def export(posts, states, now, previous=None, checks=None, x_direct=None, x_receipts=(), x_account=None):
     previous=previous or {}; checks=checks or {}
@@ -128,6 +153,7 @@ def main():
     data['recent_attempt_at']=now.isoformat(timespec='seconds') if recent else last_attempt
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
     data['telegram_account']={k:telegram_account[k] for k in ('subscribers','at','checked_at','status','source') if k in telegram_account}
+    data['buffer_summaries']=buffer_summaries(Path('docs/social-analytics'),now)
     a.output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
     print('Public aggregate export:',len(data['posts']),'verified posts')
 if __name__=='__main__':main()

@@ -126,9 +126,9 @@ def _buffer_summary(root: Path, platform: str):
         if stamp.utcoffset() is None:raise ValueError()
         m=d["metrics"]
         if not isinstance(m,dict):raise ValueError()
-        return m,f"{start.isoformat()} – {end.isoformat()}",stamp.astimezone(SAST).strftime("%Y-%m-%d %H:%M SAST")
+        return m,f"{start.isoformat()} – {end.isoformat()}",stamp.astimezone(SAST).strftime("%Y-%m-%d %H:%M SAST"),stamp.isoformat()
     except (OSError,ValueError,KeyError,TypeError,AttributeError):
-        return {},"Awaiting provider data","Not available"
+        return {},"Awaiting provider data","Not available",""
 
 
 def _buffer_format(m,k):
@@ -138,22 +138,21 @@ def _buffer_format(m,k):
 
 
 def buffer_summary_card(root: Path, platform: str) -> str:
-    m,period,observed=_buffer_summary(root,platform)
-    if not m:
-        return '<p class="buffer-card-note">Buffer channel totals: awaiting provider data</p>'
+    m,period,observed,observed_at=_buffer_summary(root,platform)
     values=[(label,_buffer_format(m,k)) for k,label in (("engagementRate","Engagement"),("reactions","Reactions"),("comments","Comments"))]
     data=" · ".join(escape(label)+" <b>"+escape(value)+"</b>" for label,value in values if value!="N/A")
-    return ('<div class="buffer-card-note"><strong>Buffer 30-day channel totals</strong><br>'+escape(period)+'<br>'
-            +(data or "Engagement not supplied")+'<br>Updated: '+escape(observed)+'</div>')
+    return ('<div class="buffer-card-note" id="buffer-card-'+platform+'" data-observed-at="'+escape(observed_at,quote=True)+'"><strong>Buffer 30-day channel totals</strong><br>'
+            '<span data-buffer-period>'+escape(period)+'</span><br><span data-buffer-values>'
+            +(data or "Engagement not supplied")+'</span><br><span data-buffer-updated>Updated: '+escape(observed)+'</span></div>')
 
 
 def buffer_summary_html(root: Path) -> str:
     """Provider aggregates remain distinct from tracked publication totals."""
     rows=[]
     for platform,label in (("instagram","Instagram"),("linkedin","LinkedIn")):
-        m,period,observed=_buffer_summary(root,platform)
+        m,period,observed,observed_at=_buffer_summary(root,platform)
         cells=[label,period,*[_buffer_format(m,k) for k in ("postCount","reactions","comments","engagementRate","impressions","reach","views")],observed]
-        rows.append("<tr>"+"".join("<td>"+escape(cell)+"</td>" for cell in cells)+"</tr>")
+        rows.append('<tr id="buffer-row-'+platform+'">'+"".join("<td>"+escape(cell)+"</td>" for cell in cells)+"</tr>")
     return ('<details class="diagnostic-fold"><summary>Buffer channel totals — full 30-day provider report</summary>'
             '<div class="table-scroll"><table><thead><tr><th>Channel</th><th>Provider date range</th><th>Posts</th><th>Reactions</th><th>Comments</th><th>Engagement</th><th>Impressions</th><th>Reach</th><th>Views</th><th>Provider updated</th></tr></thead><tbody>'
             +"".join(rows)+'</tbody></table></div><p class="note">Provider channel scope and fixed date window; not added to tracked-post totals. Provider measurements may lag. X uses its official API.</p></details>')

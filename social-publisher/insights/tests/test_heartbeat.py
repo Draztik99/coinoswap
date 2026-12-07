@@ -36,4 +36,19 @@ class TelegramSubscribersTests(unittest.TestCase):
         for html in ('<div>344 subscribers</div>','<div class="tgme_page_extra">3.4K subscribers</div>','<div class="tgme_page_extra">12 members</div>','<div class="tgme_page_extra">2 subscribers</div>'*2):
             with self.assertRaises(AnalyticsError):
                 public_subscribers(html)
+class BufferHeartbeatTests(unittest.TestCase):
+    def test_safe_buffer_aggregate_export(self):
+        import json,tempfile
+        from heartbeat import buffer_summaries
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            item={'platform':'instagram','start':'2026-11-08','end':'2026-12-07',
+                  'collected_at':NOW.isoformat(),'metrics':{'postCount':5,'reactions':2,'comments':0,'engagementRate':11.11,'private':123},'secret':'NEVER EXPORT'}
+            (root/'buffer-summary-instagram.json').write_text(json.dumps(item))
+            (root/'buffer-summary-linkedin.json').write_text(json.dumps({**item,'platform':'linkedin','collected_at':(NOW+timedelta(hours=1)).isoformat()}))
+            result=buffer_summaries(root,NOW)
+            self.assertEqual(list(result),['instagram'])
+            self.assertEqual(result['instagram']['metrics'],{'postCount':5,'reactions':2,'comments':0,'engagementRate':11.11})
+            self.assertNotIn('NEVER EXPORT',str(result))
+            self.assertNotIn('private',str(result))
 if __name__=='__main__':unittest.main()
