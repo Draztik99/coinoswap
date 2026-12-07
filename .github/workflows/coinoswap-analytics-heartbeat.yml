@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'social-publisher/insights/heartbeat.py'
+      - 'social-publisher/insights/x_public_metrics.py'
       - '.github/workflows/coinoswap-analytics-heartbeat.yml'
   workflow_dispatch:
 permissions:
@@ -28,7 +29,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate heartbeat offline
-        run: python -m unittest discover -s social-publisher/insights/tests -p test_heartbeat.py -v
+        run: |
+          python -m unittest discover -s social-publisher/insights/tests -p test_heartbeat.py -v
+          python -m unittest discover -s social-publisher/insights/tests -p test_x_public_metrics.py -v
       - name: Load previous aggregate feed
         run: |
           set -euo pipefail
@@ -43,6 +46,8 @@ jobs:
       - name: Export public aggregates; recent Facebook and Telegram checks every 30 minutes
         env:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+          COINOSWAP_X_BEARER_TOKEN: ${{ secrets.COINOSWAP_X_BEARER_TOKEN }}
+          COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
           RECENT: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
         run: |
           args=()

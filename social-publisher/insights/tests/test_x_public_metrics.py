@@ -1,0 +1,51 @@
+import sys,unittest
+from datetime import datetime,timedelta
+from pathlib import Path
+from unittest.mock import patch,Mock
+from urllib.error import HTTPError
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from x_public_metrics import collect,parse,apply,read,MAX_DAILY_IDS
+NOW=datetime.fromisoformat('2026-12-07T12:00:00+02:00')
+def receipt(i):
+    return dict(public_url='https://x.com/CoinoSwap/status/'+str(i),provider_post_id='buffer:'+str(i),published_at_sast=(NOW-timedelta(minutes=i)).isoformat())
+class XTests(unittest.TestCase):
+    def test_public_zero_is_valid_and_unknown_is_not_zero(self):
+        m=parse({'data':[{'id':'1','public_metrics':{'like_count':0,'impression_count':19,'reply_count':2,'quote_count':True}}]},['1'],NOW)
+        self.assertEqual(m['1']['values']['likes'],0)
+        self.assertIsNone(m['1']['values']['quotes'])
+        self.assertIsNone(m['1']['values']['saves'])
+        self.assertRaises(ValueError,parse,{'data':[{'id':'9','public_metrics':{}}]},['1'],NOW)
+    def test_disabled_does_not_read(self):
+        reader=Mock()
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):
+            state=collect({},NOW,'secret',reader=reader)
+        reader.assert_not_called()
+        self.assertEqual(state['status'],'disabled')
+    def test_limit_and_cooldown(self):
+        reader=Mock(return_value={})
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(i) for i in range(1,9)]):
+            state=collect({},NOW,'secret',reader=reader,enabled=True)
+            self.assertEqual(len(state['attempted_ids']),MAX_DAILY_IDS)
+            self.assertEqual(reader.call_count,1)
+            collect({'x_direct':state},NOW+timedelta(minutes=5),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_count,1)
+            state=collect({'x_direct':state},NOW+timedelta(minutes=30),'secret',reader=reader,enabled=True)
+            self.assertEqual(len(state['attempted_ids']),MAX_DAILY_IDS)
+            self.assertEqual(reader.call_count,2)
+            self.assertNotIn('secret',str(state))
+    def test_credit_failure_blocks_same_utc_day(self):
+        reader=Mock(side_effect=HTTPError('https://api.x.com',402,'credits',{},None))
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):
+            state=collect({},NOW,'secret',reader=reader,enabled=True)
+            self.assertTrue(state['blocked'])
+            collect({'x_direct':state},NOW+timedelta(hours=1),'secret',reader=reader,enabled=True)
+        self.assertEqual(reader.call_count,1)
+    def test_overlay_keeps_website_clicks_separate(self):
+        p=dict(platform='x',provider_post_id='buffer:1',metrics={'link_clicks':None,'likes':None},collected_at_sast=None)
+        state={'measurements':parse({'data':[{'id':'1','public_metrics':{'like_count':0,'impression_count':42}}]},['1'],NOW)}
+        apply([p],state,[receipt(1)])
+        self.assertEqual(p['metrics']['likes'],0)
+        self.assertEqual(p['impressions'],42)
+        self.assertIsNone(p['metrics']['link_clicks'])
+        self.assertEqual(p['metrics_source'],'X API v2 public metrics')
+if __name__=='__main__':unittest.main()
