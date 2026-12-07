@@ -1,6 +1,21 @@
 /* Read public aggregate feed only. No credentials, no social posting. */
 (() => {
 "use strict";
+
+const menuButton=document.getElementById("mobile-menu-toggle"),menuNav=document.getElementById("dashboard-navigation"),menuLabel=document.getElementById("mobile-menu-label");
+if(menuButton&&menuNav&&menuLabel){
+ const sidebar=menuButton.closest(".sidebar");
+ if(sidebar){
+  const setMenu=open=>{sidebar.classList.toggle("menu-open",open);menuButton.setAttribute("aria-expanded",String(open));menuLabel.textContent=open?"Close":"Menu";};
+  sidebar.classList.add("menu-enhanced");setMenu(false);
+  menuButton.addEventListener("click",()=>setMenu(menuButton.getAttribute("aria-expanded")!=="true"));
+  const links=[...menuNav.querySelectorAll("a[href^='#']")];
+  const markActive=()=>{const hash=window.location.hash||"#overview";for(const link of links){if(link.getAttribute("href")===hash)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");}};
+  for(const link of links)link.addEventListener("click",()=>{if(window.matchMedia("(max-width: 900px)").matches)setMenu(false);});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&menuButton.getAttribute("aria-expanded")==="true"){setMenu(false);menuButton.focus();}});
+  window.addEventListener("hashchange",markActive);markActive();
+ }
+}
 const url="https://raw.githubusercontent.com/Draztik99/coinoswap/dashboard-heartbeat/heartbeat.json";
 const platforms=["facebook","instagram","telegram","linkedin","x"];
 const colors=[["#367cf5","#e9498d","#22b5dd","#7aa6e8","#979ba2"],["#f5b942","#d99128","#7960d8","#737d88"],["#e9ae43","#545a65"]];
