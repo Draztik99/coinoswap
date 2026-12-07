@@ -71,7 +71,63 @@ function renderInsights(){
  siBreakdown("si-link-platforms",platforms.filter(p=>channel.value==="all"||channel.value===p).map(p=>[labels[p],siSum(rows.filter(r=>r.platform===p),"link_clicks")]));
  siBreakdown("si-link-series",[["Daily Rates","daily_rates"],["Why Swap","why_swap"],["Weekly Top Gainers","weekly_gainers"]].map(([label,k])=>[label,siSum(rows.filter(r=>r.campaign_key===k),"link_clicks")]));
 }
-if(period&&channel){period.addEventListener("change",renderInsights);channel.addEventListener("change",renderInsights);try{const initial=JSON.parse(document.getElementById("social-insights").dataset.posts);if(Array.isArray(initial)){insightRows=initial;renderInsights();}}catch(_){/* Wait for the verified live feed. */}}
+if(period&&channel){period.addEventListener("change",()=>{renderInsights();renderXAccount();});channel.addEventListener("change",()=>{renderInsights();renderXAccount();});try{const initial=JSON.parse(document.getElementById("social-insights").dataset.posts);if(Array.isArray(initial)){insightRows=initial;renderInsights();}}catch(_){/* Wait for the verified live feed. */}}
+
+
+let xAccountState=null;
+function renderXAccount(){
+ const a=xAccountState;if(!a)return;
+ const profile=a.profile,metrics=profile?.metrics||{};
+ siText("xa-status",profile?"Official X API · "+date(profile.at)+" · "+(a.status==="ok"?"connected":"last known counts retained"):"Account metrics unavailable");
+ siText("xa-followers",fmt(metrics.followers_count));siText("xa-followers-note",date(profile?.at));
+ siText("xa-following",fmt(metrics.following_count));siText("xa-post-count",fmt(metrics.tweet_count));
+ const daily=Object.entries(a.daily||{}).filter(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&integer(v.followers)).sort((a,b)=>a[0].localeCompare(b[0]));
+ const last=daily[daily.length-1],prior=daily[daily.length-2];
+ const growth=last&&prior?last[1].followers-prior[1].followers:null;
+ siText("xa-growth",growth===null?"N/A":(growth>0?"+":"")+growth.toLocaleString("en-ZA"));
+ siText("xa-growth-note",last&&prior?prior[0]+" → "+last[0]:"Requires two daily observations");
+ const trend=document.getElementById("xa-follower-trend");
+ if(trend&&daily.length)siBreakdown("xa-follower-trend",daily.slice(-7).map(([day,v])=>[day,{value:v.followers,available:1,total:1}]));
+ const combined=new Map();
+ for(const p of Object.values(a.history||{})){
+  if(!/^\d{1,25}$/.test(p.id)||!/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)||!p.values)continue;
+  combined.set(p.id,{id:p.id,day:p.date_sast,key:p.campaign_key,v:p.values,at:p.at});
+ }
+ for(const p of insightRows||[]){
+  if(p.platform!=="x"||!/^\d{1,25}$/.test(p.native_post_id||""))continue;
+  const old=combined.get(p.native_post_id),v={impressions:p.impressions,likes:p.metrics?.likes,reposts:p.reposts,comments:p.metrics?.comments,quotes:p.quotes,saves:p.metrics?.saves};
+  if(!old||Date.parse(p.collected_at_sast)>=Date.parse(old.at)){
+   const merged={...old?.v};for(const [k,n] of Object.entries(v))if(integer(n))merged[k]=n;
+   combined.set(p.native_post_id,{id:p.native_post_id,day:p.date_sast,key:p.campaign_key,v:merged,at:p.collected_at_sast});
+  }
+ }
+ const posts=[...combined.values()],measured=posts.filter(p=>integer(p.v.impressions));
+ siText("xa-sample",fmt(measured.length));siText("xa-sample-note",posts.length+" distinct posts in sample · "+Object.keys(a.history||{}).length+" imported");
+ const fields=["likes","reposts","comments","quotes","saves"],eligible=measured.filter(p=>p.v.impressions>0&&fields.every(k=>integer(p.v[k])));
+ const total=eligible.reduce((n,p)=>n+p.v.impressions,0),actions=eligible.reduce((n,p)=>n+fields.reduce((s,k)=>s+p.v[k],0),0);
+ siText("xa-engagement",total?(100*actions/total).toFixed(2)+"%":"N/A");
+ siText("xa-engagement-note","Public interactions / impressions · "+eligible.length+" comparable posts");
+ const totals=rows=>{const n=rows.filter(p=>integer(p.v.impressions));return {value:n.length?n.reduce((s,p)=>s+p.v.impressions,0):null,available:n.length,total:rows.length};};
+ const today=siDate(new Date()),day0=new Date(today+"T00:00:00Z");
+ const from=n=>new Date(day0.getTime()-(n-1)*86400000).toISOString().slice(0,10);
+ siBreakdown("xa-periods",[["Today",1],["Last 7 days",7],["Last 30 days",30]].map(([name,n])=>[name,totals(posts.filter(p=>p.day>=from(n)&&p.day<=today))]));
+ const labels={daily_rates:"Daily Rates",why_swap:"Why Swap",weekly_gainers:"Weekly Top Gainers",other:"Other posts"};
+ const [start,end]=siWindow();
+ siBreakdown("xa-campaigns",Object.entries(labels).map(([k,label])=>[label,totals(posts.filter(p=>p.key===k&&p.day>=start&&p.day<=end))]));
+ const body=document.getElementById("xa-top");
+ if(body){
+  body.replaceChildren();
+  for(const p of measured.sort((a,b)=>b.v.impressions-a.v.impressions).slice(0,10)){
+   const tr=document.createElement("tr");
+   for(const val of [p.day,labels[p.key]||"Other",fmt(p.v.impressions),fmt(p.v.likes),fmt(p.v.reposts),fmt(p.v.comments)]){const td=document.createElement("td");td.textContent=val;tr.append(td);}
+   const td=document.createElement("td"),link=document.createElement("a");link.href="https://x.com/CoinoSwap/status/"+p.id;link.target="_blank";link.rel="noopener noreferrer";link.textContent="View";td.append(link);tr.append(td);body.append(tr);
+  }
+  if(!measured.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No measured impressions available";tr.append(td);body.append(tr);}
+ }
+ siText("xa-history-note","History: "+Object.keys(a.history||{}).length+" imported posts · "+date(a.history_at)+". Cohorts show measured lifetime totals on posts published in each range, not all impressions earned during that period. Sample is incomplete; profile visits and website-specific clicks are not inferred.");
+ if(channel?.value==="x"){siText("si-followers",fmt(metrics.followers_count));siText("si-followers-note","Current account count · "+date(profile?.at));}
+ else{siText("si-followers","N/A");siText("si-followers-note","Account-level source not connected for all channels");}
+}
 
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
@@ -86,6 +142,7 @@ async function refresh(){
   if(observed<last){status.textContent="Feed older than displayed snapshot · latest build retained";status.className="hb-warn";updateHeader("warning","Heartbeat syncing");return;}
   last=observed;
   if(Array.isArray(d.posts)){insightRows=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object");renderInsights();}
+  xAccountState=d.x_account||null;renderXAccount();
   document.querySelectorAll(".kpi .card-value").forEach((el,i)=>{el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
   document.querySelectorAll(".platform-card").forEach((card,i)=>{
    const p=d.platforms[platforms[i]];if(!p)return;
