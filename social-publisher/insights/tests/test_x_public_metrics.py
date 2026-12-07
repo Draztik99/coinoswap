@@ -31,7 +31,8 @@ class XTests(unittest.TestCase):
             self.assertEqual(reader.call_count,1)
             state=collect({'x_direct':state},NOW+timedelta(minutes=30),'secret',reader=reader,enabled=True)
             self.assertEqual(len(state['attempted_ids']),MAX_DAILY_IDS)
-            self.assertEqual(reader.call_count,2)
+            self.assertEqual(reader.call_count,1)
+            self.assertEqual(state['status'],'budget_limited')
             self.assertNotIn('secret',str(state))
     def test_pilot_limit_never_exceeds_two_reads(self):
         reader=Mock(return_value={})
@@ -42,6 +43,18 @@ class XTests(unittest.TestCase):
             state=collect({'x_direct':state},NOW+timedelta(minutes=30),'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(len(state['attempted_ids']),2)
             self.assertLessEqual(len(reader.call_args.args[0]),2)
+    def test_unmeasured_post_first_and_no_same_day_rereads(self):
+        reader=Mock(return_value={})
+        state={'utc_day':'2026-12-07','attempted_ids':['1'],
+               'measurements':{'1':{'values':{'impressions':12},'at':NOW.isoformat()}},
+               'last_attempt':(NOW-timedelta(hours=1)).isoformat()}
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1),receipt(2),receipt(3)]):
+            result=collect({'x_direct':state},NOW,'secret',reader=reader,enabled=True,daily_limit=2)
+            self.assertEqual(reader.call_args.args[0],['2'])
+            self.assertEqual(result['attempted_ids'],['1','2'])
+            result=collect({'x_direct':result},NOW+timedelta(hours=1),'secret',reader=reader,enabled=True,daily_limit=2)
+            self.assertEqual(reader.call_count,1)
+            self.assertEqual(result['status'],'budget_limited')
     def test_credit_failure_blocks_same_utc_day(self):
         reader=Mock(side_effect=HTTPError('https://api.x.com',402,'credits',{},None))
         with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):

@@ -10,12 +10,15 @@ on:
       - feature/buffer-readback-resilience
       - feature/retain-measured-post-snapshots
       - feature/instagram-verified-insights
+      - feature/analytics-final-safe-recovery
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
       - "social-publisher/insights/dashboard.py"
       - "social-publisher/insights/heartbeat.js"
       - "social-publisher/insights/heartbeat.py"
+      - "social-publisher/insights/x_public_metrics.py"
+      - "social-publisher/insights/tests/test_x_public_metrics.py"
       - "social-publisher/insights/budgeted_buffer.py"
       - "social-publisher/insights/buffer_readback.py"
       - "social-publisher/insights/instagram_buffer.py"
