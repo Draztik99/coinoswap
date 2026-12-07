@@ -181,6 +181,7 @@ function refreshMergedPlatformCards(rows){
     tile.querySelector("small").textContent=average?"Measured posts only":vals.length+" / "+group.length+" available";return;
    }
    const vals=group.map(p=>metric(p,tile.dataset?.metric||fields[platform][j])).filter(integer);
+   if(tile.dataset?.optionalMetric==="true")tile.hidden=!vals.length;
    tile.querySelector("strong").textContent=fmt(vals.length?vals.reduce((a,b)=>a+b,0):null);
    tile.querySelector("small").textContent=vals.length+" / "+group.length+" available";
   });
@@ -222,7 +223,14 @@ if(download)download.addEventListener("click",event=>{
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="post-performance.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 
+function renderTelegramAccount(d){
+ const a=d.telegram_account,tile=document.getElementById("tg-subscriber-tile");if(!tile)return;
+ const at=Date.parse(a?.at),valid=integer(a?.subscribers)&&Number.isFinite(at)&&at<=Date.now()+60000&&a?.source==="Telegram public channel preview";
+ tile.hidden=!valid;if(!valid)return;
+ siText("tg-subscribers",fmt(a.subscribers));const stale=a.status!=="ok"||Date.now()-at>75*60000;siText("tg-subscriber-status",(stale?"Retained · ":"Observed · ")+date(a.at));
+}
 function renderSystemHealth(d){
+ renderTelegramAccount(d);
  const now=Date.now(),validAt=v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=now+60000;
  let attention=0;
  const rows=Array.isArray(insightRows)?insightRows:null;
@@ -244,7 +252,7 @@ function renderSystemHealth(d){
  for(const id of ["header-collection","health-collection"]){const el=document.getElementById(id);if(el){el.textContent=label;el.className=(id==="header-collection"?"header-chip ":"")+(attention?"collection-warn":"collection-good");}}
  if(Array.isArray(d.delivery))siText("health-publishing","Publishing receipts: "+fmt(d.delivery[0])+" verified today · "+fmt(d.delivery[1])+" recorded failures · "+fmt(d.delivery[2])+" pending (failure coverage limited)");
 }
-function healthUnavailable(){siText("header-collection","Collection status unverified");siText("health-collection","Feed unavailable; last collection status retained");}
+function healthUnavailable(){const tg=document.getElementById("tg-subscriber-status");if(tg)tg.textContent="Feed unavailable · last observation retained";siText("header-collection","Collection status unverified");siText("health-collection","Feed unavailable; last collection status retained");}
 
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
