@@ -56,6 +56,39 @@ def verified_receipts(docs):
     return output
 
 
+def verify_published_insights(row, post, channel):
+    """Read metrics on an already verified publication, without rewriting its receipt.
+
+    Captions and assets may be edited or normalized after publication. Analytics
+    attribution instead requires the original verified ID, channel, sent time
+    and native permalink to match. Initial publication verification remains strict.
+    """
+    if (row.get('status')!='PUBLISHED'
+            or row.get('verification')!='BUFFER_AUTOMATIC_SENT_READBACK'
+            or row.get('channel_id')!=CHANNEL_ID or row.get('organization_id')!=ORGANIZATION_ID
+            or channel.get('id')!=CHANNEL_ID or channel.get('organizationId')!=ORGANIZATION_ID
+            or post.get('id')!=row.get('buffer_post_id')
+            or post.get('channelId')!=CHANNEL_ID
+            or post.get('schedulingType')!='automatic' or post.get('status')!='sent'):
+        raise Block('Verified Instagram analytics identity mismatch')
+    try:
+        sent=datetime.fromisoformat(post['sentAt'].replace('Z','+00:00'))
+        original=datetime.fromisoformat(row['published_at_sast'])
+        if sent.utcoffset() is None or original.utcoffset() is None:
+            raise ValueError()
+        if sent.astimezone(SAST).isoformat(timespec='seconds')!=original.astimezone(SAST).isoformat(timespec='seconds'):
+            raise ValueError()
+        if original.astimezone(SAST).date().isoformat()!=row['date_sast']:
+            raise ValueError()
+        if delivery.instagram_url(post.get('externalLink'))!=delivery.instagram_url(row.get('public_url')):
+            raise ValueError()
+    except (ValueError,TypeError,KeyError,AttributeError,Block):
+        raise Block('Verified Instagram analytics time or permalink mismatch') from None
+    # Do not store current captions or assets. Report drift without exposing text.
+    return (post.get('text')!=row.get('caption') or
+            [a.get('id') for a in (post.get('assets') or []) if isinstance(a,dict)]!=[row.get('buffer_asset_id')])
+
+
 def snapshot(row, post, now):
     metrics = {field: None for field in FIELDS}
     observed = post.get('metricsUpdatedAt')
@@ -117,8 +150,12 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None):
                 print('Instagram optional metrics retry deferred; verified batch retained')
             if not isinstance(post, dict) or post.get('id') != row['buffer_post_id']:
                 raise Block('Stored Buffer post identity unavailable')
-            delivery.promote(row, post, channel)
-            delivery.persist(path, row)
+            if row['status']=='PUBLISHED':
+                if verify_published_insights(row,post,channel):
+                    print('Verified Instagram publication content differs; stable analytics identity matched; receipt preserved')
+            else:
+                delivery.promote(row, post, channel)
+                delivery.persist(path, row)
             if row['status'] == 'FAILED':
                 failed += 1
                 continue

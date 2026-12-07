@@ -7,7 +7,8 @@ import unittest
 from datetime import datetime
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from instagram_buffer import snapshot, verified_receipts, load_records, CHANNEL_ID, ORGANIZATION_ID
+from instagram_buffer import snapshot, verified_receipts, load_records, verify_published_insights, CHANNEL_ID, ORGANIZATION_ID
+from client import Block
 from model import AnalyticsError
 from dashboard import load_posts, render
 
@@ -15,6 +16,28 @@ NOW = datetime.fromisoformat('2026-12-06T14:10:00+02:00')
 
 
 class InstagramBufferTests(unittest.TestCase):
+    def test_verified_publication_identity_retains_edited_caption_and_asset(self):
+        row=dict(status='PUBLISHED',verification='BUFFER_AUTOMATIC_SENT_READBACK',channel_id=CHANNEL_ID,
+                 organization_id=ORGANIZATION_ID,buffer_post_id='buffer123',date_sast=NOW.date().isoformat(),
+                 published_at_sast=NOW.isoformat(),public_url='https://www.instagram.com/p/ABC/',
+                 caption='original',buffer_asset_id='asset1')
+        channel=dict(id=CHANNEL_ID,organizationId=ORGANIZATION_ID)
+        post=dict(id='buffer123',channelId=CHANNEL_ID,status='sent',schedulingType='automatic',
+                  sentAt=NOW.isoformat(),externalLink=row['public_url'],text='edited',assets=[{'id':'asset2'}])
+        original=dict(row)
+        self.assertTrue(verify_published_insights(row,post,channel))
+        self.assertEqual(row,original)
+        for patch in ({'id':'different'},{'channelId':'different'},{'status':'scheduled'},
+                      {'schedulingType':'notification'},{'sentAt':'2026-12-06T14:11:00+02:00'},
+                      {'externalLink':'https://www.instagram.com/p/OTHER/'}):
+            with self.assertRaises(Block):
+                verify_published_insights(row,{**post,**patch},channel)
+        with self.assertRaises(Block):
+            verify_published_insights({**row,'status':'ACCEPTED'},post,channel)
+        with self.assertRaises(Block):
+            verify_published_insights(row,post,{**channel,'organizationId':'different'})
+        self.assertFalse(verify_published_insights(row,{**post,'text':'original','assets':[{'id':'asset1'}]},channel))
+
     def test_zero_filled_missing_metrics_never_become_measured_zero(self):
         row = dict(campaign_key='daily_rates', post_name='Daily Prices', date_sast='2026-12-06',
             published_at_sast=NOW.isoformat(), public_url='https://www.instagram.com/p/ABC/', buffer_post_id='buffer123')
