@@ -45,8 +45,9 @@ def read(ids,token,now,opener=None):
         raw=response.read(MAX_RESPONSE+1)
     if len(raw)>MAX_RESPONSE: raise ValueError('Oversized response')
     return parse(json.loads(raw),ids,now)
-def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False):
+def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=MAX_DAILY_IDS):
     """Limit distinct attempted IDs per UTC day; preserve previous verified public counts."""
+    if type(daily_limit) is not int or not 1<=daily_limit<=MAX_DAILY_IDS: raise ValueError('Invalid daily limit')
     previous=previous or {}
     utc_day=now.astimezone(timezone.utc).date().isoformat()
     state=previous.get('x_direct',{})
@@ -76,9 +77,10 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False):
         i=post_id(r)
         if i in ids: continue
         if i not in attempted:
-            if len(attempted)>=MAX_DAILY_IDS: continue
+            if len(attempted)>=daily_limit: continue
             attempted.append(i)
         ids.append(i)
+        if len(ids)>=daily_limit: break
     if not ids:
         result['status']='no_recent_posts'
         return result
