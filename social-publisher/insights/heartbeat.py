@@ -88,7 +88,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
         if row.get('provider')=='Historical archive':
             row['metrics_source']='Archived verified observation'
         elif row.get('platform')=='facebook':
-            row['metrics_source']='Meta Graph API verified photo readback' if source=='Meta Graph API v27.0 verified photo readback' else 'Meta Graph API verified post' if row.get('collected_at_sast') else None
+            row['metrics_source']='Meta Graph API verified photo readback' if source in ('Meta Graph API v27.0 verified photo readback','Meta Graph API verified photo readback') else 'Meta Graph API verified post' if row.get('collected_at_sast') else None
         elif row.get('platform')=='telegram':
             row['metrics_source']='Telegram public post counters' if row.get('collected_at_sast') else None
         elif source=='X API v2 public metrics':
