@@ -1,6 +1,6 @@
 """CoinoSwap Social Analytics v1: strict, provenance-first post records.
 
-Pure data transformation. No Meta/Metricool requests and no publication actions.
+Pure data transformation. No provider requests and no publication actions.
 Zero is a measured zero, None is unavailable, never interchangeable.
 """
 from __future__ import annotations
@@ -12,10 +12,7 @@ from post_catalog import campaign_key, post_name
 
 SAST = ZoneInfo("Africa/Johannesburg")
 PAGE_ID = "108130358772133"
-METRICOOL_ID = "8283300"
 FIELDS = ("reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks")
-IG_FIELDS = ("IGPO02","IGPO03","IGPO04","IGPO06","IGPO08","IGPO10",
-             "IGPO12","IGPO13","IGPO14","IGPO15","IGPO27","IGPO28")
 
 
 class AnalyticsError(ValueError):
@@ -114,59 +111,3 @@ def facebook_post_snapshot(post: dict, receipt: dict, *, collected_at: datetime,
         "metric_status": "partial" if any(value is None for value in metrics.values()) else "complete",
     }
 
-
-def instagram_metricool_row(row: object, *, collected_at: datetime) -> dict:
-    """Metricool field IDs are mapped by an exact, versioned column order."""
-    if not isinstance(row, list) or len(row) != len(IG_FIELDS):
-        raise AnalyticsError("wrong Metricool Instagram field layout")
-    mapping = dict(zip(IG_FIELDS, row))
-    raw_stamp = mapping["IGPO02"]
-    if not isinstance(raw_stamp, str) or len(raw_stamp) != 14 or not raw_stamp.isdigit():
-        raise AnalyticsError("invalid Metricool post timestamp")
-    try:
-        published = datetime.strptime(raw_stamp, "%Y%m%d%H%M%S").replace(tzinfo=SAST)
-    except ValueError as exc:
-        raise AnalyticsError("invalid Metricool publication date") from exc
-    caption = mapping["IGPO03"]
-    if not isinstance(caption, str) or len(caption) > 10_000:
-        raise AnalyticsError("invalid Instagram caption")
-    pid = mapping["IGPO04"]
-    if not isinstance(pid, str) or not pid.isdecimal() or len(pid) > 30:
-        raise AnalyticsError("invalid Instagram post ID")
-    url = safe_url(mapping["IGPO06"], {"instagram.com", "www.instagram.com"})
-    def parse_int(field):
-        x = mapping[field]
-        if x is None or x == "":
-            return None
-        if not isinstance(x, str) or not x.isdecimal():
-            raise AnalyticsError("invalid Metricool measurement: " + field)
-        return count(int(x), field)
-    metrics = metric_values()
-    metrics["comments"] = parse_int("IGPO08")
-    metrics["interactions"] = parse_int("IGPO12")
-    metrics["likes"] = parse_int("IGPO13")
-    metrics["reach"] = parse_int("IGPO14")
-    metrics["saves"] = parse_int("IGPO15")
-    metrics["shares"] = parse_int("IGPO27")
-    metrics["views"] = parse_int("IGPO28")
-    engagement = mapping["IGPO10"]
-    if engagement is None or engagement == "":
-        engagement_1000 = None
-    else:
-        try:
-            engagement_1000 = float(engagement)
-            if not (0 <= engagement_1000 < 1_000_000):
-                raise ValueError
-        except (TypeError, ValueError) as exc:
-            raise AnalyticsError("invalid provider engagement per thousand") from exc
-    return {
-        "schema_version": 1, "platform": "instagram",
-        "campaign_key": campaign_key({"caption": caption}), "post_name": post_name({"caption": caption}),
-        "provider_post_id": pid, "date_sast": published.date().isoformat(),
-        "published_at_sast": published.isoformat(timespec="seconds"),
-        "collected_at_sast": stamp(collected_at), "public_url": url,
-        "source": "Metricool IG feed posts; CoinoSwap brand timezone Africa/Johannesburg",
-        "brand_id": METRICOOL_ID, "caption": caption,
-        "metrics": metrics, "provider_engagement_per_1000": engagement_1000,
-        "metric_status": "partial" if any(x is None for x in metrics.values()) else "complete",
-    }
