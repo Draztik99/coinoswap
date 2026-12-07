@@ -3,21 +3,30 @@ const FEED="https://raw.githubusercontent.com/Draztik99/coinoswap/dashboard-hear
 const WORKFLOW="https://api.github.com/repos/Draztik99/coinoswap/actions/workflows/coinoswap-analytics-heartbeat.yml";
 const DUE_MS=30*60*1000;
 const ACTIVE=new Set(["queued","in_progress","waiting","requested","pending"]);
-const opts={redirect:"error",cache:"no-store"};
+const opts={redirect:"error",headers:{"Cache-Control":"no-cache","Pragma":"no-cache"}};
+// Preserve the Workers runtime receiver rather than passing an unbound native fetch.
+const runtimeFetch=(url,options)=>globalThis.fetch(url,options);
+const FALLBACK_FEED="https://api.github.com/repos/Draztik99/coinoswap/contents/heartbeat.json?ref=dashboard-heartbeat";
 class ClockError extends Error {}
 async function call(request,stage,url,options){
   let response;
-  try{response=await request(url,options);}catch{throw new ClockError(stage+"_network_error");}
+  try{response=await request(url,options);}catch(e){const m=typeof e?.message==="string"?e.message:"";const kind=/illegal invocation/i.test(m)?"illegal_invocation":/unsupported cache mode/i.test(m)?"unsupported_cache_mode":e?.name==="TimeoutError"||e?.name==="AbortError"?"timeout":"network_error";throw new ClockError(stage+"_"+kind);}
   return response;
 }
 function fail(code){throw new ClockError(code);}
 async function readJson(response,stage){try{return await response.json();}catch{fail(stage+"_invalid_json");}}
 const githubHeaders=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"CoinoSwap-Analytics-Clock/1.0"});
 
-export async function tick(env,request=fetch,now=Date.now()){
-  // Check the actual persisted feed, never a Pages build or a fabricated timestamp.
-  const response=await call(request,"feed",FEED+"?clock="+now,{...opts,signal:AbortSignal.timeout(10000)});
-  if(!response.ok)fail("feed_http_"+response.status);
+export async function tick(env,request=runtimeFetch,now=Date.now()){
+  // Check persisted data, with a public GitHub Contents API fallback. Never send the token to either feed endpoint.
+  let response;
+  try{response=await call(request,"feed",FEED+"?clock="+now,{...opts,signal:AbortSignal.timeout(10000)});
+    if(!response.ok)fail("feed_http_"+response.status);
+  }catch(e){
+    console.warn("Heartbeat primary feed unavailable: "+(e instanceof ClockError?e.message:"unknown"));
+    response=await call(request,"feed_fallback",FALLBACK_FEED+"&clock="+now,{...opts,headers:{...opts.headers,Accept:"application/vnd.github.raw+json","User-Agent":"CoinoSwap-Analytics-Clock/1.0"},signal:AbortSignal.timeout(10000)});
+    if(!response.ok)fail("feed_fallback_http_"+response.status);
+  }
   const body=await response.text();
   if(body.length>2000000)fail("feed_oversized");
   let feed;try{feed=JSON.parse(body);}catch{fail("feed_invalid_json");}
@@ -27,7 +36,7 @@ export async function tick(env,request=fetch,now=Date.now()){
   if(age<DUE_MS)return {status:"fresh",age_minutes:Math.floor(age/60000)};
   const token=env?.GITHUB_ACTIONS_TOKEN;
   if(typeof token!=="string"||!token||/\s/.test(token))fail("github_secret_missing_or_invalid");
-  const headers=githubHeaders(token);
+  const headers={...opts.headers,...githubHeaders(token)};
   const runs=await call(request,"github_runs",WORKFLOW+"/runs?branch=main&per_page=20",{...opts,headers,signal:AbortSignal.timeout(10000)});
   if(!runs.ok)fail("github_runs_http_"+runs.status);
   const list=(await readJson(runs,"github_runs"))?.workflow_runs;
