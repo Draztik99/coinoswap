@@ -29,8 +29,10 @@ class CorporateDashboardTests(unittest.TestCase):
         self.assertEqual(len([e for e in events if e[1]=="weekly_gainers"]),1)
     def test_visual_sections_and_no_fake_traffic(self):
         html=render(posts=[post()],now=NOW)
-        for token in ('class="sidebar"','Platform share','Content type distribution','Metrics coverage','conic-gradient','Upcoming scheduled posts','First-party incoming traffic tracking is deferred','Publishing health today'):
+        for token in ('class="sidebar"','Platform share','Content type distribution','Posts with metric values','conic-gradient','Upcoming scheduled posts','First-party incoming traffic tracking is deferred','Publishing health today'):
             self.assertIn(token,html)
+        self.assertNotIn("Metrics coverage</h3>",html)
+        self.assertNotIn("Scheduled published today</div>",html)
         self.assertNotIn("<script>",html)
         self.assertNotIn("__SUNRISE__",html)
     def test_empty_donut(self):

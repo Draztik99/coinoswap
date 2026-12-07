@@ -7,7 +7,7 @@ const script=fs.readFileSync(require('node:path').join(__dirname,'..','heartbeat
 const names=['facebook','instagram','telegram','linkedin','x'];
 async function run({age=0,fail=false,older=false,account=false}={}){
  const ids={};
- for(const id of ['hb-status','hb-updated','header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
+ for(const id of ['hb-status','hb-updated','header-collection','health-collection','health-publishing',...names.map(n=>'health-'+n),'header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
  ids['hb-status'].dataset.buildAt=new Date(Date.now()-(older?0:120)*60000).toISOString();
  ids['header-updated'].textContent='Build time';
  const data={schema:1,generated_at:new Date(Date.now()-age*60000-1000).toISOString(),kpis:[0,0,0,0,0,0,0,'0 / 0'],platforms:Object.fromEntries(names.map(n=>[n,{posts:0,metrics:[1,2,3].map(()=>({value:null,available:0,total:0}))}]))};
@@ -61,3 +61,6 @@ test('mobile menu opens, closes on navigation and marks the active section',asyn
  linkHandlers.click();assert.equal(attributes["aria-expanded"],"false");
  handlers.click();handlers.keydown({key:"Escape"});assert.equal(attributes["aria-expanded"],"false");
 });
+
+test('fresh export without collector checks never reports analytics healthy',async()=>{const ids=await run();assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat active');assert.equal(ids['header-collection'].textContent,'Analytics: 5 sources need attention');assert.equal(ids['health-facebook'].textContent,'Check not recorded');});
+test('feed unavailable marks collection status unverified',async()=>{const ids=await run({fail:true});assert.equal(ids['header-collection'].textContent,'Collection status unverified');});

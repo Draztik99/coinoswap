@@ -113,35 +113,51 @@ def csv_report(posts: list[dict]) -> str:
     return buf.getvalue()
 
 
+def _buffer_summary(root: Path, platform: str):
+    path=root/"docs"/"social-analytics"/("buffer-summary-"+platform+".json")
+    try:
+        if path.is_symlink() or path.stat().st_size>8000:raise ValueError()
+        d=json.loads(path.read_text(encoding="utf-8"))
+        if d["platform"]!=platform:raise ValueError()
+        start=datetime.fromisoformat(d["start"]).date()
+        end=datetime.fromisoformat(d["end"]).date()
+        if (end-start).days!=29:raise ValueError()
+        stamp=datetime.fromisoformat(d["collected_at"])
+        if stamp.utcoffset() is None:raise ValueError()
+        m=d["metrics"]
+        if not isinstance(m,dict):raise ValueError()
+        return m,f"{start.isoformat()} – {end.isoformat()}",stamp.astimezone(SAST).strftime("%Y-%m-%d %H:%M SAST")
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+        return {},"Awaiting provider data","Not available"
+
+
+def _buffer_format(m,k):
+    n=m.get(k)
+    if type(n) not in (int,float) or not math.isfinite(n) or not 0<=n<=10**12:return "N/A"
+    return f"{n:.2f}%" if k=="engagementRate" else f"{int(n):,}" if int(n)==n else "N/A"
+
+
+def buffer_summary_card(root: Path, platform: str) -> str:
+    m,period,observed=_buffer_summary(root,platform)
+    if not m:
+        return '<p class="buffer-card-note">Buffer channel totals: awaiting provider data</p>'
+    values=[(label,_buffer_format(m,k)) for k,label in (("engagementRate","Engagement"),("reactions","Reactions"),("comments","Comments"))]
+    data=" · ".join(escape(label)+" <b>"+escape(value)+"</b>" for label,value in values if value!="N/A")
+    return ('<div class="buffer-card-note"><strong>Buffer 30-day channel totals</strong><br>'+escape(period)+'<br>'
+            +(data or "Engagement not supplied")+'<br>Updated: '+escape(observed)+'</div>')
+
+
 def buffer_summary_html(root: Path) -> str:
-    """Fixed provider period, not added to tracked publication-cohort totals."""
+    """Provider aggregates remain distinct from tracked publication totals."""
     rows=[]
     for platform,label in (("instagram","Instagram"),("linkedin","LinkedIn")):
-        path=root/"docs"/"social-analytics"/("buffer-summary-"+platform+".json")
-        def format_metric(m,k):
-            n=m.get(k)
-            if type(n) not in (int,float) or not math.isfinite(n) or not 0<=n<=10**12:return "N/A"
-            return f"{n:.2f}%" if k=="engagementRate" else f"{int(n):,}" if int(n)==n else "N/A"
-        try:
-            if path.is_symlink() or path.stat().st_size>8000:raise ValueError()
-            d=json.loads(path.read_text(encoding="utf-8"))
-            if d["platform"]!=platform:raise ValueError()
-            start=datetime.fromisoformat(d["start"]).date()
-            end=datetime.fromisoformat(d["end"]).date()
-            if (end-start).days!=29:raise ValueError()
-            stamp=datetime.fromisoformat(d["collected_at"])
-            if stamp.utcoffset() is None:raise ValueError()
-            m=d["metrics"]
-            if not isinstance(m,dict):raise ValueError()
-            period=f"{start.isoformat()} – {end.isoformat()}"
-            observed=stamp.astimezone(SAST).strftime("%Y-%m-%d %H:%M SAST")
-        except (OSError,ValueError,KeyError,TypeError,AttributeError):
-            m={};period="Awaiting provider data";observed="Not available"
-        cells=[label,period,*[format_metric(m,k) for k in ("postCount","reactions","comments","engagementRate","impressions","reach","views")],observed]
+        m,period,observed=_buffer_summary(root,platform)
+        cells=[label,period,*[_buffer_format(m,k) for k in ("postCount","reactions","comments","engagementRate","impressions","reach","views")],observed]
         rows.append("<tr>"+"".join("<td>"+escape(cell)+"</td>" for cell in cells)+"</tr>")
-    return ('<article class="chart-card" style="margin-top:14px"><h3>Buffer channel performance — latest 30-day provider window</h3>'
+    return ('<details class="diagnostic-fold"><summary>Buffer channel totals — full 30-day provider report</summary>'
             '<div class="table-scroll"><table><thead><tr><th>Channel</th><th>Provider date range</th><th>Posts</th><th>Reactions</th><th>Comments</th><th>Engagement</th><th>Impressions</th><th>Reach</th><th>Views</th><th>Provider updated</th></tr></thead><tbody>'
-            +"".join(rows)+'</tbody></table></div><p class="note">Provider-reported aggregates, not added to the tracked-post totals above. Includes the provider’s own channel scope and date window. Does not change with the publication filters. Buffer refreshes metrics daily; missing metrics remain N/A. X uses the official X API separately.</p></article>')
+            +"".join(rows)+'</tbody></table></div><p class="note">Provider channel scope and fixed date window; not added to tracked-post totals. Provider measurements may lag. X uses its official API.</p></details>')
+
 
 def build(*, root: Path, output: Path, environ: Mapping[str, str],
           at: datetime | None = None) -> dict:
@@ -178,6 +194,8 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         '</p>',
         1,
     )
+    for platform in ("instagram","linkedin"):
+        page = page.replace("<!--BUFFER_SUMMARY:"+platform+"-->",buffer_summary_card(root,platform),1)
     section_marker = '</div></section><section id="x-account-insights">'
     if page.count(section_marker) == 1:
         page = page.replace(section_marker, '</div>'+buffer_summary_html(root)+'</section><section id="x-account-insights">', 1)

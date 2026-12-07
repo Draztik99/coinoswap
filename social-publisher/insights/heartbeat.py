@@ -75,11 +75,20 @@ def main():
     p.add_argument('--collect-recent',action='store_true');p.add_argument('--collect-free-recent',action='store_true');a=p.parse_args()
     previous=json.loads(a.previous.read_text()) if a.previous and a.previous.exists() else {}
     now=datetime.now(SAST);checks={}
+    try:
+        buffer_health=json.loads(Path('docs/social-analytics/buffer-collection-health.json').read_text())
+        for name in ('instagram','linkedin'):
+            item=buffer_health.get(name,{})
+            at=stamp(item.get('at'))
+            if at and datetime.fromisoformat(at)<=now and item.get('status') in ('ok','partial','error'):
+                checks[name]={'at':at,'status':item['status']}
+    except (OSError,ValueError,TypeError,AttributeError):
+        pass
     last_attempt=stamp(previous.get('recent_attempt_at'))
     # Shared cadence gate covers both cron and independent workflow-run wakeups.
     recent=a.collect_recent and (not last_attempt or now-datetime.fromisoformat(last_attempt)>=timedelta(minutes=28))
     last_free=stamp(previous.get('free_attempt_at')) or last_attempt
-    free_recent=recent or (a.collect_free_recent and (not last_free or now-datetime.fromisoformat(last_free)>=timedelta(minutes=28)))
+    free_recent=(recent or a.collect_free_recent) and (not last_free or now-datetime.fromisoformat(last_free)>=timedelta(minutes=28))
     if free_recent:
         from facebook_collector import collect as fb
         from telegram_collector import collect as tg
@@ -107,6 +116,7 @@ def main():
             account=account_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',blocked=x_state.get('blocked',False),history_enabled=os.getenv('COINOSWAP_X_PRIVATE_PILOT_MODE')!='true')
         except Exception:
             account={**account,'status':'error'}
+    x_state={**x_state,'daily_limit':2 if os.getenv('COINOSWAP_X_PRIVATE_PILOT_MODE')=='true' else 3}
     data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts,account)
     data['recent_attempt_at']=now.isoformat(timespec='seconds') if recent else last_attempt
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
