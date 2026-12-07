@@ -1,0 +1,1 @@
+{"attempted_at": "2026-12-07T22:01:59+02:00", "observed_at": "2026-12-07T22:02:01+02:00", "requests": 6, "run_limit": 6, "slot": 124768, "status": "partial", "windows": {"2592000": {"quota": 3000, "remaining": 2645, "reset_seconds": 2476917}, "86400": {"quota": 600, "remaining": 555, "reset_seconds": 65080}, "900": {"quota": 150, "remaining": 141, "reset_seconds": 899}}}
