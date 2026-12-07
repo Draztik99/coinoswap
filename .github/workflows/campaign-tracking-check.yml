@@ -1,0 +1,23 @@
+name: CoinoSwap First-party campaign tracking — offline checks (NO POST)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'social-publisher/campaign-tracking/**'
+      - '.github/workflows/campaign-tracking-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          cd social-publisher/campaign-tracking
+          python -m unittest discover -v
+          node --check arrival.js
+          node --test arrival-handler.test.mjs
