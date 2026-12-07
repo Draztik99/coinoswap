@@ -1,8 +1,8 @@
 name: CoinoSwap Analytics — Lightweight Heartbeat (NO POST)
 on:
   schedule:
-    - cron: '0,10,15,20,25,30,40,45,50,55 * * * *'
-    - cron: '5,35 * * * *'
+    # Offset from the top of the hour; cadence gates prevent duplicate reads.
+    - cron: '7,37 * * * *'
   push:
     branches: [main]
     paths:
@@ -16,6 +16,7 @@ on:
       - 'docs/social-analytics/buffer-collection-health.json'
       - 'docs/social-analytics/buffer-summary-*.json'
       - '.github/workflows/coinoswap-analytics-heartbeat.yml'
+      - 'ops/analytics-heartbeat-recovery.json'
   workflow_run:
     workflows: ['CoinoSwap Daily Rates — Generate + Direct Facebook', 'CoinoSwap Social Analytics — Read-Only Daily Collector', 'CoinoSwap Buffer Insights — On-demand Read Only (NO POST)', 'CoinoSwap Weekly Top Gainers — Direct Facebook', 'CoinoSwap Instagram — Buffer Publishing', 'CoinoSwap LinkedIn — Buffer Publishing', 'CoinoSwap X — Buffer Publishing', 'CoinoSwap Telegram — Independent Daily Prices', 'CoinoSwap Telegram — Independent Campaigns']
     types: [completed]
