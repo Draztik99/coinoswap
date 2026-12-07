@@ -50,16 +50,18 @@ jobs:
             code=$?
             test "$code" = 2
           fi
-      - name: Export aggregates (pushes never call social APIs; scheduled recent checks every 30 minutes)
+      - name: Export aggregates (bounded free refresh and scheduled public X checks)
         env:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
           COINOSWAP_X_BEARER_TOKEN: ${{ secrets.COINOSWAP_X_BEARER_TOKEN }}
           COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
           COINOSWAP_X_PRIVATE_PILOT_MODE: ${{ vars.COINOSWAP_X_PRIVATE_PILOT_MODE }}
+          FREE_RECENT: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'true' || 'false' }}
           RECENT: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run' || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
         run: |
           args=()
           if [ "$RECENT" = true ]; then args+=(--collect-recent); fi
+          if [ "$FREE_RECENT" = true ]; then args+=(--collect-free-recent); fi
           python social-publisher/insights/heartbeat.py --previous "$RUNNER_TEMP/previous-heartbeat.json" --output "$RUNNER_TEMP/heartbeat.json" "${args[@]}"
       - name: Update data-only branch on change or 30-minute freshness record
         run: |
