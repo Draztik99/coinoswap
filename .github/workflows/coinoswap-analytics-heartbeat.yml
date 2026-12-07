@@ -14,6 +14,7 @@ on:
       - 'social-publisher/insights/facebook_collector.py'
       - 'social-publisher/insights/telegram_collector.py'
       - 'docs/social-analytics/buffer-collection-health.json'
+      - 'docs/social-analytics/buffer-api-usage.json'
       - 'docs/social-analytics/buffer-summary-*.json'
       - '.github/workflows/coinoswap-analytics-heartbeat.yml'
       - 'ops/analytics-heartbeat-recovery.json'
