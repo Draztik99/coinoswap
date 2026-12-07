@@ -141,18 +141,18 @@ def main():
     try:
         x_receipts=verified_receipts(Path('docs'))
         if recent:
-            x_state=x_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',daily_limit=2 if os.getenv('COINOSWAP_X_PRIVATE_PILOT_MODE')=='true' else 3)
-            checks['x']=dict(at=x_state.get('last_attempt') or now.isoformat(timespec='seconds'),status=x_state['status'])
+            x_state=x_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',daily_limit=2)
+            checks['x']=dict(at=now.isoformat(timespec='seconds'),status=x_state['status'])
     except Exception:
         checks['x']=dict(at=now.isoformat(timespec='seconds'),status='error')
     account=previous.get('x_account',{})
     if recent:
         from x_account_metrics import collect as account_collect
         try:
-            account=account_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',blocked=x_state.get('blocked',False),history_enabled=os.getenv('COINOSWAP_X_PRIVATE_PILOT_MODE')!='true')
+            account=account_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',blocked=x_state.get('blocked',False),history_enabled=False)
         except Exception:
             account={**account,'status':'error'}
-    x_state={**x_state,'daily_limit':2 if os.getenv('COINOSWAP_X_PRIVATE_PILOT_MODE')=='true' else 3}
+    x_state={**x_state,'daily_limit':2}
     data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts,account)
     data['recent_attempt_at']=now.isoformat(timespec='seconds') if recent else last_attempt
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
