@@ -15,6 +15,9 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
+import math
+from html import escape
 import os
 import shutil
 from datetime import datetime
@@ -105,6 +108,36 @@ def csv_report(posts: list[dict]) -> str:
     return buf.getvalue()
 
 
+def buffer_summary_html(root: Path) -> str:
+    """Fixed provider period, not added to tracked publication-cohort totals."""
+    rows=[]
+    for platform,label in (("instagram","Instagram"),("linkedin","LinkedIn")):
+        path=root/"docs"/"social-analytics"/("buffer-summary-"+platform+".json")
+        def format_metric(m,k):
+            n=m.get(k)
+            if type(n) not in (int,float) or not math.isfinite(n) or not 0<=n<=10**12:return "N/A"
+            return f"{n:.2f}%" if k=="engagementRate" else f"{int(n):,}" if int(n)==n else "N/A"
+        try:
+            if path.is_symlink() or path.stat().st_size>8000:raise ValueError()
+            d=json.loads(path.read_text(encoding="utf-8"))
+            if d["platform"]!=platform:raise ValueError()
+            start=datetime.fromisoformat(d["start"]).date()
+            end=datetime.fromisoformat(d["end"]).date()
+            if (end-start).days!=29:raise ValueError()
+            stamp=datetime.fromisoformat(d["collected_at"])
+            if stamp.utcoffset() is None:raise ValueError()
+            m=d["metrics"]
+            if not isinstance(m,dict):raise ValueError()
+            period=f"{start.isoformat()} – {end.isoformat()}"
+            observed=stamp.astimezone(SAST).strftime("%Y-%m-%d %H:%M SAST")
+        except (OSError,ValueError,KeyError,TypeError,AttributeError):
+            m={};period="Awaiting provider data";observed="Not available"
+        cells=[label,period,*[format_metric(m,k) for k in ("postCount","reactions","comments","engagementRate","impressions","reach","views")],observed]
+        rows.append("<tr>"+"".join("<td>"+escape(cell)+"</td>" for cell in cells)+"</tr>")
+    return ('<article class="chart-card" style="margin-top:14px"><h3>Buffer channel performance — latest 30-day provider window</h3>'
+            '<div class="table-scroll"><table><thead><tr><th>Channel</th><th>Provider date range</th><th>Posts</th><th>Reactions</th><th>Comments</th><th>Engagement</th><th>Impressions</th><th>Reach</th><th>Views</th><th>Provider updated</th></tr></thead><tbody>'
+            +"".join(rows)+'</tbody></table></div><p class="note">Provider-reported aggregates, not added to the tracked-post totals above. Includes the provider’s own channel scope and date window. Does not change with the publication filters. Buffer refreshes metrics daily; missing metrics remain N/A. X uses the official X API separately.</p></article>')
+
 def build(*, root: Path, output: Path, environ: Mapping[str, str],
           at: datetime | None = None) -> dict:
     root = Path(root).resolve()
@@ -140,6 +173,9 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         '</p>',
         1,
     )
+    section_marker = '</div></section><section id="x-account-insights">'
+    if page.count(section_marker) == 1:
+        page = page.replace(section_marker, '</div>'+buffer_summary_html(root)+'</section><section id="x-account-insights">', 1)
     page = page.replace("</body>", '<script src="/assets/heartbeat.js" defer></script></body>', 1)
     if private_ui:
         marker = '</article></section>\n<section id="insights">'
