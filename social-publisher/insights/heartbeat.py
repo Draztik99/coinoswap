@@ -206,7 +206,7 @@ def main():
             if all(type(v) is int for v in (q,r,t)) and 0<=r<=q<=1000000 and 0<=t<=int(key):
                 windows[key]={'quota':q,'remaining':r,'reset_seconds':t}
         status=usage.get('status')
-        data['buffer_usage']={'observed_at':stamp(usage.get('observed_at')),'attempted_at':stamp(usage.get('attempted_at')),'windows':windows,'requests':usage['requests'] if type(usage.get('requests')) is int and 0<=usage['requests']<=6 else None,'run_limit':6,'status':status if status in ('attempted','ok','partial','publishing_reserve','quota_headers_unavailable','rate_limited') else 'unknown'}
+        data['buffer_usage']={'observed_at':stamp(usage.get('observed_at')),'attempted_at':stamp(usage.get('attempted_at')),'windows':windows,'requests':usage['requests'] if type(usage.get('requests')) is int and 0<=usage['requests']<=6 else None,'run_limit':6,'four_hour_enabled':usage.get('exact_batch_validated') is True,'status':status if status in ('attempted','ok','partial','publishing_reserve','quota_headers_unavailable','rate_limited') else 'unknown'}
     except (OSError,ValueError,TypeError,AttributeError,KeyError):
         data['buffer_usage']=previous.get('buffer_usage',{})
     a.output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
