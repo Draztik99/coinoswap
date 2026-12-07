@@ -300,3 +300,19 @@ class DashboardTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+class MeasuredSnapshotRetentionTests(unittest.TestCase):
+    def test_empty_later_snapshot_does_not_erase_valid_counts(self):
+        import tempfile,json
+        from pathlib import Path
+        from dashboard import select_latest_snapshots
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            base={'platform':'instagram','provider_post_id':'buffer:123','metrics':{'views':9},'collected_at_sast':'2026-12-07T12:00:00+02:00'}
+            (root/'1.json').write_text(json.dumps(base))
+            (root/'2.json').write_text(json.dumps({**base,'metrics':{'views':None},'collected_at_sast':'2026-12-07T13:00:00+02:00'}))
+            self.assertEqual(select_latest_snapshots(root)[('instagram','buffer:123')],base)
+            zero={**base,'metrics':{'views':0},'collected_at_sast':'2026-12-07T14:00:00+02:00'}
+            (root/'3.json').write_text(json.dumps(zero))
+            self.assertEqual(select_latest_snapshots(root)[('instagram','buffer:123')],zero)
