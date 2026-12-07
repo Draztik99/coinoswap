@@ -24,7 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Mapping
 
-from dashboard import load_posts, render, copy_logo, load_delivery_states
+from dashboard import load_posts, render, copy_logo, load_delivery_states, _slot_label
 from model import FIELDS, SAST
 from post_catalog import campaign_key, post_name
 
@@ -64,6 +64,8 @@ COLUMNS = (
     "platform", "post_name", "campaign_key", "post_date_sast", "published_time_sast", "provider_post_id",
     "publication_status", "reach", "unique_viewers", "views", "reactions", "likes",
     "comments", "shares", "saves", "interactions", "link_clicks", "impressions", "reposts", "clicks", "public_post_url",
+    "provider", "publication_mode", "scheduled_slot_sast", "metrics_collected_sast", "metrics_fetched_sast",
+    "metric_status", "metrics_source", "native_post_id", "quotes",
 )
 
 
@@ -103,6 +105,9 @@ def csv_report(posts: list[dict]) -> str:
                 "saves","interactions","link_clicks"
             )),
             post.get("impressions"), post.get("reposts"), post.get("clicks"), post["public_url"],
+            post.get("provider"), post.get("mode"), _slot_label(post), post.get("collected_at_sast"),
+            post.get("fetched_at_sast"), post.get("metric_status"), post.get("metrics_source"),
+            post.get("native_post_id"), post.get("quotes"),
         )
         writer.writerow([_safe_csv(x) for x in row])
     return buf.getvalue()
