@@ -1,7 +1,7 @@
 """Small, public aggregate-only feed; no social publishing or private events."""
 import argparse,json,os,math
 from pathlib import Path
-from datetime import datetime,timedelta
+from datetime import datetime,timedelta,timezone
 from dashboard import load_posts,load_delivery_states,upcoming_slots,scheduled_publication,_timestamp,_has_metric_values,PLATFORM_NAMES,_slot_label
 from model import SAST,FIELDS
 from post_catalog import campaign_key,post_name,POST_NAMES
@@ -122,6 +122,13 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
         coverage=[measured,len(rows)-measured],delivery=[len(current),failed,pending],link_clicks=metrics(rows,'link_clicks'),
         checks={**previous.get('checks',{}),**checks},posts=rows,x_direct=x_direct if x_direct is not None else previous.get('x_direct',{}),x_account=x_account if x_account is not None else previous.get('x_account',{}))
 
+def exhausted_x_budget(state,now):
+    """Local budget evaluation only; never represents a provider request."""
+    ids=state.get('attempted_ids')
+    return (state.get('utc_day')==now.astimezone(timezone.utc).date().isoformat()
+            and isinstance(ids,list) and len(set(i for i in ids if isinstance(i,str) and i.isdigit()))>=2
+            and not state.get('blocked') and state.get('status') in ('ok','partial','budget_limited','already_sampled'))
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--previous',type=Path);p.add_argument('--output',required=True,type=Path)
     p.add_argument('--collect-recent',action='store_true');p.add_argument('--collect-free-recent',action='store_true');a=p.parse_args()
@@ -169,6 +176,15 @@ def main():
         except Exception:
             account={**account,'status':'error'}
     x_state={**x_state,'daily_limit':2}
+    if (exhausted_x_budget(x_state,now) and
+            os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true' and
+            os.getenv('COINOSWAP_X_BEARER_TOKEN') and
+            (checks.get('x') or previous.get('checks',{}).get('x',{})).get('status') in ('ok','partial','budget_limited','already_sampled')):
+        # Preserve the actual collector check timestamp and report a separate
+        # local budget evaluation; no API read is implied by a fresh export.
+        x_state['budget_evaluated_at']=now.isoformat(timespec='seconds')
+    else:
+        x_state.pop('budget_evaluated_at',None)
     data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts,account)
     data['recent_attempt_at']=now.isoformat(timespec='seconds') if recent else last_attempt
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
