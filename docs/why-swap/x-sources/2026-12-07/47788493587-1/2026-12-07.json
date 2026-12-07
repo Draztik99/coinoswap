@@ -1,0 +1,17 @@
+{
+  "coin_key": "04-ZEC",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "1841686bfb6ec0ac0d5ded5568049cb9fe39ccfa085a1e7737cdb7bb17ca5d51",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "04-ZEC"
+  },
+  "caption": "Why swap Zcash ($ZEC) on CoinoSwap?\n\nNo-KYC options, depending on provider and route.\nCompare exchange offers in one place.\n\nYour wallet. Your choice. Compare and swap.\n\nhttps://www.coinoswap.com/\n\n#CoinoSwap",
+  "ticker": "ZEC",
+  "coin_name": "Zcash",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-07",
+  "mode": "INDEPENDENT_X",
+  "image_sha256": "1841686bfb6ec0ac0d5ded5568049cb9fe39ccfa085a1e7737cdb7bb17ca5d51"
+}
