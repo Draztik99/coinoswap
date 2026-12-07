@@ -43,11 +43,17 @@ class Buffer:
             'Content-Type': 'application/json', **(headers or {})})
         try:
             with self.opener.open(request, timeout=45) as response:
+                observer = getattr(self, '_observe_rate_limits', None)
+                if observer is not None and url == 'https://api.buffer.com':
+                    observer(response.headers)
                 raw = response.read(2_000_001)
             if len(raw) > 2_000_000:
                 raise Block('Buffer response oversized')
             return json.loads(raw)
         except HTTPError as exc:
+            observer = getattr(self, '_observe_rate_limits', None)
+            if observer is not None and url == 'https://api.buffer.com':
+                observer(exc.headers)
             raise Block(f'Buffer HTTP {exc.code}; inspect permissions or reservation before retry') from None
         except Block:
             raise

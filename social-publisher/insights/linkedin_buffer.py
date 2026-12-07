@@ -84,12 +84,12 @@ def snapshot(r,post,now):
     # Shares and reposts can overlap; do not manufacture interaction totals.
     return dict(schema_version=1,platform='linkedin',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified LinkedIn company post',metric_status=('partial' if any(v is not None for v in list(metrics.values())+list(extra.values())) else ('awaiting_initial_sync' if now-datetime.fromisoformat(r['published_at_sast'])<timedelta(hours=48) else 'metrics_unavailable')))
 
-def collect(docs=ROOT/'docs',now=None,api=None):
+def collect(docs=ROOT/'docs',now=None,api=None,verified_channel=None):
     now=now or datetime.now(SAST)
     rows=load_records(docs)
     if not rows: return dict(status='NO_POSTS',records=0,snapshots=0,failures=0)
     api=api or Buffer()
-    channel=target(api)
+    channel=verified_channel if verified_channel is not None else target(api)
     batch=api.posts(channel,metrics=True,since=(now-timedelta(days=31)).isoformat(),statuses=['scheduled','sending','sent','error'])
     byid={p['id']:p for p in batch}
     count=failed=pending=0

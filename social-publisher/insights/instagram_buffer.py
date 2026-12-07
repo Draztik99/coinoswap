@@ -121,13 +121,13 @@ def snapshot(row, post, now):
     return result
 
 
-def collect(*, docs=ROOT / 'docs', now=None, api=None):
+def collect(*, docs=ROOT / 'docs', now=None, api=None, verified_channel=None):
     now = now or datetime.now(SAST)
     records = load_records(docs)
     if not records:
         return {'status': 'NO_VERIFIED_BUFFER_POSTS', 'records': 0, 'snapshots': 0}
     api = api or Buffer()
-    channel = api.target()
+    channel = verified_channel if verified_channel is not None else api.target()
     if 'viewInsights' not in channel.get('allowedActions', []):
         raise Block('Instagram insights access unavailable')
     # Fetch a month's status/metrics in one bounded paginated batch, not one
