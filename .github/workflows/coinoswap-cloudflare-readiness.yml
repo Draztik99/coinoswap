@@ -5,6 +5,7 @@ on:
       - feature/cloudflare-pages-analytics-access-gate
       - feature/dashboard-v23-consolidation
       - feature/analytics-engagement-recovery
+      - feature/telegram-subscriber-insights
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
@@ -13,6 +14,8 @@ on:
       - "social-publisher/insights/heartbeat.py"
       - "social-publisher/insights/budgeted_buffer.py"
       - "social-publisher/insights/facebook_collector.py"
+      - "social-publisher/insights/telegram_collector.py"
+      - "social-publisher/insights/tests/test_heartbeat.py"
       - "social-publisher/insights/tests/test_facebook_collector.py"
       - "social-publisher/insights/tests/test_header_heartbeat.cjs"
       - "social-publisher/insights/tests/test_dashboard.py"
