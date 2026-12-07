@@ -8,6 +8,7 @@ sys.path.insert(0,str(ROOT/'social-publisher/buffer_instagram'))
 from client import Buffer,Block
 from model import SAST,FIELDS,AnalyticsError
 from post_catalog import FOLDERS,POST_NAMES
+from buffer_readback import prioritize, read_post
 CHANNEL_ID='6b154be75ead0a865d310410'
 ORG_ID='6b154a0d1b96fdd2e6ef9435'
 PAGE='https://www.linkedin.com/company/104669673'
@@ -92,12 +93,13 @@ def collect(docs=ROOT/'docs',now=None,api=None):
     batch=api.posts(channel,metrics=True,since=(now-timedelta(days=31)).isoformat(),statuses=['scheduled','sending','sent','error'])
     byid={p['id']:p for p in batch}
     count=failed=pending=0
-    for path,r in rows:
+    for path,r in prioritize(rows,byid):
         try:
             if r['status']=='PUBLISHED' and now-datetime.fromisoformat(r['published_at_sast'])>timedelta(days=30): continue
-            post=byid.get(r['buffer_post_id'])
-            if post is None or (r['status']=='PUBLISHED' and now-datetime.fromisoformat(r['published_at_sast'])<timedelta(hours=48) and not any(isinstance(m,dict) and m.get('unit')=='count' and isinstance(m.get('value'),(int,float)) and m['value']>0 for m in (post.get('metrics') or []))):
-                post=api.post(r['buffer_post_id'],metrics=True)
+            post,deferred=read_post(api,r,byid.get(r['buffer_post_id']),now,grace_hours=48)
+            if deferred:
+                failed+=1
+                print('LinkedIn optional metrics retry deferred; verified batch retained')
             reconcile(r,post)
             temp=path.with_suffix('.tmp')
             temp.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
