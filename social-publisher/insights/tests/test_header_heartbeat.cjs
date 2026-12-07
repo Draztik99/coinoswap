@@ -32,7 +32,9 @@ async function run({age=0,fail=false,older=false,account=false,telegram=false,bu
   data.posts=[{...row,native_post_id:'123456789',metrics:{likes:1,comments:0,saves:0},impressions:57,reposts:0,quotes:0,collected_at_sast:data.generated_at}];
   data.x_account={status:'ok',profile:{at:data.generated_at,metrics:{followers_count:2901,following_count:134,tweet_count:551}},daily:{},history:{}};
  }
- const document={hidden:false,getElementById:id=>ids[id]||null,querySelectorAll:()=>[],querySelector:()=>null,addEventListener:()=>{}};
+ const value={textContent:"0 / 2"},kpi={dataset:{kpi:"7"},querySelector:s=>s===".card-value"?value:null};
+ ids.coverage=value;
+ const document={hidden:false,getElementById:id=>ids[id]||null,querySelectorAll:s=>s===".kpi[data-kpi]"?[kpi]:[],querySelector:s=>s==='.kpi[data-kpi="7"]'?kpi:null,addEventListener:()=>{}};
  vm.runInNewContext(script,{document,Date,Intl,AbortSignal,setInterval:()=>{},fetch:async()=>{if(fail)throw Error('network');return {ok:true,text:async()=>JSON.stringify(data)};}});
  await new Promise(resolve=>setImmediate(resolve));
  return ids;
@@ -49,6 +51,7 @@ test('older export supplies X account and measured posts without removing newer 
  assert.equal(ids['xa-post-count'].textContent,'551');
  assert.equal(ids['si-posts'].textContent,'2');
  assert.equal(ids['si-impressions'].textContent,'69');
+ assert.equal(ids.coverage.textContent,'2 / 2');
  assert.match(ids['header-updated'].textContent,/SAST$/);
 });
 
@@ -78,3 +81,5 @@ test('Telegram subscriber count is a distinct live channel metric',async()=>{con
 
 test('Buffer channel aggregates refresh without a dashboard rebuild',async()=>{const ids=await run({buffer:true});assert.match(ids['buffer-card-instagram'].fields['[data-buffer-values]'].textContent,/11.11%/);assert.equal(ids['buffer-row-instagram'].cells[4].textContent,'0');assert.equal(ids['buffer-row-instagram'].cells[6].textContent,'N/A');});
 test('Older Buffer observation cannot replace a newer build value',async()=>{const ids=await run({buffer:true,newerBuffer:true});assert.equal(ids['buffer-card-instagram'].fields['[data-buffer-values]'].textContent,'Build value');});
+
+test('newer feed coverage uses reconciled post inventory',async()=>{const ids=await run({account:true});assert.equal(ids.coverage.textContent,'1 / 1');});
