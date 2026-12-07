@@ -17,6 +17,7 @@ delivery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(delivery)
 from model import SAST, FIELDS, AnalyticsError
 from post_catalog import FOLDERS, POST_NAMES
+from buffer_readback import prioritize, read_post
 
 
 def load_records(docs):
@@ -103,21 +104,17 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None):
     by_id = {post['id']: post for post in batch}
     failed = 0
     count = 0
-    for path, row in records:
+    for path, row in prioritize(records,by_id):
         try:
             if row['channel_id'] != channel['id'] or row['organization_id'] != channel['organizationId']:
                 raise Block('Stored Instagram channel mismatch')
             # Metrics refresh for 30 days; preserve older snapshots without wasting API calls.
             if row['status'] == 'PUBLISHED' and now - datetime.fromisoformat(row['published_at_sast']) > timedelta(days=30):
                 continue
-            post = by_id.get(row['buffer_post_id'])
-            if post is None:
-                # Fresh posts may not yet be indexed in the list query. Read the exact verified ID.
-                post = api.post(row['buffer_post_id'], metrics=True)
-            elif (row['status'] == 'PUBLISHED' and now - datetime.fromisoformat(row['published_at_sast']) < timedelta(hours=24)
-                  and not any(isinstance(m, dict) and m.get('unit') == 'count' and isinstance(m.get('value'), (int, float)) and m['value'] > 0 for m in (post.get('metrics') or []))):
-                # Bounded exact-post read for recent empty/zero-filled batch results.
-                post = api.post(row['buffer_post_id'], metrics=True)
+            post, deferred = read_post(api,row,by_id.get(row['buffer_post_id']),now,grace_hours=24)
+            if deferred:
+                failed += 1
+                print('Instagram optional metrics retry deferred; verified batch retained')
             if not isinstance(post, dict) or post.get('id') != row['buffer_post_id']:
                 raise Block('Stored Buffer post identity unavailable')
             delivery.promote(row, post, channel)
