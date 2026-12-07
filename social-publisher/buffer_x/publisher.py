@@ -46,6 +46,35 @@ def read_tag(tag):
     if result.returncode not in (0,2): raise Block('Reservation lookup failed')
     return result.returncode==0
 
+def related_why_post(receipts, now, coin_key):
+    """Most recent earlier, verified CoinoSwap X Why Swap post only."""
+    candidates=[]
+    for path in Path(receipts).glob('*.json'):
+        try:
+            if path.is_symlink() or path.stat().st_size>64000: continue
+            r=json.loads(path.read_text())
+            if (r.get('status')!='PUBLISHED' or r.get('verification')!='BUFFER_AUTOMATIC_SENT_READBACK'
+                or r.get('platform')!='x' or r.get('provider')!='Buffer'
+                or r.get('channel_id')!=CHANNEL_ID or r.get('organization_id')!=ORG_ID
+                or r.get('campaign_key')!='why_swap' or r.get('date_sast')!=path.stem
+                or not re.fullmatch(r'[0-9]{2}-[A-Z0-9]+',r.get('coin_key',''))
+                or r['coin_key']==coin_key
+                or not re.fullmatch(r'[a-zA-Z0-9_-]{6,100}',r.get('buffer_post_id',''))
+                or not re.fullmatch(r'[0-9a-f]{64}',r.get('source_image_sha256',''))):
+                continue
+            stamp=datetime.fromisoformat(r['published_at_sast'])
+            if stamp.utcoffset() is None or stamp.astimezone(SAST).date().isoformat()!=path.stem or stamp>=now:
+                continue
+            if stamp.astimezone(SAST).date()>=now.astimezone(SAST).date(): continue
+            u=urlsplit(r['public_url'])
+            match=re.fullmatch(r'/coinoswap/status/([0-9]{1,25})/?',u.path,re.I)
+            if u.scheme!='https' or u.netloc not in ('x.com','www.x.com','twitter.com','www.twitter.com') or not match:
+                continue
+            candidates.append((stamp,'https://x.com/CoinoSwap/status/'+match.group(1)))
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            continue
+    return max(candidates)[1] if candidates else None
+
 def why_source(now, folder):
     from why_swap import QUEUE, coin_key, approved_artwork, caption, next_coin
     base=ROOT/'docs/why-swap'
@@ -59,7 +88,7 @@ def why_source(now, folder):
     while index<len(QUEUE) and coin_key(index) in seen: index+=1
     if index==len(QUEUE): return None
     png,brand=approved_artwork(base,index)
-    return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day),ticker=QUEUE[index][0],coin_name=QUEUE[index][1]),png,None
+    return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day),ticker=QUEUE[index][0],coin_name=QUEUE[index][1],related_post_url=related_why_post(base/'x-publications',now,coin_key(index))),png,None
 
 def weighted_length(text):
     # Conservative bound: HTTPS URL uses 23 weighted characters; all non-ASCII
@@ -81,11 +110,19 @@ def x_caption(series,audit,context,now):
               + "\n".join(features(audit['ticker'], compact=True)))
     else:
         body='📈 CoinoSwap Weekly Top Gainers\n\n'+'\n'.join(f"${c['symbol'].lstrip('$')} +{c['gain']:.1f}%" for c in audit['coins'])
+    related=''
+    if series=='why-swap' and audit.get('related_post_url'):
+        link=audit['related_post_url']
+        if not re.fullmatch(r'https://x\.com/CoinoSwap/status/[0-9]{1,25}',link):
+            raise Block('Invalid related X post URL')
+        related='\n\n'+link
     footer='\n\n'+cta+'\n\nhttps://www.coinoswap.com/\n\n#CoinoSwap'
-    text=body+footer
+    text=body+footer+related
     if weighted_length(text)>280 and series=='why-swap':
-        # Keep all six approved features and website link; omit only the extra CTA if necessary.
-        text=body+'\n\nhttps://www.coinoswap.com/\n#CoinoSwap'
+        # Retain all six features, website and related post; the optional CTA goes first.
+        text=body+'\n\nhttps://www.coinoswap.com/\n#CoinoSwap'+related
+        if weighted_length(text)>280:
+            text=body+'\n\nhttps://www.coinoswap.com/'+related
     if weighted_length(text)>280 and series=='weekly-gainers':
         # The full names and rankings remain on the approved image.
         text='📈 CoinoSwap Weekly Top Gainers\n\nSee this week’s five leading assets in the artwork.'+footer
@@ -177,6 +214,7 @@ def publish(series,now,api,channel,prepared,*,authorized_test_date=None):
     post=api.create(channel,caption,asset)
     record=dict(status='ACCEPTED',platform='x',provider='Buffer',post_name=NAMES[series],campaign_key=series.replace('-','_') if series!='weekly-gainers' else 'weekly_gainers',date_sast=day,buffer_post_id=post['id'],buffer_asset_id=asset,channel_id=CHANNEL_ID,organization_id=ORG_ID,caption=caption,source_commit=sha,source_audit_path=path,source_image_sha256=audit['image_sha256'],derivative_sha256=hashlib.sha256(jpeg).hexdigest(),reservation_tag=tag,github_run_id=os.environ.get('GITHUB_RUN_ID'),mode='MANUAL_LIVE_TEST' if authorized_test_date else 'INDEPENDENT_X',created_at_sast=now.isoformat())
     if audit.get('coin_key'): record['coin_key']=audit['coin_key']
+    if audit.get('related_post_url'): record['related_post_url']=audit['related_post_url']
     persist(output,record)
     for _ in range(5):
         promote(record,api.post(post['id']),channel)
