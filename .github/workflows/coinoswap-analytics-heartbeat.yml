@@ -1,0 +1,74 @@
+name: CoinoSwap Analytics — Lightweight Heartbeat (NO POST)
+on:
+  schedule:
+    - cron: '0,10,15,20,25,30,40,45,50,55 * * * *'
+    - cron: '5,35 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'social-publisher/insights/heartbeat.py'
+      - '.github/workflows/coinoswap-analytics-heartbeat.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-analytics-heartbeat
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: facebook-live
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate heartbeat offline
+        run: python -m unittest discover -s social-publisher/insights/tests -p test_heartbeat.py -v
+      - name: Load previous aggregate feed
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin dashboard-heartbeat > /dev/null; then
+            git fetch --depth=1 origin refs/heads/dashboard-heartbeat
+            git show FETCH_HEAD:heartbeat.json > "$RUNNER_TEMP/previous-heartbeat.json"
+            git rev-parse FETCH_HEAD > "$RUNNER_TEMP/heartbeat-parent"
+          else
+            code=$?
+            test "$code" = 2
+          fi
+      - name: Export public aggregates; recent Facebook and Telegram checks every 30 minutes
+        env:
+          COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+          RECENT: ${{ github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *' && 'true' || 'false' }}
+        run: |
+          args=()
+          if [ "$RECENT" = true ]; then args+=(--collect-recent); fi
+          python social-publisher/insights/heartbeat.py --previous "$RUNNER_TEMP/previous-heartbeat.json" --output "$RUNNER_TEMP/heartbeat.json" "${args[@]}"
+      - name: Update data-only branch on change or 30-minute freshness record
+        run: |
+          set -euo pipefail
+          if [ -f "$RUNNER_TEMP/previous-heartbeat.json" ]; then
+            if python - <<'PY'
+          import os,json
+          from datetime import datetime
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          a=json.loads((root/'previous-heartbeat.json').read_text())
+          b=json.loads((root/'heartbeat.json').read_text())
+          elapsed=(datetime.fromisoformat(b.pop('generated_at'))-datetime.fromisoformat(a.pop('generated_at'))).total_seconds()
+          raise SystemExit(0 if a==b and elapsed<1800 else 1)
+          PY
+            then echo 'No changed aggregates; no branch write.'; exit 0; fi
+          fi
+          git config user.name 'CoinoSwap Heartbeat Bot'
+          git config user.email 'coinoswap-heartbeat@users.noreply.github.com'
+          blob=$(git hash-object -w "$RUNNER_TEMP/heartbeat.json")
+          tree=$(printf '100644 blob %s\theartbeat.json\n' "$blob" | git mktree)
+          parents=()
+          if [ -f "$RUNNER_TEMP/heartbeat-parent" ]; then parents=(-p "$(cat "$RUNNER_TEMP/heartbeat-parent")"); fi
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m 'Update public aggregate dashboard heartbeat')
+          git push origin "$commit:refs/heads/dashboard-heartbeat"

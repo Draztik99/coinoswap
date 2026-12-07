@@ -159,7 +159,7 @@ def _collect_post(opener, receipt, token, now):
 
 
 def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
-            output: Path = OUTPUT_DIR, opener=None) -> dict:
+            output: Path = OUTPUT_DIR, opener=None, max_age_days=MAX_AGE_DAYS) -> dict:
     if not _safe_token(token):
         raise CollectorUnavailable("Meta analytics token unavailable or invalid")
     if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
@@ -191,12 +191,12 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
     skipped_outside_window = 0
     for receipt in receipts:
         day = datetime.strptime(receipt['date_sast'], '%Y-%m-%d').date()
-        if day > now.date() or (now.date() - day).days > MAX_AGE_DAYS:
+        if day > now.date() or (now.date() - day).days > max_age_days:
             skipped_outside_window += 1
             continue
         eligible_count += 1
         folder = output if receipt['campaign_key'] == 'daily_rates' else output / receipt['campaign_key'] / receipt['provider_post_id']
-        destination = folder / receipt["date_sast"] / snapshot_filename(now)
+        destination = folder / receipt["date_sast"] / (snapshot_filename(now) if max_age_days == MAX_AGE_DAYS else now.strftime("%Y-%m-%dT%H%M%S") + "-heartbeat.json")
         if destination.exists():
             # A day's snapshot is immutable; re-running must never change it.
             skipped_existing += 1

@@ -6,22 +6,9 @@ on:
     paths:
       - "social-publisher/insights/**"
       - ".github/workflows/coinoswap-social-analytics.yml"
-  # Read-only collection at 16:05 and 19:05 SAST, plus 20:05 fallback.
-  # Distinct immutable early/evening observations allow meaningful updates.
-  # Scheduled GitHub events remain best-effort; NO social publishing calls.
+  # Twice daily full historical and Buffer collection: 08:05 and 20:05 SAST.
   schedule:
-    - cron: "5 14,17,18 * * *"
-  # Independent Instagram/Telegram scheduled checks can complete without posting.
-  # Use three bounded daily collections, not a Buffer read on every no-op slot.
-  workflow_run:
-    workflows:
-      - CoinoSwap Telegram — Direct Publishing
-      - CoinoSwap Telegram — Approved Test 2026-12-05
-      - CoinoSwap Instagram — Authorized Daily Prices Test 2026-12-06
-      - CoinoSwap LinkedIn — Authorized Daily Prices Test 2026-12-06
-      - CoinoSwap X — Authorized Daily Prices Test 2026-12-06
-    types: [completed]
-    branches: [main]
+    - cron: "5 6,18 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -60,24 +47,12 @@ jobs:
         id: telegram_collect
         continue-on-error: true
         run: python social-publisher/insights/telegram_collector.py
-      - name: Reconcile Instagram delivery and collect Buffer metrics (NO POST)
-        id: instagram_collect
+      - name: Collect Buffer metrics with bounded read-only budget
+        id: buffer_collect
         continue-on-error: true
         env:
           COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
-        run: python social-publisher/insights/instagram_buffer.py
-      - name: Reconcile LinkedIn delivery and collect Buffer metrics (NO POST)
-        id: linkedin_collect
-        continue-on-error: true
-        env:
-          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
-        run: python social-publisher/insights/linkedin_buffer.py
-      - name: Reconcile X delivery and collect Buffer metrics (NO POST)
-        id: x_collect
-        continue-on-error: true
-        env:
-          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
-        run: python social-publisher/insights/x_buffer.py
+        run: python social-publisher/insights/budgeted_buffer.py
       - name: Render black-and-gold dashboard from verified snapshots
         # Buffer collector only reads remote data; it reconciles local accepted IDs.
         # It never creates, schedules, uploads, edits or deletes remote posts.
@@ -121,18 +96,8 @@ jobs:
         run: |
           echo "::error::Telegram public view collection failed for one or more posts. Verified receipts remain visible and missing metrics stay N/A."
           exit 2
-      - name: Flag unavailable Instagram Buffer metrics or failed delivery (NO POST)
-        if: steps.instagram_collect.outcome == 'failure'
+      - name: Flag partial Buffer collection after preserving snapshots
+        if: steps.buffer_collect.outcome == 'failure'
         run: |
-          echo "::error::Instagram Buffer readback or metrics unavailable. No automatic resend; inspect the stored Buffer post ID."
-          exit 2
-      - name: Flag unavailable LinkedIn Buffer metrics or failed delivery (NO POST)
-        if: steps.linkedin_collect.outcome == 'failure'
-        run: |
-          echo "::error::LinkedIn Buffer readback unavailable; verified receipts retained. No resend."
-          exit 2
-      - name: Flag unavailable X Buffer metrics or failed delivery (NO POST)
-        if: steps.x_collect.outcome == 'failure'
-        run: |
-          echo "::error::X Buffer readback unavailable; verified receipts retained. No resend."
+          echo "::error::Buffer read-only collection incomplete; previous metrics retained. No publishing retry."
           exit 2

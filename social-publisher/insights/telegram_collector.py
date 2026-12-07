@@ -96,9 +96,12 @@ def fetch_embed(pid):
     return body.decode('utf-8')
 
 
-def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/telegram'), now=None, fetch=fetch_embed):
+def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/telegram'), now=None, fetch=fetch_embed, max_age_days=None):
     now = now or datetime.now(SAST)
     records = load_telegram_receipts(docs)
+    if max_age_days is not None:
+        from datetime import timedelta
+        records = [r for r in records if now.date()-timedelta(days=max_age_days) <= datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date() <= now.date()]
     written, unavailable = 0, 0
     for receipt in records:
         pid = receipt['provider_post_id']
