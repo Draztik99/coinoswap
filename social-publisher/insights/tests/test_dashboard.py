@@ -132,6 +132,7 @@ class DashboardTests(unittest.TestCase):
             "collected_at_sast": "2026-11-25T18:30:00+02:00",
             "metrics": {name: None for name in FIELDS},
         }
+        data["metrics"]["views"] = 2
         (snapshots_dir/"2026-11-25.json").write_text(json.dumps(data))
         rendered = render(posts=load_posts(facebook_receipts=self.receipts,
                                           snapshots=self.snapshots), now=NOW)
