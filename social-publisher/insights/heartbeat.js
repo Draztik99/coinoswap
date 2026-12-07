@@ -309,12 +309,13 @@ function healthUnavailable(){const tg=document.getElementById("tg-subscriber-sta
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
  try{
-  const res=await fetch(url,{cache:"no-cache",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(10000)});
+  const res=await fetch(url+"?refresh="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(10000)});
   if(!res.ok)throw Error("feed unavailable");
   const raw=await res.text();if(raw.length>2000000)throw Error("oversize");
   const d=JSON.parse(raw),observed=Date.parse(d.generated_at);
   if(d.schema!==1||!Number.isFinite(observed)||observed>Date.now()+60000||!Array.isArray(d.kpis)||d.kpis.length!==8||!d.kpis.slice(0,7).every(integer)||!/^\d+ \/ \d+$/.test(d.kpis[7]))throw Error("invalid feed");
   if(!d.platforms||!platforms.every(p=>integer(d.platforms[p]?.posts)&&Array.isArray(d.platforms[p]?.metrics)&&d.platforms[p].metrics.length===3&&d.platforms[p].metrics.every(m=>(m.value===null||integer(m.value))&&integer(m.available)&&integer(m.total))))throw Error("invalid platform data");
+  if(observed<lastFeed)return; // An older CDN response must never roll back the live feed.
   stamp.textContent=date(d.generated_at);
   if(observed<last){
    if(observed>=lastFeed){
@@ -358,4 +359,5 @@ async function refresh(){
  finally{busy=false;}
 }
 refresh();setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+if(typeof window!=="undefined"){window.addEventListener("pageshow",refresh);window.addEventListener("online",refresh);}
 })();
