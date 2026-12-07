@@ -6,7 +6,7 @@ const {test}=require('node:test');
 const script=fs.readFileSync(require('node:path').join(__dirname,'..','heartbeat.js'),'utf8');
 const names=['facebook','instagram','telegram','linkedin','x'];
 async function run({age=0,fail=false,older=false,account=false,telegram=false,buffer=false,newerBuffer=false,audience=false,budget=false}={}){
- const ids={};
+ const ids={},requests=[];
  for(const id of ['hb-status','hb-updated','header-collection','health-collection','health-publishing',...names.map(n=>'health-'+n),'header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
  ids['hb-status'].dataset.buildAt=new Date(Date.now()-(older?0:120)*60000).toISOString();
  ids['header-updated'].textContent='Build time';
@@ -44,9 +44,9 @@ async function run({age=0,fail=false,older=false,account=false,telegram=false,bu
  const value={textContent:"0 / 2"},kpi={dataset:{kpi:"7"},querySelector:s=>s===".card-value"?value:null};
  ids.coverage=value;
  const document={hidden:false,getElementById:id=>ids[id]||null,querySelectorAll:s=>s===".kpi[data-kpi]"?[kpi]:[],querySelector:s=>s==='.kpi[data-kpi="7"]'?kpi:null,addEventListener:()=>{}};
- vm.runInNewContext(script,{document,Date,Intl,AbortSignal,setInterval:()=>{},fetch:async()=>{if(fail)throw Error('network');return {ok:true,text:async()=>JSON.stringify(data)};}});
+ vm.runInNewContext(script,{document,Date,Intl,AbortSignal,setInterval:()=>{},fetch:async(url,opts)=>{requests.push({url,opts});if(fail)throw Error('network');return {ok:true,text:async()=>JSON.stringify(data)};}});
  await new Promise(resolve=>setImmediate(resolve));
- return ids;
+ ids.requests=requests;return ids;
 }
 test('fresh valid feed is green and updates displayed date',async()=>{const ids=await run();assert.match(ids['header-heartbeat'].className,/ active$/);assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat active');assert.match(ids['header-updated'].textContent,/SAST$/);});
 test('stale data is amber',async()=>{const ids=await run({age:41});assert.match(ids['header-heartbeat'].className,/warning$/);assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat stale');});
@@ -97,3 +97,5 @@ test('platform audience cards show verified counts, actual growth and explicit u
 
 test('current local budget check does not pretend provider data was refreshed',async()=>{const ids=await run({budget:true});assert.equal(ids["health-x"].textContent,"Budget-limited sample");assert.match(ids["hb-x"].textContent,/Budget checked:.*Last collector check:/);});
 test('stale local budget evaluation does not hide overdue collection',async()=>{const ids=await run({budget:true,age:90});assert.equal(ids["health-x"].textContent,"Collection overdue");});
+
+test('heartbeat uses a unique request URL and no-store cache mode',async()=>{const ids=await run();assert.match(ids.requests[0].url,/heartbeat\.json\?refresh=\d+$/);assert.equal(ids.requests[0].opts.cache,'no-store');});
