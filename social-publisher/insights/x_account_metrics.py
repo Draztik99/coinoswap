@@ -44,7 +44,7 @@ def historical_records(response,account_id,now,limit,cutoff):
                          at=now.isoformat(timespec='seconds'),campaign_key=campaign_key({'caption':p.get('text','')}),values=values)
     return output
 
-def collect(previous,now,token,enabled=False,blocked=False,reader=get):
+def collect(previous,now,token,enabled=False,blocked=False,reader=get,history_enabled=True):
     prior=previous.get('x_account',{})
     utc_day=now.astimezone(timezone.utc).date().isoformat()
     state={**prior,'daily':dict(prior.get('daily',{})),'history':dict(prior.get('history',{}))}
@@ -73,6 +73,7 @@ def collect(previous,now,token,enabled=False,blocked=False,reader=get):
             return state
     profile=state.get('profile')
     if not profile or state.get('blocked_day')==utc_day: return state
+    if not history_enabled: return state
     # First page of ten older posts, then one page of five at most every seven days.
     # No pagination loop. Use older-than-48h boundary to avoid spending on recent IDs.
     attempt=state.get('history_attempt')
