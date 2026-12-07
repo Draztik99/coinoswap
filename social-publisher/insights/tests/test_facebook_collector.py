@@ -179,6 +179,27 @@ class FacebookCollectorTests(unittest.TestCase):
         self.assertEqual(snap["metrics"]["interactions"],6)
         self.assertEqual(snap["metric_availability"]["reactions"],"available")
 
+    def test_reaction_breakdown_is_explicit_and_bounded(self):
+        from facebook_collector import reaction_breakdown
+        def data(value):
+            return {"data":[{"name":"post_reactions_by_type_total","period":"lifetime","values":[{"value":value}]}]}
+        self.assertEqual(reaction_breakdown(data({"like":2,"love":3})),5)
+        self.assertEqual(reaction_breakdown(data({"like":0})),0)
+        for invalid in ({},{"like":True},{"like":-1},{"unrelated":8},12):
+            self.assertIsNone(reaction_breakdown(data(invalid)))
+        class BreakdownGraph(FakeGraph):
+            def open(self,req,timeout):
+                if "metric=post_reactions_by_type_total" in req.full_url:
+                    self.requests.append(req)
+                    return Response(data({"like":2,"love":3}))
+                if req.full_url!=GRAPH_ME_URL and "/insights?" not in req.full_url:
+                    self.requests.append(req)
+                    return Response({"id":PID,"from":{"id":PAGE_ID}})
+                return super().open(req,timeout)
+        collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=BreakdownGraph())
+        snap=json.loads(next(self.out.glob("**/*.json")).read_text())
+        self.assertEqual(snap["metrics"]["reactions"],5)
+        self.assertIsNone(snap["metrics"]["comments"])
     def test_denied_optional_insights_is_na_not_zero(self):
         x=collect(token=SECRET,now=NOW,root=self.root,output=self.out,
                   opener=FakeGraph(deny_insights=True))
