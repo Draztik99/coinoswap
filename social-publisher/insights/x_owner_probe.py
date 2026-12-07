@@ -81,6 +81,34 @@ def single_site(post):
     except (ValueError,TypeError):return False
     return True
 
+def destination_diagnostic(post):
+    """Report categories only; never print raw URL strings or query parameters."""
+    urls=post.get("entities",{}).get("urls",[])
+    labels=[]
+    for entry in urls if isinstance(urls,list) else []:
+        if not isinstance(entry,dict):
+            labels.append("unknown");continue
+        targets=[entry[k] for k in ("expanded_url","unwound_url") if isinstance(entry.get(k),str) and entry[k]]
+        kinds=[]
+        for value in targets:
+            try:
+                u=urlsplit(value)
+                host=(u.hostname or "").lower()
+                if host in ("coinoswap.com","www.coinoswap.com") and u.scheme=="https" and not u.username and not u.password and u.port is None:
+                    kinds.append("coinoswap")
+                elif host in ("x.com","twitter.com","www.x.com","www.twitter.com") and re.fullmatch(r"/(?:CoinoSwap|i/web)/status/"+re.escape(post.get("id",""))+r"/(?:photo|video)/[1-9][0-9]*/?",u.path,re.I):
+                    kinds.append("own_attached_media")
+                elif host=="pic.twitter.com":
+                    kinds.append("media_shortlink")
+                elif host in ("x.com","twitter.com","www.x.com","www.twitter.com","t.co"):
+                    kinds.append("other_x_link")
+                else:
+                    kinds.append("other_destination")
+            except (ValueError,TypeError):
+                kinds.append("unknown")
+        labels.append("+".join(sorted(set(kinds))) if kinds else "unknown")
+    return {"url_entities":labels,"attached_media":len(post.get("attachments",{}).get("media_keys",[])),"referenced_post":bool(post.get("referenced_tweets"))}
+
 def summarize(data,now):
     rows=data.get("data",[])
     if not isinstance(rows,list) or len(rows)>5:raise ValueError("Unexpected result size")
@@ -94,14 +122,14 @@ def summarize(data,now):
         if created.tzinfo is None or not timedelta(0)<=now-created<timedelta(days=30):continue
         n=p.get("non_public_metrics",{}).get("url_link_clicks")
         status="multiple_or_unverified_destinations" if not single_site(p) else ("available" if type(n) is int and 0<=n<=10**12 else "not_returned")
-        output.append(dict(id=pid,status=status,website_link_clicks=n if status=="available" else None))
+        output.append(dict(id=pid,status=status,website_link_clicks=n if status=="available" else None,all_url_clicks=n if type(n) is int and 0<=n<=10**12 else None,**destination_diagnostic(p)))
     return output
 
 def probe(token,reader=request_json):
     me=reader("https://api.x.com/2/users/me",token=token).get("data",{})
     if me.get("id")!=OWNER_ID or me.get("username","").lower()!="coinoswap":raise ValueError("Please authorize the @CoinoSwap owner account")
     now=datetime.now(timezone.utc)
-    q=urlencode({"max_results":5,"exclude":"retweets,replies","tweet.fields":"author_id,created_at,entities,referenced_tweets,public_metrics,non_public_metrics"})
+    q=urlencode({"max_results":5,"exclude":"retweets,replies","tweet.fields":"author_id,created_at,entities,attachments,referenced_tweets,public_metrics,non_public_metrics"})
     data=reader("https://api.x.com/2/users/"+OWNER_ID+"/tweets?"+q,token=token)
     return summarize(data,now)
 
@@ -112,7 +140,8 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}",client_id):raise ValueError("Invalid Client ID")
     rows=probe(authorize(client_id))
     for p in rows:
-        print("Post",p["id"],":",p["status"],"— website link clicks:",p["website_link_clicks"] if p["website_link_clicks"] is not None else "N/A")
+        print("Post",p["id"],": all URL clicks:",p["all_url_clicks"] if p["all_url_clicks"] is not None else "N/A","| website-only:",p["website_link_clicks"] if p["website_link_clicks"] is not None else "N/A")
+        print("  URL categories:",", ".join(p["url_entities"]) or "none","| attached media:",p["attached_media"],"| referenced post:",p["referenced_post"],"|",p["status"])
     print("Done. Private counts remain in this local terminal; nothing uploaded.")
 if __name__=="__main__":
     try:main()
