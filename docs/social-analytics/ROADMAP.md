@@ -1,21 +1,20 @@
 # CoinoSwap Performance Intelligence — Integration Roadmap
 
-Updated 2026-11-25 (SAST). This is a plan, not evidence that integrations are live.
+Updated 2026-12-07 (SAST). This is a plan, not evidence that integrations are live.
 
 ## Guardrails
-- Existing Instagram-only Metricool publishing automations must not be altered by analytics work. **Do not enable, schedule, or retry Facebook publishing.**
+- Keep protected independent publishing workflows unchanged during analytics work. Metricool is retired; do not use it for publishing or analytics.
 - Analytics jobs must be read-only; report missing metrics as N/A rather than zero.
 - Repository is PUBLIC. Do not commit tokens, private attribution, individual swap records, customer identifiers, or other confidential analytics. Future protected metrics require private storage and runtime authentication, not just Cloudflare Access in front of files built from a public repository.
 - Keep Cloudflare Access on production and previews; preserve locked preview builds and verify access to both HTML and CSV.
-- Prefer free/low-cost paths; do not upgrade Metricool automatically.
+- Prefer free/low-cost paths; keep the approved X and Buffer request limits.
 
 ## Roadmap and acceptance criteria (in order)
 
 ### 1. Source audit and Facebook/Instagram coverage — IN PROGRESS
-- Instagram professional account is connected in the Metricool UI; YouTube also connected.
-- Facebook Page shows "Connect a Facebook page" in Metricool. Meta Graph API read-only collector is separate from Metricool, and existing successful readbacks do not imply Metricool connection.
-- Investigate why Metricool connector analytics API returns no post rows despite one Instagram post in UI. Verify connection method, permissions, time range, exact brand and provider responses. Do not replace existing Instagram connection casually: changing the connection type can affect available history.
-- Backfill verified post-level public aggregates where legally available; retain provenance and coverage percentages; never assume Metricool's limited history means no older posts existed.
+- Use verified Buffer Instagram/LinkedIn post analytics, direct Meta read-only Facebook metrics, Telegram public counters, and budget-gated official X public metrics.
+- Keep historical observations as immutable archive evidence; no new retired-provider imports.
+- Backfill verified post-level public aggregates where legally available; retain provenance and coverage percentages; never assume limited provider history means no older posts existed.
 - Deliver source coverage, errors, stale thresholds, daily collection status, and tests.
 
 ### 2. Social analytics depth — PLANNED
@@ -62,8 +61,6 @@ Implementation design:
 Reference documentation:
 - https://developers.google.com/webmaster-tools/v1/searchanalytics/query
 - https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data
-- https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9
-- https://help.metricool.com/access-to-instagram-from-metricool-connection-types-and-differences-kcsrb
 
 ## Release gate
 Each integration needs verified sample data, offline tests, source error handling, suitable storage, protected routes, source timestamps, and user-visible reconciliation before being called live. Avoid deploying placeholders as if they were actual performance results.
