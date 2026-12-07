@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from datetime import datetime
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from telegram_collector import collect, public_views, load_telegram_receipts
+from telegram_collector import collect, public_views, public_reactions, load_telegram_receipts
 from dashboard import load_posts, render
 from model import AnalyticsError, FIELDS, SAST
 from cloudflare_build import csv_report
@@ -23,6 +23,20 @@ class TelegramMonitoringTests(unittest.TestCase):
             public_url='https://t.me/coinoswap/197',mode='MANUAL_TELEGRAM_TEST')
         (self.folder/'2026-12-05.json').write_text(json.dumps(self.receipt))
         self.snapshots=self.docs/'social-analytics/snapshots'
+    def test_public_reactions_scope_and_paid_exclusion(self):
+        chips='<span class="tgme_reaction"><i class="emoji"><b>👍</b></i>3</span><span class="tgme_reaction"><tg-emoji emoji-id="123"></tg-emoji>2</span><span class="tgme_reaction"><i class="icon icon-telegram-stars"></i>999</span>'
+        html='<div class="tgme_widget_message" data-post="coinoswap/197">'+chips+'</div>'
+        other='<div class="tgme_widget_message" data-post="other/198">'+chips+'</div>'
+        self.assertEqual(public_reactions(html+other),{'197':5})
+        self.assertEqual(public_reactions(html+html),{})
+        self.assertEqual(public_reactions(html.replace('>3</span>','>3K</span>')),{})
+        self.assertEqual(public_reactions('<div class="tgme_widget_message" data-post="coinoswap/197"></div>'),{})
+        result=collect(docs=self.docs,output=self.snapshots/'telegram',now=NOW,fetch=lambda pid:HTML,fetch_feed=lambda:html)
+        self.assertEqual(result['reaction_posts'],1)
+        post=load_posts(facebook_receipts=self.docs/'daily-rates/facebook-publications',snapshots=self.snapshots)[0]
+        self.assertEqual(post['metrics']['reactions'],5)
+        self.assertIsNone(post['metrics']['shares'])
+        self.assertIn('Public reactions',render(posts=[post],now=NOW))
     def test_parses_exact_and_rounded_public_counts(self):
         self.assertEqual(public_views(HTML,'197'),(12,'12'))
         self.assertEqual(public_views(HTML.replace('12</span>','1.2K</span>'),'197'),(1200,'1.2K'))

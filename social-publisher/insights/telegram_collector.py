@@ -82,6 +82,84 @@ def public_views(document, pid):
     return int(number), raw
 
 
+class PublicReactions(HTMLParser):
+    """Read only explicit, non-paid reaction chips on matching public posts."""
+    VOID={'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
+    def __init__(self):
+        super().__init__()
+        self.stack=[]
+        self.posts={}
+        self.duplicates=set()
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs)
+        classes=set(attrs.get('class','').split())
+        parent=self.stack[-1] if self.stack else {}
+        owner=parent.get('owner')
+        if 'tgme_widget_message' in classes and re.fullmatch(r'coinoswap/[1-9][0-9]*',attrs.get('data-post','')):
+            owner=attrs['data-post'].split('/')[1]
+            if owner in self.posts:self.duplicates.add(owner)
+            else:self.posts[owner]=[]
+        chip=None
+        if owner and tag=='span' and 'tgme_reaction' in classes:
+            chip={'text':'','kind':None}
+        parent_chip=parent.get('chip')
+        if parent_chip is not None:
+            kind=('paid' if tag=='i' and 'icon-telegram-stars' in classes else
+                  'emoji' if (tag=='i' and 'emoji' in classes) or
+                  (tag=='tg-emoji' and re.fullmatch(r'[0-9]+',attrs.get('emoji-id',''))) else 'invalid')
+            parent_chip['kind']=kind if parent_chip['kind'] is None else 'invalid'
+        if tag not in self.VOID:self.stack.append({'tag':tag,'owner':owner,'chip':chip})
+    def handle_startendtag(self,tag,attrs):
+        self.handle_starttag(tag,attrs)
+        if tag not in self.VOID:self.handle_endtag(tag)
+    def handle_data(self,data):
+        if self.stack and self.stack[-1].get('chip') is not None:
+            self.stack[-1]['chip']['text']+=data
+    def handle_endtag(self,tag):
+        for i in range(len(self.stack)-1,-1,-1):
+            if self.stack[i]['tag']!=tag:continue
+            closing=self.stack[i:]
+            del self.stack[i:]
+            for j,frame in enumerate(closing):
+                chip=frame['chip']
+                if chip is not None:
+                    if j>0:chip['kind']='invalid'
+                    self.posts[frame['owner']].append(chip)
+            break
+    def totals(self):
+        result={}
+        unfinished={f['owner'] for f in self.stack if f['chip'] is not None}
+        for pid,chips in self.posts.items():
+            if pid in self.duplicates or pid in unfinished:continue
+            values=[]
+            for chip in chips:
+                if chip['kind']=='paid':continue
+                raw=' '.join(chip['text'].split())
+                if chip['kind']!='emoji' or not re.fullmatch(r'[0-9]+(?:[ ,][0-9]{3})*',raw):
+                    values=[];break
+                values.append(int(raw.replace(' ','').replace(',','')))
+            if values and sum(values)<=10**12:result[pid]=sum(values)
+        return result
+
+
+def public_reactions(document):
+    parser=PublicReactions()
+    parser.feed(document)
+    parser.close()
+    return parser.totals()
+
+
+def fetch_public_feed():
+    url='https://t.me/s/coinoswap'
+    request=Request(url,headers={'User-Agent':'CoinoSwap-ReadOnly-Analytics/1.0'})
+    with build_opener(NoRedirect()).open(request,timeout=12) as response:
+        if response.status!=200 or response.geturl()!=url:
+            raise AnalyticsError('Telegram public feed unavailable')
+        body=response.read(2_000_001)
+    if len(body)>2_000_000:raise AnalyticsError('Telegram public feed too large')
+    return body.decode('utf-8')
+
+
 def fetch_embed(pid):
     if not str(pid).isdigit():
         raise AnalyticsError('invalid Telegram embed ID')
@@ -96,28 +174,45 @@ def fetch_embed(pid):
     return body.decode('utf-8')
 
 
-def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/telegram'), now=None, fetch=fetch_embed, max_age_days=None):
+def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/telegram'), now=None, fetch=fetch_embed, max_age_days=None, fetch_feed=None):
     now = now or datetime.now(SAST)
     records = load_telegram_receipts(docs)
     if max_age_days is not None:
         from datetime import timedelta
         records = [r for r in records if now.date()-timedelta(days=max_age_days) <= datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date() <= now.date()]
     written, unavailable = 0, 0
+    reactions={}
+    # One optional public feed read per cycle; no bot credentials, update
+    # offsets, webhooks, user sessions or publishing methods are involved.
+    if fetch_feed is None and fetch is fetch_embed:
+        fetch_feed=fetch_public_feed
+    if records and fetch_feed is not None:
+        try:reactions=public_reactions(fetch_feed())
+        except Exception:pass
+    measured_reactions=0
     for receipt in records:
         pid = receipt['provider_post_id']
         try:
-            views, raw = public_views(fetch(pid), pid)
+            document=fetch(pid)
+            views, raw = public_views(document, pid)
         except Exception:
             unavailable += 1
             print('Telegram public views unavailable for verified message ' + pid)
             continue
         metrics = {field: None for field in FIELDS}
         metrics['views'] = views
+        try:
+            reaction_count=public_reactions(document).get(pid)
+            if reaction_count is None:reaction_count=reactions.get(pid)
+            if reaction_count is not None:
+                metrics['reactions']=reaction_count
+                measured_reactions+=1
+        except Exception:pass
         record = {name: receipt[name] for name in ('platform', 'provider_post_id', 'campaign_key', 'post_name',
             'date_sast', 'published_at_sast', 'public_url', 'source_receipt')}
         record.update(schema_version=1, collected_at_sast=now.astimezone(SAST).isoformat(timespec='seconds'),
             source='Telegram public post embed (read-only)', metric_status='partial', metrics=metrics,
-            raw_views=raw, metric_note='Approximate view counter; includes forwarded and repeat views. Not unique reach.')
+            raw_views=raw, metric_note='Approximate views; not unique reach. Reactions count explicit non-paid public chips only; absence is unknown.')
         folder = Path(output) / pid
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / (now.astimezone(SAST).strftime('%Y-%m-%dT%H%M%S') + '.json')
@@ -126,7 +221,7 @@ def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/t
                 json.dump(record, handle, indent=2, ensure_ascii=False)
             written += 1
     return dict(status='PARTIAL' if unavailable else 'COLLECTED', verified_posts=len(records),
-                snapshots_created=written, unavailable_posts=unavailable)
+                snapshots_created=written, unavailable_posts=unavailable, reaction_posts=measured_reactions)
 
 
 class ChannelPreview(HTMLParser):
