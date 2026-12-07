@@ -20,7 +20,7 @@ class CorporateDashboardTests(unittest.TestCase):
         self.assertNotIn("Recorded failed today",cards)
         self.assertNotIn("Successful today",cards)
         self.assertIn("Recorded failures",health)
-        self.assertIn("Buffer terminal failures only",cards)
+        self.assertIn("Failure and pending counts cover stored Buffer receipts only",health)
         self.assertIn("No overall success rate is inferred",health)
     def test_upcoming_is_bounded(self):
         events=upcoming_slots(NOW,[])
