@@ -137,7 +137,9 @@ class DashboardTests(unittest.TestCase):
                                           snapshots=self.snapshots), now=NOW)
         self.assertIn("<th>Metrics sync</th><th>Source</th>", rendered)
         rows = Rows()
-        rows.feed(rendered)
+        # The X Account Insights ranking table is separate from publication receipts.
+        performance = rendered.split('<section id="performance">',1)[1].split('</section>',1)[0]
+        rows.feed(performance)
         self.assertEqual(len(rows.cells), 1)
         self.assertEqual(len(rows.cells[0]), 17)
         self.assertIn("2026-11-25 18:30", rows.cells[0][15])
