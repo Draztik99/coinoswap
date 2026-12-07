@@ -480,7 +480,7 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
         return ('<article class="platform-card"><div class="platform-head"><div>'
                 '<div class="platform-title"><span class="platform-icon" aria-hidden="true" style="background:'+PLATFORM_COLORS[platform]+'">'+PLATFORM_MARKS[platform]+'</span><h3>'+_esc(platform_name)+'</h3></div></div>'
                 '<span class="tiny-pill">'+_esc(len(group))+(" post" if len(group)==1 else " posts")+'</span></div>'
-                '<div class="platform-grid">'+''.join(tile_html)+'</div>'+('<!--BUFFER_SUMMARY:'+platform+'-->' if platform in ('instagram','linkedin') else '')
+                '<div class="platform-grid">'+''.join(tile_html)+'</div>'+('<!--BUFFER_SUMMARY:'+platform+'-->' if platform in ('instagram','linkedin') else '')+
                 '<div class="platform-foot"><details><summary>Measurement notes</summary>'+_esc(summary_note)+'</details><small>'+_esc(len(measured))+' / '+_esc(len(group))+' posts measured'+'</small></div>'
                 '</article>')
 
