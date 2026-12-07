@@ -6,6 +6,7 @@ on:
       - feature/dashboard-v23-consolidation
       - feature/analytics-engagement-recovery
       - feature/telegram-subscriber-insights
+      - feature/live-buffer-aggregate-refresh
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
