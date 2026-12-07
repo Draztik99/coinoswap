@@ -150,13 +150,6 @@ def main():
                 result=run();status='partial' if result.get('unavailable_posts') else 'ok'
             except Exception:status='error'
             checks[name]=dict(at=now.isoformat(timespec='seconds'),status=status)
-    telegram_account=previous.get('telegram_account',{})
-    if free_recent:
-        from telegram_collector import channel_observation
-        try:
-            telegram_account={**channel_observation(now),'status':'ok','checked_at':now.isoformat(timespec='seconds')}
-        except Exception:
-            telegram_account={**telegram_account,'status':'unavailable','checked_at':now.isoformat(timespec='seconds')}
     x_state=previous.get('x_direct',{})
     x_receipts=[]
     from x_public_metrics import collect as x_collect
@@ -179,7 +172,13 @@ def main():
     data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts,account)
     data['recent_attempt_at']=now.isoformat(timespec='seconds') if recent else last_attempt
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
-    data['telegram_account']={k:telegram_account[k] for k in ('subscribers','at','checked_at','status','source') if k in telegram_account}
+    from audience import collect as audience_collect
+    data['audience']=audience_collect(previous,now,os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),
+        allow_reads=free_recent,x_account=account,telegram_account=previous.get('telegram_account',{}))
+    # Backward compatibility for dashboards deployed before audience cards.
+    tg=data['audience']['telegram'];latest=tg['latest'] or {}
+    data['telegram_account']={'subscribers':latest.get('count'),'at':latest.get('at'),
+        'status':tg['status'],'source':'Telegram public channel preview'}
     data['buffer_summaries']=buffer_summaries(Path('docs/social-analytics'),now)
     a.output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
     print('Public aggregate export:',len(data['posts']),'verified posts')
