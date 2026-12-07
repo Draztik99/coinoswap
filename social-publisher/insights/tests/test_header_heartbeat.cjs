@@ -44,3 +44,20 @@ test('older export supplies X account and measured posts without removing newer 
 });
 
 test('old feed stays stale even after a new build',async()=>{const ids=await run({older:true,age:41});assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat stale');});
+
+test('mobile menu opens, closes on navigation and marks the active section',async()=>{
+ const classes=new Set(),handlers={},attributes={},linkHandlers={},linkAttrs={href:"#channels"};
+ const link={getAttribute:k=>linkAttrs[k],setAttribute:(k,v)=>linkAttrs[k]=v,removeAttribute:k=>delete linkAttrs[k],addEventListener:(k,v)=>linkHandlers[k]=v};
+ const sidebar={classList:{add:k=>classes.add(k),toggle:(k,v)=>v?classes.add(k):classes.delete(k)}};
+ const button={closest:()=>sidebar,setAttribute:(k,v)=>attributes[k]=v,getAttribute:k=>attributes[k],addEventListener:(k,v)=>handlers[k]=v,focus:()=>{}};
+ const label={textContent:""},nav={querySelectorAll:()=>[link]};
+ const ids={"mobile-menu-toggle":button,"mobile-menu-label":label,"dashboard-navigation":nav};
+ const document={getElementById:k=>ids[k]||null,addEventListener:(k,v)=>handlers[k]=v};
+ const window={location:{hash:"#channels"},matchMedia:()=>({matches:true}),addEventListener:(k,v)=>handlers[k]=v};
+ vm.runInNewContext(script,{document,window});
+ assert.equal(attributes["aria-expanded"],"false");assert.equal(label.textContent,"Menu");
+ assert.equal(linkAttrs["aria-current"],"location");
+ handlers.click();assert.equal(attributes["aria-expanded"],"true");assert.ok(classes.has("menu-open"));
+ linkHandlers.click();assert.equal(attributes["aria-expanded"],"false");
+ handlers.click();handlers.keydown({key:"Escape"});assert.equal(attributes["aria-expanded"],"false");
+});
