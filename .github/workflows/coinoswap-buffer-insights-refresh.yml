@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      # Corrected isolated test import; retry read-only refresh.
       - name: Test aggregate parser offline
         run: python -m unittest discover -s social-publisher/insights/tests -p 'test_buffer_channel_summary.py' -v
       - name: Retrieve current Buffer insights (read only)
