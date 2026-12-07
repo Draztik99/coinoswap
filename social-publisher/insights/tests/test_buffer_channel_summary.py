@@ -3,8 +3,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from buffer_channel_summary import collect,save,CHANNELS
 from cloudflare_build import buffer_summary_html
+from buffer_channel_summary import collect,save,CHANNELS
 NOW=datetime.fromisoformat("2026-12-07T16:00:00+02:00")
 class BufferSummaryTests(unittest.TestCase):
     def test_aggregate_source_counts_and_rates(self):
