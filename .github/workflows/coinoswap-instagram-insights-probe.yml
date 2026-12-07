@@ -1,0 +1,27 @@
+name: CoinoSwap Instagram — Direct Insights Connection Test (NO POST)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/coinoswap-instagram-insights-probe.yml'
+      - 'social-publisher/insights/instagram_direct_probe.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: facebook-live
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Offline connection safety tests
+        run: python -m unittest discover -s social-publisher/insights/tests -p test_instagram_direct_probe.py -v
+      - name: Verify Instagram Login capabilities without exporting private figures
+        env:
+          COINOSWAP_IG_INSIGHTS_TOKEN: ${{ secrets.COINOSWAP_IG_INSIGHTS_TOKEN }}
+        run: python social-publisher/insights/instagram_direct_probe.py
