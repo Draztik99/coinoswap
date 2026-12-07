@@ -31,7 +31,16 @@ class CampaignTests(unittest.TestCase):
         # Real approved source renderer; no Facebook or Telegram calls.
         from why_swap import QUEUE, approved_artwork
         with tempfile.TemporaryDirectory() as temp:
-            audit,png=c.why(MON,Path(temp))
+            # Isolate receipt history while still verifying actual approved production artwork.
+            root=Path(temp)
+            actual=c.REPO/'docs/why-swap'
+            (root/'docs/why-swap').mkdir(parents=True)
+            with patch.object(c,'REPO',root), patch('why_swap.approved_artwork',side_effect=lambda _,index:approved_artwork(actual,index)):
+                audit,png=c.why(MON,root)
+                receipt=root/'docs/why-swap/telegram-publications/2026-12-07.json'
+                receipt.parent.mkdir()
+                receipt.write_text(json.dumps({'coin_key':'04-ZEC'}))
+                with self.assertRaises(c.Block): c.why(MON,root)
         self.assertEqual(audit['coin_key'],'04-ZEC')
         self.assertIn('No-KYC swap options',audit['caption'])
         self.assertIn('https://x.com/CoinoSwap',c.make_caption(audit['caption']))
