@@ -251,6 +251,7 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
             "published_at_sast":post["published_at_sast"],
             "public_url":post["public_url"],"metrics":{name:post["metrics"].get(name) for name in FIELDS},
             "collected_at_sast":post["collected_at_sast"],"status":"Measured",
+            "provider":"Historical archive","metrics_source":post.get("source","Archived verified observation"),
         })
     return sorted(results,key=_timestamp,reverse=True)
 
@@ -679,7 +680,7 @@ Instagram uses Buffer automatic delivery receipts and read-only metrics; stored 
 are not connected. Missing and unsupported counts show N/A, not zero.
 Only posts aged 24+ hours are eligible for mature-post comparisons. Off-slot/manual posts are excluded
 from randomized-slot rankings.</p></details></section>
-<footer>Source: CoinoSwap official GitHub + Meta Graph API + Buffer API + stored Metricool snapshots + Telegram public post counters. No social posts can be created from this dashboard.</footer>
+<footer>Source: CoinoSwap official GitHub + Meta Graph API + Buffer API + archived historical snapshots + Telegram public post counters. No social posts can be created from this dashboard.</footer>
 </main></div></body></html>"""
     return (template.replace("__ASOF__",_esc(now.isoformat(timespec="minutes")))
         .replace("__INSIGHT_ROWS__",_esc(json.dumps([dict(platform=p["platform"],provider_post_id=p.get("provider_post_id"),public_url=p.get("public_url"),post_name=post_name(p),slot_label=_slot_label(p),date_sast=p["date_sast"],published_at_sast=_timestamp(p).isoformat(),campaign_key=campaign_key(p),provider=p.get("provider"),mode=p.get("mode"),status=p.get("status"),metric_status=p.get("metric_status"),fetched_at_sast=p.get("fetched_at_sast"),metrics_source=p.get("metrics_source"),metrics={k:p["metrics"].get(k) for k in FIELDS},collected_at_sast=p.get("collected_at_sast"),impressions=p.get("impressions"),reposts=p.get("reposts"),clicks=p.get("clicks")) for p in posts],separators=(",",":"))))
