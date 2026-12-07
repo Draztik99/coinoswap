@@ -147,13 +147,16 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
         if post is not None and (post.get('date_sast') != r['date_sast'] or post.get('public_url') != link):
             raise AnalyticsError('Facebook metrics mismatch verified receipt')
         results.append({
-            'platform': 'facebook', 'provider_post_id': pid,
+            'platform': 'facebook', 'provider_post_id': pid, 'provider': 'Meta Graph API',
             'campaign_key': r['campaign_key'], 'post_name': post_name(r),
             'mode': r.get('mode'), 'date_sast': r['date_sast'],
             'published_at_sast': r['published_at_sast'], 'public_url': link,
             'metrics': {name: post['metrics'].get(name) if post else None for name in FIELDS},
             'collected_at_sast': post['collected_at_sast'] if post else None,
-            'status': 'Measured' if post else 'Metrics pending',
+            'status': 'Measured' if post and _has_metric_values(post) else 'Metrics pending',
+            'metrics_source': post.get('source') if post else None,
+            'metric_status': post.get('metric_status') if post else 'awaiting_initial_sync',
+            'fetched_at_sast': post.get('fetched_at_sast',post.get('collected_at_sast')) if post else None,
         })
     docs = Path(facebook_receipts).parent.parent
     if Path(facebook_receipts).parent.name == 'daily-rates' and docs.name == 'docs':
@@ -162,13 +165,16 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
             if post is not None and any(post.get(name) != r[name] for name in ('date_sast', 'public_url', 'published_at_sast')):
                 raise AnalyticsError('Telegram metrics mismatch verified receipt')
             results.append({
-                'platform': 'telegram', 'provider_post_id': r['provider_post_id'],
+                'platform': 'telegram', 'provider_post_id': r['provider_post_id'], 'provider': 'Telegram public counters',
                 'campaign_key': r['campaign_key'], 'post_name': post_name(r),
                 'mode': r.get('mode'), 'date_sast': r['date_sast'],
                 'published_at_sast': r['published_at_sast'], 'public_url': r['public_url'],
                 'metrics': {name: post['metrics'].get(name) if post else None for name in FIELDS},
                 'collected_at_sast': post['collected_at_sast'] if post else None,
-                'status': 'Measured' if post else 'Metrics pending',
+                'status': 'Measured' if post and _has_metric_values(post) else 'Metrics pending',
+            'metrics_source': post.get('source') if post else None,
+            'metric_status': post.get('metric_status') if post else 'awaiting_initial_sync',
+            'fetched_at_sast': post.get('fetched_at_sast',post.get('collected_at_sast')) if post else None,
             })
     buffer_ids = set()
     if Path(facebook_receipts).parent.name == 'daily-rates' and docs.name == 'docs':
@@ -185,6 +191,7 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
                 'metrics': {name: post['metrics'].get(name) if post else None for name in FIELDS},
                 'collected_at_sast': post['collected_at_sast'] if post else None,
                 'fetched_at_sast': post.get('fetched_at_sast') if post else None,
+                'metrics_source': post.get('source') if post else None,
                 'metric_status': post.get('metric_status') if post else 'awaiting_initial_sync',
                 'status': 'Measured' if post and _has_metric_values(post) else 'Metrics pending',
             })
@@ -206,6 +213,7 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
                 'clicks': post.get('clicks') if post else None,
                 'collected_at_sast': post['collected_at_sast'] if post else None,
                 'fetched_at_sast': post.get('fetched_at_sast') if post else None,
+                'metrics_source': post.get('source') if post else None,
                 'metric_status': post.get('metric_status') if post else 'awaiting_initial_sync',
                 'status': 'Measured' if post and _has_metric_values(post) else 'Metrics pending',
             })
@@ -227,6 +235,7 @@ def load_posts(*, facebook_receipts: Path=FACEBOOK_RECEIPTS,
                 'clicks': post.get('clicks') if post else None,
                 'collected_at_sast': post['collected_at_sast'] if post else None,
                 'fetched_at_sast': post.get('fetched_at_sast') if post else None,
+                'metrics_source': post.get('source') if post else None,
                 'metric_status': post.get('metric_status') if post else 'awaiting_initial_sync',
                 'status': 'Measured' if post and _has_metric_values({'metrics':post['metrics'],'impressions':post.get('impressions'),'reposts':post.get('reposts'),'clicks':post.get('clicks')}) else 'Metrics pending',
             })
@@ -683,7 +692,7 @@ from randomized-slot rankings.</p></details></section>
 <footer>Source: CoinoSwap official GitHub + Meta Graph API + Buffer API + archived historical snapshots + Telegram public post counters. No social posts can be created from this dashboard.</footer>
 </main></div></body></html>"""
     return (template.replace("__ASOF__",_esc(now.isoformat(timespec="minutes")))
-        .replace("__INSIGHT_ROWS__",_esc(json.dumps([dict(platform=p["platform"],provider_post_id=p.get("provider_post_id"),public_url=p.get("public_url"),post_name=post_name(p),slot_label=_slot_label(p),date_sast=p["date_sast"],published_at_sast=_timestamp(p).isoformat(),campaign_key=campaign_key(p),provider=p.get("provider"),mode=p.get("mode"),status=p.get("status"),metric_status=p.get("metric_status"),fetched_at_sast=p.get("fetched_at_sast"),metrics_source=p.get("metrics_source"),metrics={k:p["metrics"].get(k) for k in FIELDS},collected_at_sast=p.get("collected_at_sast"),impressions=p.get("impressions"),reposts=p.get("reposts"),clicks=p.get("clicks")) for p in posts],separators=(",",":"))))
+        .replace("__INSIGHT_ROWS__",_esc(json.dumps([dict(platform=p["platform"],provider_post_id=p.get("provider_post_id"),public_url=p.get("public_url"),post_name=post_name(p),slot_label=_slot_label(p),date_sast=p["date_sast"],published_at_sast=_timestamp(p).isoformat(),campaign_key=campaign_key(p),provider=p.get("provider"),mode=p.get("mode"),status=p.get("status"),metric_status=p.get("metric_status"),fetched_at_sast=p.get("fetched_at_sast"),metrics_source=p.get("metrics_source"),metrics={k:p["metrics"].get(k) for k in FIELDS},collected_at_sast=p.get("collected_at_sast"),impressions=p.get("impressions"),reposts=p.get("reposts"),clicks=p.get("clicks"),quotes=p.get("quotes"),native_post_id=p.get("native_post_id")) for p in posts],separators=(",",":"))))
         .replace("__DISPLAY_UPDATED__",_esc(f"{now.day} {now:%b %Y} · {now:%H:%M} SAST"))
         .replace("__TODAY_ISO__",now.date().isoformat()).replace("__TODAY__",_esc(f"{now.day} {now:%b %Y}"))
         .replace("__SUNRISE__",sunrise_background()).replace("__OPERATIONS__",operations_cards)
