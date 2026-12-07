@@ -18,8 +18,10 @@ on:
       - feature/platform-audience-growth
       - feature/x-budget-health
       - fix/analytics-live-feed-cache
+      - feature/cloudflare-heartbeat-clock
       - main
     paths:
+      - "infra/cloudflare-analytics-heartbeat/**"
       - "social-publisher/insights/cloudflare_build.py"
       - "social-publisher/insights/dashboard.py"
       - "social-publisher/insights/heartbeat.js"
@@ -68,6 +70,8 @@ jobs:
         run: |
           python -m compileall -q social-publisher/insights
           python -m unittest discover -s social-publisher/insights/tests -v
+      - name: Validate independent heartbeat clock (NO NETWORK / NO DISPATCH)
+        run: node --test infra/cloudflare-analytics-heartbeat/test.mjs
       - name: Export only safe provisioning placeholder (NO PRIVATE REPORT)
         env:
           CF_PAGES_BRANCH: main
