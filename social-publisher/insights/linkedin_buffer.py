@@ -8,7 +8,7 @@ sys.path.insert(0,str(ROOT/'social-publisher/buffer_instagram'))
 from client import Buffer,Block
 from model import SAST,FIELDS,AnalyticsError
 from post_catalog import FOLDERS,POST_NAMES
-from buffer_readback import prioritize, read_post
+from buffer_readback import prioritize, read_post, exact_posts
 CHANNEL_ID='6b154be75ead0a865d310410'
 ORG_ID='6b154a0d1b96fdd2e6ef9435'
 PAGE='https://www.linkedin.com/company/104669673'
@@ -84,23 +84,37 @@ def snapshot(r,post,now):
     # Shares and reposts can overlap; do not manufacture interaction totals.
     return dict(schema_version=1,platform='linkedin',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified LinkedIn company post',metric_status=('partial' if any(v is not None for v in list(metrics.values())+list(extra.values())) else ('awaiting_initial_sync' if now-datetime.fromisoformat(r['published_at_sast'])<timedelta(hours=48) else 'metrics_unavailable')))
 
-def collect(docs=ROOT/'docs',now=None,api=None,verified_channel=None):
+def collect(docs=ROOT/'docs',now=None,api=None,verified_channel=None, exact_batches=None):
     now=now or datetime.now(SAST)
     rows=load_records(docs)
     if not rows: return dict(status='NO_POSTS',records=0,snapshots=0,failures=0)
     api=api or Buffer()
     channel=verified_channel if verified_channel is not None else target(api)
-    batch=api.posts(channel,metrics=True,since=(now-timedelta(days=31)).isoformat(),statuses=['scheduled','sending','sent','error'])
-    byid={p['id']:p for p in batch}
+    exact=exact_batches is not None
+    deferred_count=0
+    if exact:
+        byid,batch_failures,deferred_count=exact_posts(api,rows,now,max_batches=exact_batches)
+    else:
+        batch=api.posts(channel,metrics=True,since=(now-timedelta(days=31)).isoformat(),statuses=['scheduled','sending','sent','error'])
+        byid={p['id']:p for p in batch}
     count=failed=pending=0
+    verified=0
     for path,r in prioritize(rows,byid):
+        if exact and r['status']=='FAILED':
+            continue
+        if exact and r['buffer_post_id'] not in byid:
+            continue # already counted as missing or deferred by exact-ID reader
         try:
             if r['status']=='PUBLISHED' and now-datetime.fromisoformat(r['published_at_sast'])>timedelta(days=30): continue
-            post,deferred=read_post(api,r,byid.get(r['buffer_post_id']),now,grace_hours=48)
+            if exact:
+                post,deferred=byid[r['buffer_post_id']],False
+            else:
+                post,deferred=read_post(api,r,byid.get(r['buffer_post_id']),now,grace_hours=48)
             if deferred:
                 failed+=1
                 print('LinkedIn optional metrics retry deferred; verified batch retained')
             reconcile(r,post)
+            verified+=1
             temp=path.with_suffix('.tmp')
             temp.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
             temp.replace(path)
@@ -116,7 +130,8 @@ def collect(docs=ROOT/'docs',now=None,api=None,verified_channel=None):
         except Exception as exc:
             failed+=1
             print('LinkedIn readback unavailable: '+(str(exc) if isinstance(exc,(Block,AnalyticsError)) else type(exc).__name__))
-    return dict(status='PARTIAL' if failed else 'COLLECTED',records=len(rows),snapshots=count,pending=pending,failures=failed)
+    failed+=(batch_failures+deferred_count) if exact else 0
+    return dict(status='PARTIAL' if failed else 'COLLECTED',records=len(rows),snapshots=count,pending=pending,failures=failed,verified=verified,deferred=deferred_count)
 
 if __name__=='__main__':
     result=collect()

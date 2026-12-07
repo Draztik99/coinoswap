@@ -20,6 +20,7 @@ on:
       - fix/analytics-live-feed-cache
       - feature/cloudflare-heartbeat-clock
       - feature/buffer-efficient-insights
+      - fix/live-insight-timestamps-buffer-batch
       - fix/heartbeat-worker-network
       - main
     paths:
@@ -33,6 +34,8 @@ on:
       - "social-publisher/insights/x_public_metrics.py"
       - "social-publisher/insights/tests/test_x_public_metrics.py"
       - "social-publisher/insights/budgeted_buffer.py"
+      - ".github/workflows/coinoswap-buffer-insights-refresh.yml"
+      - ".github/workflows/coinoswap-social-analytics.yml"
       - "social-publisher/insights/buffer_channel_summary.py"
       - "social-publisher/insights/tests/test_budgeted_buffer.py"
       - "social-publisher/buffer_instagram/client.py"

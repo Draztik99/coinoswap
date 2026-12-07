@@ -44,7 +44,7 @@ jobs:
         continue-on-error: true
         env:
           COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
-        run: python social-publisher/insights/budgeted_buffer.py
+        run: python social-publisher/insights/budgeted_buffer.py --automatic
       - name: Render black-and-gold dashboard from verified snapshots
         # Buffer collector only reads remote data; it reconciles local accepted IDs.
         # It never creates, schedules, uploads, edits or deletes remote posts.

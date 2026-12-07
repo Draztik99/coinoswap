@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 # Import established client path configuration before shared helper.
 import instagram_buffer
 from client import Block
-from buffer_readback import prioritize,read_post
+from buffer_readback import prioritize,read_post,exact_posts
 NOW=datetime.fromisoformat('2026-12-07T17:00:00+02:00')
 def row(pid,status='PUBLISHED',days=0):
     at=NOW-timedelta(days=days)
@@ -30,4 +30,26 @@ class BufferReadbackTests(unittest.TestCase):
     def test_successful_retry_keeps_exact_response(self):
         api=Mock();api.post.return_value={'id':'a','metrics':[{'unit':'count','value':2}]}
         self.assertEqual(read_post(api,row('a'),{'id':'a'},NOW,grace_hours=24),(api.post.return_value,False))
+    def test_exact_ids_use_one_query_not_individual_lookups(self):
+        api=Mock()
+        api.graphql.side_effect=lambda q,v:{k:{'id':x['id'],'metrics':[]} for k,x in v.items()}
+        records=[('a',row('post001')),('b',row('post002','ACCEPTED')),('c',row('post003',days=31))]
+        result,failed,deferred=exact_posts(api,records,NOW)
+        self.assertEqual(set(result),{'post001','post002'})
+        self.assertEqual((failed,deferred),(0,0))
+        self.assertEqual(api.graphql.call_count,1)
+        self.assertEqual(api.graphql.call_args.args[1]['p0'],{'id':'post002'})
+        api.post.assert_not_called()
+    def test_exact_batch_mismatch_and_capacity(self):
+        api=Mock()
+        api.graphql.return_value={'p0':{'id':'wrong'}}
+        result,failed,deferred=exact_posts(api,[('a',row('post001','ACCEPTED')),('b',row('post002'))],NOW,max_batches=1,batch_size=1)
+        self.assertEqual(result,{})
+        self.assertEqual((failed,deferred),(1,1))
+    def test_exact_batch_failure_retains_other_successful_batch(self):
+        api=Mock()
+        api.graphql.side_effect=[Block('unavailable'),{'p0':{'id':'post002'}}]
+        result,failed,deferred=exact_posts(api,[('a',row('post001')),('b',row('post002'))],NOW,batch_size=1)
+        self.assertEqual(set(result),{'post002'})
+        self.assertEqual((failed,deferred),(1,0))
 if __name__=='__main__':unittest.main()

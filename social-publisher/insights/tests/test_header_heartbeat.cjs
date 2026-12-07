@@ -7,11 +7,12 @@ const script=fs.readFileSync(require('node:path').join(__dirname,'..','heartbeat
 const names=['facebook','instagram','telegram','linkedin','x'];
 async function run({age=0,fail=false,older=false,account=false,telegram=false,buffer=false,newerBuffer=false,audience=false,budget=false}={}){
  const ids={},requests=[];
- for(const id of ['hb-status','hb-updated','header-collection','health-collection','health-publishing',...names.map(n=>'health-'+n),'header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
+ for(const id of ['hb-status','hb-updated','header-collection','health-collection','health-publishing','live-collection-times',...names.map(n=>'health-'+n),'header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
  ids['hb-status'].dataset.buildAt=new Date(Date.now()-(older?0:120)*60000).toISOString();
  ids['header-updated'].textContent='Build time';
  const data={schema:1,generated_at:new Date(Date.now()-age*60000-1000).toISOString(),kpis:[0,0,0,0,0,0,0,'0 / 0'],platforms:Object.fromEntries(names.map(n=>[n,{posts:0,metrics:[1,2,3].map(()=>({value:null,available:0,total:0}))}]))};
  if(budget){
+  data.platforms.x.last_metrics=new Date(Date.now()-8*3600000).toISOString();
   data.platforms.x.posts=3;data.platforms.x.measured=2;
   data.checks={x:{at:new Date(Date.now()-6*3600000).toISOString(),status:"ok"}};
   data.x_direct={utc_day:new Date().toISOString().slice(0,10),daily_limit:2,attempted_ids:["1","2"],budget_evaluated_at:data.generated_at};
@@ -99,3 +100,6 @@ test('current local budget check does not pretend provider data was refreshed',a
 test('stale local budget evaluation does not hide overdue collection',async()=>{const ids=await run({budget:true,age:90});assert.equal(ids["health-x"].textContent,"Collection overdue");});
 
 test('heartbeat uses a unique request URL and no-store cache mode',async()=>{const ids=await run();assert.match(ids.requests[0].url,/heartbeat\.json\?refresh=\d+$/);assert.equal(ids.requests[0].opts.cache,'no-store');});
+
+test('collection timestamps use live X measurement separately from collector check',async()=>{const ids=await run({budget:true});assert.match(ids['live-collection-times'].textContent,/X: last measurement .*SAST; last check .*SAST/);assert.doesNotMatch(ids['live-collection-times'].textContent,/X: last measurement N\/A/);});
+test('unavailable feed identifies retained timestamp information',async()=>{const ids=await run({fail:true});assert.match(ids['live-collection-times'].textContent,/^Live feed unavailable/);});
