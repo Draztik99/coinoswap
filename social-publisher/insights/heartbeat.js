@@ -163,7 +163,7 @@ function refreshMergedPlatformCards(rows){
   });
   const measured=group.filter(p=>[...Object.values(p.metrics||{}),p.impressions,p.reposts,p.clicks].some(integer));
   const timestamps=measured.map(p=>Date.parse(p.collected_at_sast)).filter(Number.isFinite);
-  const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.lastChild,fresh=fmt(measured.length)+" measured records · latest usable metrics "+date(timestamps.length?new Date(Math.max(...timestamps)).toISOString():null);if(tail&&tail.nodeType===3)tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
+  const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild,fresh=fmt(measured.length)+" measured records · latest usable metrics "+date(timestamps.length?new Date(Math.max(...timestamps)).toISOString():null);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL"))tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
  });
 }
 
@@ -181,7 +181,7 @@ function renderPublicationRows(){
  // Older deployed feeds omit source URLs. Preserve the static table until every row can be identified.
  if(insightRows.some(p=>!publicPostUrl(p)))return;
  const fragment=document.createDocumentFragment();
- for(const p of [...insightRows].sort((a,b)=>Date.parse(b.published_at_sast)-Date.parse(a.published_at_sast)).slice(0,90)){
+ for(const p of [...insightRows].sort((a,b)=>Date.parse(b.published_at_sast)-Date.parse(a.published_at_sast)).slice(0,10)){
   const tr=document.createElement("tr");publicationValues(p).forEach((v,i)=>{const td=document.createElement("td");if(i===1)td.className="post-name";td.textContent=v;tr.append(td);});
   const td=document.createElement("td"),a=document.createElement("a");a.href=publicPostUrl(p);a.target="_blank";a.rel="noopener noreferrer";a.textContent="View post";td.append(a);tr.append(td);fragment.append(tr);
  }
@@ -192,8 +192,10 @@ if(download)download.addEventListener("click",event=>{
  if(!insightRows?.length||insightRows.some(p=>!publicPostUrl(p)))return;
  event.preventDefault();
  const escape=v=>'"'+String(v??"N/A").replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- const columns=["platform","post","published SAST","scheduled SAST","unique audience","views","impressions","interactions","likes/reactions","comments","shares","saves","reposts","post link clicks","age","metrics sync","source"];
- const csv=[columns,...insightRows.map(p=>[...publicationValues(p),publicPostUrl(p)])].map(row=>row.map(escape).join(",")).join("\r\n");
+ const columns=["platform","post_name","campaign_key","post_date_sast","published_time_sast","provider_post_id","publication_status","reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks","impressions","reposts","clicks","public_post_url","provider","publication_mode","scheduled_slot_sast","metrics_collected_sast","metrics_fetched_sast","metric_status","metrics_source","native_post_id","quotes"];
+ const exportRow=p=>{const m=p.metrics||{},time=Number.isFinite(Date.parse(p.published_at_sast))?new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Johannesburg",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(p.published_at_sast)):null;
+ return [p.platform,p.post_name,p.campaign_key,p.date_sast,time,p.provider_post_id,p.status||"Published",...["reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks"].map(k=>m[k]),p.impressions,p.reposts,p.clicks,publicPostUrl(p),p.provider,p.mode,p.slot_label,p.collected_at_sast,p.fetched_at_sast,p.metric_status,p.metrics_source,p.native_post_id,p.quotes];};
+ const csv=[columns,...insightRows.map(exportRow)].map(row=>row.map(escape).join(",")).join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="post-performance.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 
@@ -222,7 +224,9 @@ async function refresh(){
   last=observed;lastFeed=observed;
   if(Array.isArray(d.posts)){
    const old=new Map((insightRows||[]).map(p=>[p.platform+":"+p.provider_post_id,p]));
-   insightRows=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object").map(p=>({...old.get(p.platform+":"+p.provider_post_id),...p}));renderInsights();}
+   const incoming=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object");
+   const merged=mergeOlderMetrics(insightRows||[],incoming),byKey=new Map(merged.map(p=>[p.platform+":"+p.provider_post_id,p]));
+   insightRows=incoming.map(p=>{const prior=byKey.get(p.platform+":"+p.provider_post_id);return prior?{...p,...prior,public_url:p.public_url||prior.public_url}:p;});renderInsights();}
 
   xAccountState=d.x_account||null;renderXAccount();
   document.querySelectorAll(".kpi[data-kpi]").forEach(card=>{const i=Number(card.dataset.kpi),el=card.querySelector(".card-value");if(el)el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
@@ -231,8 +235,9 @@ async function refresh(){
    const p=d.platforms[platforms[i]];if(!p)return;
    card.querySelector(".tiny-pill").textContent=p.posts+" posts";
    card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{const m=p.metrics[j];if(m){tile.querySelector("strong").textContent=fmt(m.value);tile.querySelector("small").textContent=m.available+" / "+m.total+" available";}});
-   const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.lastChild;const fresh=fmt(p.measured)+" measured records · latest usable metrics "+date(p.last_metrics);if(tail&&tail.nodeType===3)tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
+   const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild;const fresh=fmt(p.measured)+" measured records · latest usable metrics "+date(p.last_metrics);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL"))tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
   });
+  if(insightRows?.length)refreshMergedPlatformCards(insightRows);
   const charts=document.querySelectorAll(".chart-grid .chart-card");
   if(charts.length>=3){donut(charts[0],platforms.map(p=>d.platforms[p].posts),colors[0]);donut(charts[1],d.content,colors[1]);donut(charts[2],d.coverage,colors[2]);}
   if(Array.isArray(d.delivery)&&d.delivery.length===3&&d.delivery.every(integer))document.querySelectorAll(".delivery-stats b").forEach((e,i)=>e.textContent=fmt(d.delivery[i]));
