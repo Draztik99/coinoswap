@@ -224,6 +224,8 @@ class FacebookCollectorTests(unittest.TestCase):
                     raise AssertionError("No POST in analytics")
                 if "/"+PID+"?" in req.full_url:
                     raise HTTPError(req.full_url, 400, "post not accessible", {}, None)
+                if any("/"+PHOTO+"/"+edge+"?" in req.full_url for edge in ("reactions","comments")):
+                    raise HTTPError(req.full_url, 403, "engagement count unavailable", {}, None)
                 if "/"+PHOTO+"/insights?" in req.full_url:
                     raise HTTPError(req.full_url, 403, "metric unsupported", {}, None)
                 if "/"+PHOTO+"?" in req.full_url:
