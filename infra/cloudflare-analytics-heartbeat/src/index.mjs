@@ -3,7 +3,8 @@ const FEED="https://raw.githubusercontent.com/Draztik99/coinoswap/dashboard-hear
 const WORKFLOW="https://api.github.com/repos/Draztik99/coinoswap/actions/workflows/coinoswap-analytics-heartbeat.yml";
 const DUE_MS=30*60*1000;
 const ACTIVE=new Set(["queued","in_progress","waiting","requested","pending"]);
-const opts={redirect:"error",headers:{"Cache-Control":"no-cache","Pragma":"no-cache"}};
+// Manual redirects are supported on the configured compatibility date. Never follow a redirect with credentials.
+const opts={redirect:"manual",headers:{"Cache-Control":"no-cache","Pragma":"no-cache"}};
 // Preserve the Workers runtime receiver rather than passing an unbound native fetch.
 const runtimeFetch=(url,options)=>globalThis.fetch(url,options);
 const FALLBACK_FEED="https://api.github.com/repos/Draztik99/coinoswap/contents/heartbeat.json?ref=dashboard-heartbeat";
@@ -46,7 +47,7 @@ export async function tick(env,request=runtimeFetch,now=Date.now()){
   // concurrency and collector cadence / X daily limits remain authoritative.
   if(list.some(r=>Number.isFinite(Date.parse(r.created_at))&&now-Date.parse(r.created_at)<5*60*1000))
     return {status:"recent_run_settling",age_minutes:Math.floor(age/60000)};
-  const dispatch=await call(request,"github_dispatch",WORKFLOW+"/dispatches",{redirect:"error",method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({ref:"main"}),signal:AbortSignal.timeout(10000)});
+  const dispatch=await call(request,"github_dispatch",WORKFLOW+"/dispatches",{redirect:"manual",method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({ref:"main"}),signal:AbortSignal.timeout(10000)});
   if(![200,204].includes(dispatch.status))fail("github_dispatch_http_"+dispatch.status);
   return {status:"dispatch_accepted_not_verified",age_minutes:Math.floor(age/60000)};
 }
