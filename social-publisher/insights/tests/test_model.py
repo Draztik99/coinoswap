@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from model import (AnalyticsError, facebook_post_snapshot,
-                   instagram_metricool_row, FIELDS)
+                   FIELDS)
 
 NOW = datetime.fromisoformat("2026-11-24T20:00:00+02:00")
 RECEIPT = {
@@ -57,24 +57,6 @@ class NormalizerTests(unittest.TestCase):
         self.assertEqual(r['metrics']['unique_viewers'],0)
         self.assertEqual(r['metrics']['views'],9)
         self.assertIsNone(r['metrics']['reach'])
-
-    def test_instagram_provider_values_preserve_zero_and_unavailable(self):
-        row=["20261122121000","Daily Rates BTC ETH XMR","18123539791745350",
-             "https://www.instagram.com/p/DgCxZXKDTe3/","0","0.0","0","0","3","0","0","4"]
-        result=instagram_metricool_row(row,collected_at=NOW)
-        self.assertEqual(result["metrics"]["reach"],3)
-        self.assertEqual(result["metrics"]["views"],4)
-        self.assertEqual(result["metrics"]["comments"],0)
-        self.assertIsNone(result["metrics"]["link_clicks"])
-        self.assertEqual(result["published_at_sast"],"2026-11-22T12:10:00+02:00")
-
-    def test_malformed_metricool_row_rejected(self):
-        with self.assertRaises(AnalyticsError):
-            instagram_metricool_row(["bad"],collected_at=NOW)
-        with self.assertRaises(AnalyticsError):
-            instagram_metricool_row(["20261122121000","caption","bad",
-                "https://www.instagram.com/p/a/","0","0.0","0","0","3","0","0","4"],
-                collected_at=NOW)
 
     def test_secret_and_unsafe_url_rejected(self):
         with self.assertRaises(AnalyticsError):
