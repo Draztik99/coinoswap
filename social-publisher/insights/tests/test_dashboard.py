@@ -264,7 +264,9 @@ class DashboardTests(unittest.TestCase):
         posts[0]['metrics'].update(unique_viewers=12, views=30, reach=99)
         markup=render(posts=posts,now=NOW)
         self.assertIn('Unique audience',markup)
-        self.assertIn('Unique viewers</span><strong>12',markup)
+        self.assertIn('Views</span><strong>30',markup)
+        self.assertIn('Avg. views / post</span><strong>30.0',markup)
+        self.assertNotIn('Unique viewers</span><strong>12',markup)
         self.assertIn('>12</td><td>30</td>',markup)
         self.assertNotIn('>99</td>',markup)
         import csv, io
