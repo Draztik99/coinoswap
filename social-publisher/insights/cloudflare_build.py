@@ -198,7 +198,9 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
     section_marker = '</div></section><section id="x-account-insights">'
     if page.count(section_marker) == 1:
         page = page.replace(section_marker, '</div>'+buffer_summary_html(root)+'</section><section id="x-account-insights">', 1)
-    page = page.replace("</body>", '<script src="/assets/heartbeat.js" defer></script></body>', 1)
+    import hashlib
+    heartbeat_version=hashlib.sha256(Path(__file__).with_name('heartbeat.js').read_bytes()).hexdigest()[:16]
+    page = page.replace("</body>", '<script src="/assets/heartbeat.js?v='+heartbeat_version+'" defer></script></body>', 1)
     if private_ui:
         marker = '</article></section>\n<section id="insights">'
         if page.count(marker) != 1:
