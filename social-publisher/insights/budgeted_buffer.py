@@ -1,5 +1,8 @@
 """Bound analytics requests only. Publishing is never called."""
 import json
+from datetime import datetime
+from model import SAST
+import buffer_channel_summary
 import instagram_buffer,linkedin_buffer,x_buffer
 from client import Buffer,Block
 class BudgetedBuffer(Buffer):
@@ -19,6 +22,12 @@ def main():
     api=BudgetedBuffer();failed=False
     for name,collector in [('instagram',instagram_buffer.collect),('linkedin',linkedin_buffer.collect),('x-delivery-only',x_buffer.reconcile_pending)]:
         api.channel_start=api.used
+        if name in buffer_channel_summary.CHANNELS:
+            try:
+                summary=buffer_channel_summary.save(api,name,datetime.now(SAST))
+                print(name,'channel summary refreshed; provider metrics:',len(summary['metrics']))
+            except Exception:
+                print(name,'channel summary unavailable; prior summary retained');failed=True
         try:
             result=collector(api=api);print(name,json.dumps(result));failed=failed or bool(result.get('failures'))
         except Exception:
