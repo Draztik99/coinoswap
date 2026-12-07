@@ -296,12 +296,15 @@ function renderSystemHealth(d){
  renderAudience(d);
  const now=Date.now(),validAt=v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=now+60000;
  let attention=0;
+ const collectionTimes=[];
  const rows=Array.isArray(insightRows)?insightRows:null;
  for(const p of platforms){
   const check=d.checks?.[p],summary=d.platforms?.[p],group=rows?.filter(r=>r.platform===p);
   const measured=group?group.filter(r=>[...Object.values(r.metrics||{}),r.impressions,r.reposts,r.clicks].some(integer)):null;
   const count=measured?measured.length:summary?.measured,total=group?group.length:summary?.posts;
-  const latest=measured?.map(r=>r.collected_at_sast).filter(validAt).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||summary?.last_metrics;
+  const latest=[...(measured?.map(r=>r.collected_at_sast)||[]),summary?.last_metrics].filter(validAt).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+  const platformName={facebook:'Facebook',instagram:'Instagram',telegram:'Telegram',linkedin:'LinkedIn',x:'X'}[p]||p;
+  collectionTimes.push(platformName+': last measurement '+(validAt(latest)?date(latest):'N/A')+'; last check '+(validAt(check?.at)?date(check.at):'N/A'));
   const limit=p==="instagram"||p==="linkedin"?15*60:75;
   const age=validAt(check?.at)?(now-Date.parse(check.at))/60000:Infinity;
   const raw=String(check?.status||"unknown");
@@ -312,11 +315,12 @@ function renderSystemHealth(d){
   const el=document.getElementById("health-"+p);if(el){el.textContent=label;el.className="health-label "+(good?"collection-good":"collection-warn");}
   siText("hb-"+p,fmt(count)+"/"+fmt(total)+" measured · "+(budgetCurrent?"Budget checked: "+date(budgetAt)+" · Last collector check: ":"Check: ")+date(check?.at)+" · Latest usable: "+date(latest));
  }
+ siText("live-collection-times",collectionTimes.join(" | "));
  const label=attention?"Analytics: "+attention+" sources need attention":"Analytics: checks current";
  for(const id of ["header-collection","health-collection"]){const el=document.getElementById(id);if(el){el.textContent=label;el.className=(id==="header-collection"?"header-chip ":"")+(attention?"collection-warn":"collection-good");}}
  if(Array.isArray(d.delivery))siText("health-publishing","Publishing receipts: "+fmt(d.delivery[0])+" verified today · "+fmt(d.delivery[1])+" recorded failures · "+fmt(d.delivery[2])+" pending (failure coverage limited)");
 }
-function healthUnavailable(){const tg=document.getElementById("tg-subscriber-status");if(tg)tg.textContent="Feed unavailable · last observation retained";siText("header-collection","Collection status unverified");siText("health-collection","Feed unavailable; last collection status retained");}
+function healthUnavailable(){const timestamps=document.getElementById("live-collection-times");if(timestamps&&!timestamps.textContent.startsWith("Live feed unavailable"))timestamps.textContent="Live feed unavailable — "+timestamps.textContent;const tg=document.getElementById("tg-subscriber-status");if(tg)tg.textContent="Feed unavailable · last observation retained";siText("header-collection","Collection status unverified");siText("health-collection","Feed unavailable; last collection status retained");}
 
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
