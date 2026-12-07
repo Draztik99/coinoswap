@@ -16,6 +16,7 @@ on:
       - feature/live-coverage-kpi
       - feature/consolidated-analytics-audit
       - feature/platform-audience-growth
+      - feature/x-budget-health
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
