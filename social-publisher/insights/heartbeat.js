@@ -278,7 +278,19 @@ function renderBufferSummaries(d){
  }
 }
 
+function renderBufferUsage(d){
+ const u=d.buffer_usage,w=u?.windows?.['2592000'];
+ const at=Date.parse(u?.observed_at),valid=integer(w?.quota)&&integer(w?.remaining)&&w.remaining<=w.quota&&Number.isFinite(at)&&at<=Date.now()+60000;
+ const status={ok:'Collection completed',partial:'Partial collection',publishing_reserve:'Analytics paused — publishing reserve',quota_headers_unavailable:'Live quota unavailable',rate_limited:'Rate limited',attempted:'Attempt recorded'}[u?.status]||'Awaiting quota observation';
+ const bits=[status];
+ if(valid){bits.push(fmt(w.quota-w.remaining)+' / '+fmt(w.quota)+' used in provider 30-day window',fmt(w.remaining)+' remaining', 'Observed: '+date(u.observed_at)+(Date.now()-at>5*3600000?' (retained / stale)':''));}
+ else bits.push('Provider usage N/A');
+ if(integer(u?.requests)&&u.requests<=6)bits.push('Last collection: '+fmt(u.requests)+' / 6 requests');
+ bits.push('Four-hour target: up to 1,080 analytics requests / 30 days');
+ siText('health-buffer-usage',bits.join(' · '));
+}
 function renderSystemHealth(d){
+ renderBufferUsage(d);
  renderBufferSummaries(d);
  renderTelegramAccount(d);
  renderAudience(d);
