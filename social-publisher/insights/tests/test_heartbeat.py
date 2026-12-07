@@ -53,6 +53,14 @@ class HeartbeatTests(unittest.TestCase):
         self.assertEqual(later['posts'][0]['fetched_at_sast'],NOW.isoformat())
         self.assertEqual(later['posts'][0]['metrics']['views'],7)
         self.assertNotIn('NEVER EXPORT SECRET',str(later))
+    def test_budget_state_is_day_bound_and_does_not_mask_failure(self):
+        from heartbeat import exhausted_x_budget
+        state={'utc_day':'2026-12-07','attempted_ids':['1','2'],'status':'ok'}
+        self.assertTrue(exhausted_x_budget(state,NOW))
+        self.assertFalse(exhausted_x_budget(state,NOW+timedelta(days=1)))
+        self.assertFalse(exhausted_x_budget({**state,'blocked':True},NOW))
+        self.assertFalse(exhausted_x_budget({**state,'status':'http_403'},NOW))
+        self.assertFalse(exhausted_x_budget({**state,'attempted_ids':['1','1']},NOW))
     def test_empty(self):
         self.assertEqual(export([],[],NOW)['coverage'],[0,0])
 class TelegramSubscribersTests(unittest.TestCase):
