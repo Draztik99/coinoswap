@@ -470,7 +470,7 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
             else:
                 summary_note="Provider-reported post totals only. Missing or ambiguous zero-filled values remain N/A."
         elif platform=="telegram":
-            summary_note="Public views are approximate and include forwarded copies and repeat views. Unique reach and engagement are unavailable."
+            summary_note="Public views are approximate and include forwarded copies and repeat views. Reactions count only explicit non-paid public counters; missing counts, forwards and unique reach are unavailable."
         else:
             summary_note="Views include repeat displays. Unique viewer counts are retained in the full report; zeros alongside positive views are flagged for investigation."
         tile_html=[]
@@ -481,8 +481,9 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
             views=[p["metrics"]["views"] for p in group if p["metrics"].get("views") is not None]
             average=f"{sum(views)/len(views):,.1f}" if views else "N/A"
             tile_html.append('<div data-metric="average-views"><span>Avg. views / post</span><strong>'+_esc(average)+'</strong><small>Measured posts only</small></div>')
-        if platform=="facebook":
-            for label,field in (("Reactions","reactions"),("Comments","comments"),("Shares","shares")):
+        if platform in ("facebook","telegram"):
+            optional=(("Reactions","reactions"),("Comments","comments"),("Shares","shares")) if platform=="facebook" else (("Public reactions","reactions"),)
+            for label,field in optional:
                 value,covered,denominator=total(field)
                 tile_html.append('<div data-optional-metric="true" data-metric="'+field+'"'+(' hidden' if not covered else '')+'><span>'+label+'</span><strong>'+_esc(value)+'</strong><small>'+_esc(covered)+' / '+_esc(denominator)+' available</small></div>')
         platform_name="LinkedIn" if platform=="linkedin" else "X" if platform=="x" else platform.title()
