@@ -266,8 +266,8 @@ function renderSystemHealth(d){
   const age=validAt(check?.at)?(now-Date.parse(check.at))/60000:Infinity;
   const raw=String(check?.status||"unknown");
   const xBudget=p==="x"&&integer(d.x_direct?.daily_limit)&&Array.isArray(d.x_direct?.attempted_ids)&&d.x_direct.attempted_ids.length>=d.x_direct.daily_limit&&count<total;
-  const label=xBudget?"Budget-limited sample":!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="partial"?"Partial collection":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"?"Collection error":"Check: "+raw.slice(0,32);
-  const good=label==="Checked successfully";if(!good)attention++;
+  const label=(p==="x"&&raw==="budget_limited")||xBudget?"Budget-limited sample":!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="already_sampled"||raw==="no_recent_posts"?"No new eligible sample":raw==="partial"?"Partial collection":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"?"Collection error":"Check: "+raw.slice(0,32);
+  const good=label==="Checked successfully";if(!good&&label!=="Budget-limited sample"&&label!=="No new eligible sample")attention++;
   const el=document.getElementById("health-"+p);if(el){el.textContent=label;el.className="health-label "+(good?"collection-good":"collection-warn");}
   siText("hb-"+p,fmt(count)+"/"+fmt(total)+" measured · Check: "+date(check?.at)+" · Latest usable: "+date(latest));
  }
