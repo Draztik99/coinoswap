@@ -306,5 +306,5 @@ def main():
 if __name__=="__main__":
     try: sys.exit(main())
     except Exception as exc:
-        print("WHY_SWAP_BLOCKED: "+(str(exc) if isinstance(exc,Block) else type(exc).__name__),file=sys.stderr)
+        print("WHY_SWAP_BLOCKED: "+(str(exc) if isinstance(exc,(Block,ReservationBlocked)) else type(exc).__name__),file=sys.stderr)
         sys.exit(2)
