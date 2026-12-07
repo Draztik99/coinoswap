@@ -229,7 +229,30 @@ function renderTelegramAccount(d){
  tile.hidden=!valid;if(!valid)return;
  siText("tg-subscribers",fmt(a.subscribers));const stale=a.status!=="ok"||Date.now()-at>75*60000;siText("tg-subscriber-status",(stale?"Retained · ":"Observed · ")+date(a.at));
 }
+// Buffer aggregates are a distinct provider window, never added to post totals.
+const bufferSeen={};
+function renderBufferSummaries(d){
+ for(const p of ["instagram","linkedin"]){
+  const s=d.buffer_summaries?.[p],at=Date.parse(s?.collected_at),start=Date.parse(s?.start+"T00:00:00Z"),end=Date.parse(s?.end+"T00:00:00Z");
+  if(s?.platform!==p||!Number.isFinite(at)||at>Date.now()+60000||!Number.isFinite(start)||end-start!==29*86400000||!integer(s.metrics?.postCount))continue;
+  const card=document.getElementById("buffer-card-"+p),row=document.getElementById("buffer-row-"+p);
+  const renderedAt=Date.parse(card?.dataset?.observedAt||"");
+  if(at<(bufferSeen[p]||0)||(Number.isFinite(renderedAt)&&at<renderedAt))continue;
+  bufferSeen[p]=at;
+  const m=s.metrics,period=s.start+" – "+s.end,observed=date(s.collected_at);
+  const format=k=>k==="engagementRate"?(typeof m[k]==="number"&&Number.isFinite(m[k])&&m[k]>=0&&m[k]<=1e12?m[k].toFixed(2)+"%":"N/A"):fmt(m[k]);
+  if(card){
+   const values=[["Engagement","engagementRate"],["Reactions","reactions"],["Comments","comments"]].map(([label,k])=>[label,format(k)]).filter(x=>x[1]!=="N/A").map(([label,v])=>label+" "+v);
+   const fields=[["[data-buffer-period]",period],["[data-buffer-values]",values.join(" · ")||"Engagement not supplied"],["[data-buffer-updated]","Updated: "+observed+(Date.now()-at>36*3600000?" · retained / stale":"")]];
+   for(const [selector,value] of fields){const el=card.querySelector(selector);if(el)el.textContent=value;}
+   card.dataset.observedAt=s.collected_at;
+  }
+  if(row){const vals=[p==="instagram"?"Instagram":"LinkedIn",period,...["postCount","reactions","comments","engagementRate","impressions","reach","views"].map(format),observed];row.querySelectorAll("td").forEach((el,i)=>{if(i<vals.length)el.textContent=vals[i];});}
+ }
+}
+
 function renderSystemHealth(d){
+ renderBufferSummaries(d);
  renderTelegramAccount(d);
  const now=Date.now(),validAt=v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=now+60000;
  let attention=0;
