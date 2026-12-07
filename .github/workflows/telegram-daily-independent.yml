@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/telegram-daily-independent.yml
+      - ops/daily-rates-recovery.json
   workflow_dispatch:
 permissions:
   contents: write
