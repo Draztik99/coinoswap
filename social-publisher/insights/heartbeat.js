@@ -76,10 +76,12 @@ function renderInsights(){
  const priorEnd=new Date(start+"T00:00:00Z");priorEnd.setUTCDate(priorEnd.getUTCDate()-1);
  const priorStart=new Date(priorEnd);priorStart.setUTCDate(priorStart.getUTCDate()-Math.round((Date.parse(end)-Date.parse(start))/86400000));
  const previous=insightRows.filter(p=>p.date_sast>=priorStart.toISOString().slice(0,10)&&p.date_sast<=priorEnd.toISOString().slice(0,10)&&(channel.value==="all"||p.platform===channel.value));
+ const followerTile=document.getElementById("si-follower-tile");if(followerTile)followerTile.hidden=channel.value!=="x";
  siText("si-period-label",start+" – "+end+" · SAST");siText("si-posts",fmt(rows.length));siText("si-posts-note",previous.length?"Previous cohort: "+fmt(previous.length)+" verified posts":"Previous cohort: no verified records");
  for(const k of ["reactions","comments","impressions","link_clicks"]){const m=siSum(rows,k),id="si-"+k.replace("_","-");siText(id,fmt(m.value));siText(id+"-note",siNote(m));}
  const engagement=siRatio(rows,p=>{const r=siMetric(p,"reactions"),c=siMetric(p,"comments");return r===null||c===null?null:r+c;});
  siText("si-engagement",engagement.value===null?"N/A":engagement.value.toFixed(2)+"%");siText("si-engagement-note","(Reactions + comments) / impressions · "+siNote(engagement));
+ const linkMeasured=siSum(rows,"link_clicks").available>0,breakdowns=document.getElementById("link-breakdowns"),empty=document.getElementById("link-empty");if(breakdowns)breakdowns.hidden=!linkMeasured;if(empty)empty.hidden=linkMeasured;
  const ctr=siRatio(rows,p=>siMetric(p,"link_clicks"));
  siText("si-ctr",ctr.value===null?"N/A":ctr.value.toFixed(2)+"%");siText("si-ctr-note","Matching link clicks and impressions · "+siNote(ctr));
  const labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"};
@@ -172,19 +174,19 @@ function refreshMergedPlatformCards(rows){
   const group=rows.filter(p=>p.platform===platform);
   const metric=(p,k)=>["impressions","reposts","clicks","quotes"].includes(k)?p[k]:p.metrics?.[k];
   card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{
-   if(platform==="telegram"&&card.querySelector("[data-metric=average-views]")){
+   if(tile.dataset?.metric==="average-views"){
     const vals=group.map(p=>p.metrics?.views).filter(integer),sum=vals.reduce((a,b)=>a+b,0);
-    const average=tile.dataset.metric==="average-views";
+    const average=true;
     tile.querySelector("strong").textContent=vals.length?(average?(sum/vals.length).toLocaleString("en-ZA",{minimumFractionDigits:1,maximumFractionDigits:1}):fmt(sum)):"N/A";
     tile.querySelector("small").textContent=average?"Measured posts only":vals.length+" / "+group.length+" available";return;
    }
-   const vals=group.map(p=>metric(p,fields[platform][j])).filter(integer);
+   const vals=group.map(p=>metric(p,tile.dataset?.metric||fields[platform][j])).filter(integer);
    tile.querySelector("strong").textContent=fmt(vals.length?vals.reduce((a,b)=>a+b,0):null);
    tile.querySelector("small").textContent=vals.length+" / "+group.length+" available";
   });
   const measured=group.filter(p=>[...Object.values(p.metrics||{}),p.impressions,p.reposts,p.clicks].some(integer));
   const timestamps=measured.map(p=>Date.parse(p.collected_at_sast)).filter(Number.isFinite);
-  const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild,fresh=fmt(measured.length)+" measured records · latest usable metrics "+date(timestamps.length?new Date(Math.max(...timestamps)).toISOString():null);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL")){tail.textContent=fresh;if(tail.tagName==="SMALL"){for(const node of [...foot.childNodes])if(node.nodeType===3)node.remove();}}else foot.append(document.createTextNode(fresh));}
+  const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild,fresh=fmt(measured.length)+" / "+fmt(group.length)+" posts measured";if(tail&&(tail.nodeType===3||tail.tagName==="SMALL")){tail.textContent=fresh;if(tail.tagName==="SMALL"){for(const node of [...foot.childNodes])if(node.nodeType===3)node.remove();}}else foot.append(document.createTextNode(fresh));}
  });
 }
 
@@ -220,6 +222,30 @@ if(download)download.addEventListener("click",event=>{
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="post-performance.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 
+function renderSystemHealth(d){
+ const now=Date.now(),validAt=v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=now+60000;
+ let attention=0;
+ const rows=Array.isArray(insightRows)?insightRows:null;
+ for(const p of platforms){
+  const check=d.checks?.[p],summary=d.platforms?.[p],group=rows?.filter(r=>r.platform===p);
+  const measured=group?group.filter(r=>[...Object.values(r.metrics||{}),r.impressions,r.reposts,r.clicks].some(integer)):null;
+  const count=measured?measured.length:summary?.measured,total=group?group.length:summary?.posts;
+  const latest=measured?.map(r=>r.collected_at_sast).filter(validAt).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||summary?.last_metrics;
+  const limit=p==="instagram"||p==="linkedin"?15*60:75;
+  const age=validAt(check?.at)?(now-Date.parse(check.at))/60000:Infinity;
+  const raw=String(check?.status||"unknown");
+  const xBudget=p==="x"&&integer(d.x_direct?.daily_limit)&&Array.isArray(d.x_direct?.attempted_ids)&&d.x_direct.attempted_ids.length>=d.x_direct.daily_limit&&count<total;
+  const label=xBudget?"Budget-limited sample":!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="partial"?"Partial collection":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"?"Collection error":"Check: "+raw.slice(0,32);
+  const good=label==="Checked successfully";if(!good)attention++;
+  const el=document.getElementById("health-"+p);if(el){el.textContent=label;el.className="health-label "+(good?"collection-good":"collection-warn");}
+  siText("hb-"+p,fmt(count)+"/"+fmt(total)+" measured · Check: "+date(check?.at)+" · Latest usable: "+date(latest));
+ }
+ const label=attention?"Analytics: "+attention+" sources need attention":"Analytics: checks current";
+ for(const id of ["header-collection","health-collection"]){const el=document.getElementById(id);if(el){el.textContent=label;el.className=(id==="header-collection"?"header-chip ":"")+(attention?"collection-warn":"collection-good");}}
+ if(Array.isArray(d.delivery))siText("health-publishing","Publishing receipts: "+fmt(d.delivery[0])+" verified today · "+fmt(d.delivery[1])+" recorded failures · "+fmt(d.delivery[2])+" pending (failure coverage limited)");
+}
+function healthUnavailable(){siText("header-collection","Collection status unverified");siText("health-collection","Feed unavailable; last collection status retained");}
+
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
  try{
@@ -236,7 +262,7 @@ async function refresh(){
     if(Array.isArray(d.posts)&&Array.isArray(insightRows)){insightRows=mergeOlderMetrics(insightRows,d.posts);renderInsights();refreshMergedPlatformCards(insightRows);}
     if(d.x_account&&(!xAccountState||Date.parse(d.x_account.profile?.at)>=Date.parse(xAccountState.profile?.at)||!xAccountState.profile)){xAccountState=d.x_account;renderXAccount();}
    }
-   renderPublicationRows();
+   renderPublicationRows();renderSystemHealth(d);
    const stale=(Date.now()-observed)/60000>40;
    status.textContent=stale?"Data feed stale · latest measurements retained":"Feed connected · newer publishing snapshot retained";
    status.className=stale?"hb-warn":"hb-good";
@@ -250,26 +276,25 @@ async function refresh(){
    insightRows=incoming.map(p=>{const prior=byKey.get(p.platform+":"+p.provider_post_id);return prior?{...p,...prior,public_url:p.public_url||prior.public_url}:p;});renderInsights();}
 
   xAccountState=d.x_account||null;renderXAccount();
-  document.querySelectorAll(".kpi[data-kpi]").forEach(card=>{const i=Number(card.dataset.kpi),el=card.querySelector(".card-value");if(el)el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
+  document.querySelectorAll(".kpi[data-kpi]").forEach(card=>{const i=Number(card.dataset.kpi),el=card.querySelector(".card-value");if(el)el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);if(i===4){const note=card.querySelector(".note");if(note)note.textContent=fmt(d.kpis[1])+" scheduled · "+fmt(Math.max(0,d.kpis[4]-d.kpis[1]))+" other verified";}});
   renderPublicationRows();
   document.querySelectorAll(".platform-card").forEach((card,i)=>{
    const p=d.platforms[platforms[i]];if(!p)return;
    card.querySelector(".tiny-pill").textContent=p.posts+" posts";
-   if(platforms[i]!=="telegram"||!card.querySelector("[data-metric=average-views]"))card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{const m=p.metrics[j];if(m){tile.querySelector("strong").textContent=fmt(m.value);tile.querySelector("small").textContent=m.available+" / "+m.total+" available";}});
-   const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild;const fresh=fmt(p.measured)+" measured records · latest usable metrics "+date(p.last_metrics);if(tail&&(tail.nodeType===3||tail.tagName==="SMALL")){tail.textContent=fresh;if(tail.tagName==="SMALL"){for(const node of [...foot.childNodes])if(node.nodeType===3)node.remove();}}else foot.append(document.createTextNode(fresh));}
+   if(!card.querySelector("[data-metric]"))card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{const m=p.metrics[j];if(m){tile.querySelector("strong").textContent=fmt(m.value);tile.querySelector("small").textContent=m.available+" / "+m.total+" available";}});
+   const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.querySelector("small")||foot.lastChild;const fresh=fmt(p.measured)+" / "+fmt(p.posts)+" posts measured";if(tail&&(tail.nodeType===3||tail.tagName==="SMALL")){tail.textContent=fresh;if(tail.tagName==="SMALL"){for(const node of [...foot.childNodes])if(node.nodeType===3)node.remove();}}else foot.append(document.createTextNode(fresh));}
   });
   if(insightRows?.length)refreshMergedPlatformCards(insightRows);
   const charts=document.querySelectorAll(".chart-grid .chart-card");
-  if(charts.length>=3){donut(charts[0],platforms.map(p=>d.platforms[p].posts),colors[0]);donut(charts[1],d.content,colors[1]);donut(charts[2],d.coverage,colors[2]);}
-  if(Array.isArray(d.delivery)&&d.delivery.length===3&&d.delivery.every(integer))document.querySelectorAll(".delivery-stats b").forEach((e,i)=>e.textContent=fmt(d.delivery[i]));
-  const link=document.querySelector("#traffic .traffic-grid .card-value");if(link&&d.link_clicks){link.textContent=fmt(d.link_clicks.value);const note=link.parentElement.querySelector(".note");if(note)note.textContent=fmt(d.link_clicks.available)+" / "+fmt(d.link_clicks.total)+" posts available · provider link-click fields only";}
-  platforms.forEach(p=>{const row=document.getElementById("hb-"+p);if(row){const check=d.checks?.[p];row.textContent="Metrics: "+date(d.platforms[p].last_metrics)+(check?" · check "+date(check.at)+" ("+(["ok","partial","error"].includes(check.status)?check.status:"unknown")+")":"");}});
+  if(charts.length>=2){donut(charts[0],platforms.map(p=>d.platforms[p].posts),colors[0]);donut(charts[1],d.content,colors[1]);if(charts.length>=3)donut(charts[2],d.coverage,colors[2]);}
+  if(Array.isArray(d.delivery)&&d.delivery.length===3&&d.delivery.every(integer))document.querySelectorAll(".delivery-stats b").forEach((e,i,all)=>e.textContent=fmt(d.delivery[i+(all.length===2?1:0)]));
   stamp.textContent=date(d.generated_at);
+  renderSystemHealth(d);
   const age=(Date.now()-observed)/60000;
   status.textContent=age>40?"Data feed stale · last values retained":"Connected · checking every 60 seconds";
   status.className=age>40?"hb-warn":"hb-good";
   updateHeader(age>40?"warning":"active",age>40?"Heartbeat stale":"Heartbeat active",observed);
- }catch(_){status.textContent="Refresh unavailable · last values retained";status.className="hb-warn";updateHeader("warning","Heartbeat unavailable");}
+ }catch(_){healthUnavailable();status.textContent="Refresh unavailable · last values retained";status.className="hb-warn";updateHeader("warning","Heartbeat unavailable");}
  finally{busy=false;}
 }
 refresh();setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
