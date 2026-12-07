@@ -20,6 +20,11 @@ def collect(api,platform,now):
     payload=api.graphql(QUERY,{"input":{"organizationId":ORGANIZATION_ID,
        "channelIds":[CHANNELS[platform]],"startDateTime":start.isoformat()+"T00:00:00Z",
        "endDateTime":end.isoformat()+"T00:00:00Z"}})["aggregatedPostMetrics"]
+    return parse(payload,platform,now)
+
+def parse(payload,platform,now):
+    end=now.astimezone(SAST).date()
+    start=end-timedelta(days=29)
     stamp=payload.get("metricsUpdatedAt")
     if not stamp: raise ValueError("No aggregate measurement timestamp")
     at=datetime.fromisoformat(stamp.replace("Z","+00:00"))
@@ -36,9 +41,28 @@ def collect(api,platform,now):
 
 def save(api,platform,now,docs=Path("docs")):
     report=collect(api,platform,now)
+    return persist(report,platform,docs)
+
+def persist(report,platform,docs=Path("docs")):
     path=Path(docs)/"social-analytics"/("buffer-summary-"+platform+".json")
     path.parent.mkdir(parents=True,exist_ok=True)
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(report,sort_keys=True,indent=2)+"\n",encoding="utf-8")
     temp.replace(path)
     return report
+
+
+def save_combined(api,now,docs=Path('docs')):
+    end=now.astimezone(SAST).date();start=end-timedelta(days=29)
+    def params(platform):
+        return dict(organizationId=ORGANIZATION_ID,channelIds=[CHANNELS[platform]],startDateTime=start.isoformat()+'T00:00:00Z',endDateTime=end.isoformat()+'T00:00:00Z')
+    fields=' { metrics { type value unit } metricsUpdatedAt } '
+    query='query CoinoSwapCombinedSummaries($ig: AggregatedPostMetricsInput!, $li: AggregatedPostMetricsInput!) { instagram: aggregatedPostMetrics(input:$ig)'+fields+'linkedin: aggregatedPostMetrics(input:$li)'+fields+'}'
+    payload=api.graphql(query,{'ig':params('instagram'),'li':params('linkedin')})
+    saved=[]
+    for platform in CHANNELS:
+        try:
+            persist(parse(payload[platform],platform,now),platform,docs);saved.append(platform)
+        except (ValueError,KeyError,TypeError,AttributeError):
+            pass # Preserve prior independently verified summary.
+    return saved
