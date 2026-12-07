@@ -33,7 +33,7 @@ class CampaignTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             audit,png=c.why(MON,Path(temp))
         self.assertEqual(audit['coin_key'],'04-ZEC')
-        self.assertIn('No-KYC options',audit['caption'])
+        self.assertIn('No-KYC swap options',audit['caption'])
         self.assertIn('https://x.com/CoinoSwap',c.make_caption(audit['caption']))
         self.assertEqual(png,approved_artwork(c.REPO/'docs/why-swap',3)[0])
         for i in range(3,len(QUEUE)):

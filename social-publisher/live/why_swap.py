@@ -42,7 +42,7 @@ class Block(RuntimeError): pass
 def coin_key(index):
     return f"{index+1:02}-{QUEUE[index][0]}"
 
-def caption(index, day=None, platform="facebook"):
+def _historical_caption(index, day=None, platform="facebook"):
     ticker, name, hook = QUEUE[index]
     action = (f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
               else select_cta(day, platform, "why-swap") + "\n\n👉 https://www.coinoswap.com/")
@@ -52,6 +52,48 @@ def caption(index, day=None, platform="facebook"):
             "✅ No CoinoSwap account needed.\n\n"
             f"{action}\n\n"
             f"#{ticker} #CoinoSwap #CryptoSwap")
+
+CAPTION_FORMAT_VERSION = 3
+
+def features(ticker, compact=False):
+    """Approved feature copy for new Why Swap publications."""
+    if compact:
+        return (
+            "Compare best rates across exchanges",
+            "No-KYC swap options",
+            "Fixed & floating rates",
+            f"Wide range of ${ticker} pairs",
+            "Privacy routes where available",
+            "3,000+ cryptos",
+        )
+    return (
+        "Compare the best rates from multiple exchanges",
+        "No-KYC swap options",
+        "Fixed and floating rate options",
+        f"A wide range of pairs to swap into or out of ${ticker}",
+        "Privacy swap routes where available",
+        "3,000+ cryptocurrencies to choose from and swap into",
+    )
+
+def caption(index, day=None, platform="facebook"):
+    ticker, name, hook = QUEUE[index]
+    action = (f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
+              else select_cta(day, platform, "why-swap") + "\n\n👉 https://www.coinoswap.com/")
+    return (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
+            + "\n".join("✅ " + line for line in features(ticker))
+            + f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
+
+def pinned_caption(data, index, day):
+    # Historical immutable manifests must remain valid for receipt reconciliation.
+    version = data.get("caption_format_version", 1)
+    if version == 1:
+        return _historical_caption(index)
+    if version == 2:
+        return _historical_caption(index, day)
+    if version == CAPTION_FORMAT_VERSION:
+        return caption(index, day)
+    raise Block("unknown Why Swap caption format")
+
 
 def next_coin(root, day):
     seen_days=set()
@@ -168,7 +210,7 @@ def prepare(root, now, manual=False):
     png.parent.mkdir(parents=True,exist_ok=True)
     with png.open('xb') as out: out.write(approved)
     digest=hashlib.sha256(approved).hexdigest()
-    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index, day),"caption_format_version":2,"cta_text":select_cta(day,"facebook","why-swap"),"brand":brand,
+    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index, day),"caption_format_version":CAPTION_FORMAT_VERSION,"cta_text":select_cta(day,"facebook","why-swap"),"brand":brand,
           "image":{"filename":png.name,"sha256":digest,"width":ARTWORK_SIZE[0],"height":ARTWORK_SIZE[1]}}
     data["mode"] = "MANUAL" if manual else "SCHEDULED"
     data["target_sast"] = None if manual else now.replace(hour=10,minute=30,second=0,microsecond=0).isoformat()
@@ -183,7 +225,7 @@ def checked_asset(data, png, index, day, *, root):
     expected=day+"-"+coin_key(index)+".png"
     meta=data.get("image",{})
     if (data.get("status")!="VALIDATED" or data.get("date_sast")!=day or data.get("coin_key")!=coin_key(index)
-        or data.get("caption")!=caption(index, day if data.get("caption_format_version")==2 else None) or meta.get("filename")!=expected
+        or data.get("caption")!=pinned_caption(data, index, day) or meta.get("filename")!=expected
         or meta.get("sha256")!=hashlib.sha256(png).hexdigest()
         or meta.get("width")!=ARTWORK_SIZE[0] or meta.get("height")!=ARTWORK_SIZE[1]
         or len(png)>10_000_000):
@@ -228,6 +270,8 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
     if len(raw)>256_000: raise Block("oversized source manifest")
     data=json.loads(raw)
     digest=checked_asset(data,fetch(base+".png",10_000_000),index,day,root=root)
+    if data.get("caption_format_version") != CAPTION_FORMAT_VERSION:
+        raise Block("legacy caption is for reconciliation only; new publications require current approved copy")
     clock=clock or (lambda:datetime.now(SAST))
     target=now.replace(hour=10,minute=30,second=0,microsecond=0)
     def in_window():

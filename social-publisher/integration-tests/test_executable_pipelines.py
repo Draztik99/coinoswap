@@ -73,13 +73,16 @@ class Pipeline(unittest.TestCase):
             for i in range(len(why.QUEUE)):
                 png,brand=why.approved_artwork(root,i)
                 meta={"status":"VALIDATED","date_sast":DAY,"coin_key":why.coin_key(i),
-                      "caption":why.caption(i),"brand":brand,
+                      "caption":why.caption(i,DAY),"caption_format_version":why.CAPTION_FORMAT_VERSION,"brand":brand,
                       "image":{"filename":DAY+"-"+why.coin_key(i)+".png","sha256":hashlib.sha256(png).hexdigest(),
                                "width":why.ARTWORK_SIZE[0],"height":why.ARTWORK_SIZE[1]}}
                 why.checked_asset(meta,png,i,DAY,root=root)
                 with self.assertRaises(why.Block):
                     why.checked_asset(meta,png+b"x",i,DAY,root=root)
-                self.assertIn("We provide No-KYC options",why.caption(i))
+                self.assertIn("No-KYC swap options",why.caption(i))
+                for version in (1,2):
+                    historical=dict(meta,caption_format_version=version,caption=why._historical_caption(i,DAY if version==2 else None))
+                    why.checked_asset(historical,png,i,DAY,root=root)
             self.assertEqual(len(set(why.caption(i).split("\n\n")[1] for i in range(len(why.QUEUE)))),len(why.QUEUE))
     def test_extended_series_preserves_existing_order_and_unique_keys(self):
         self.assertEqual([row[0] for row in why.QUEUE],

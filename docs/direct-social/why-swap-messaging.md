@@ -1,0 +1,3 @@
+# Why Swap approved messaging — format 3
+
+Use the coin-specific rotating introduction, six approved features, rotating CTA, official website link and platform-appropriate hashtags. All five platforms use the new copy. X uses the concise version of all six features and retains the link within 280 weighted characters. Telegram retains its social footer; Instagram retains its bio CTA. Do not add the old provider/route qualification to No-KYC messaging. Privacy routes remain explicitly conditional on availability. Historical v1/v2 sources are retained for immutable reconciliation only; they must not be reused for new Facebook sends. Do not edit or republish previously published content. Artwork, schedule and campaign order are unchanged.

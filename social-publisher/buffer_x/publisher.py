@@ -76,12 +76,16 @@ def x_caption(series,audit,context,now):
               + '\n'.join(f'${symbol}: {prices[symbol]}' for symbol in ('BTC','ETH','XMR'))
               + '\n\n'+caption_intro(now.date()))
     elif series=='why-swap':
+        from why_swap import features
         body=(f"Why swap {audit['coin_name']} (${audit['ticker']}) on CoinoSwap?\n\n"
-              "No-KYC options, depending on provider and route.\nCompare exchange offers in one place.")
+              + "\n".join(features(audit['ticker'], compact=True)))
     else:
         body='📈 CoinoSwap Weekly Top Gainers\n\n'+'\n'.join(f"${c['symbol'].lstrip('$')} +{c['gain']:.1f}%" for c in audit['coins'])
     footer='\n\n'+cta+'\n\nhttps://www.coinoswap.com/\n\n#CoinoSwap'
     text=body+footer
+    if weighted_length(text)>280 and series=='why-swap':
+        # Keep all six approved features and website link; omit only the extra CTA if necessary.
+        text=body+'\n\nhttps://www.coinoswap.com/\n#CoinoSwap'
     if weighted_length(text)>280 and series=='weekly-gainers':
         # The full names and rankings remain on the approved image.
         text='📈 CoinoSwap Weekly Top Gainers\n\nSee this week’s five leading assets in the artwork.'+footer

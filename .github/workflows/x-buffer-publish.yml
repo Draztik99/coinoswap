@@ -84,7 +84,7 @@ jobs:
               from why_swap import QUEUE
               for ticker,name,_ in QUEUE:
                   p=m['x_caption']('why-swap',{'coin_name':name,'ticker':ticker},None,now)
-                  assert m['weighted_length'](p)<=280 and 'No-KYC options' in p
+                  assert m['weighted_length'](p)<=280 and 'No-KYC swap options' in p and 'depending on' not in p
               p=m['x_caption']('weekly-gainers',{'coins':[{'symbol':'LONGTICKER'*4,'gain':1234.5}]*5},None,now)
               assert m['weighted_length'](p)<=280
           with patch.object(api,'graphql',return_value={'createPost':{'post':{'id':'draft123'}}}) as call:
