@@ -71,18 +71,16 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             result['status']=state.get('status','waiting')
             return result
     eligible=[r for r in receipts if now-timedelta(hours=48)<=datetime.fromisoformat(r['published_at_sast'])<=now]
-    eligible.sort(key=lambda r:datetime.fromisoformat(r['published_at_sast']),reverse=True)
+    eligible.sort(key=lambda r:(post_id(r) not in retained,datetime.fromisoformat(r['published_at_sast'])),reverse=True)
     ids=[]
     for r in eligible:
         i=post_id(r)
-        if i in ids: continue
-        if i not in attempted:
-            if len(attempted)>=daily_limit: continue
-            attempted.append(i)
+        if i in attempted or i in ids: continue
+        if len(attempted)>=daily_limit: break
+        attempted.append(i)
         ids.append(i)
-        if len(ids)>=daily_limit: break
     if not ids:
-        result['status']='no_recent_posts'
+        result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'no_recent_posts'
         return result
     result['last_attempt']=now.isoformat(timespec='seconds')
     try:
