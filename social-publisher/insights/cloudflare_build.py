@@ -115,7 +115,8 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
     if output.exists():
         shutil.rmtree(output)
     output.mkdir(parents=True)
-    (output / "_headers").write_text(HEADERS, encoding="utf-8")
+    private_ui = access_release_ready(environ) and environ.get("COINOSWAP_PRIVATE_X_UI") == "true"
+    (output / "_headers").write_text(HEADERS.replace("connect-src https://", "connect-src 'self' https://") if private_ui else HEADERS, encoding="utf-8")
     (output / "robots.txt").write_text(
         "User-agent: *\nDisallow: /\n", encoding="utf-8"
     )
@@ -140,9 +141,18 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         1,
     )
     page = page.replace("</body>", '<script src="/assets/heartbeat.js" defer></script></body>', 1)
+    if private_ui:
+        marker = '</article></section>\n<section id="insights">'
+        if page.count(marker) != 1:
+            raise ValueError("unexpected traffic section template")
+        page = page.replace(marker, '</article><article class="chart-card" id="private-x-clicks" style="margin-top:14px"><h3>X — owner-authorized outgoing link sample</h3><p class="muted" id="px-status" role="status">Checking private report</p><div class="si-grid"><div><span>All X URL clicks</span><b id="px-all">N/A</b><small id="px-all-note"></small></div><div><span>Verified CoinoSwap link clicks</span><b id="px-site">N/A</b><small id="px-site-note"></small></div><div><span>Website-link CTR</span><b id="px-ctr">N/A</b><small id="px-ctr-note"></small></div></div><p class="note">Uses the Social Insights period filter. Daily sampled posts, not account-wide totals. Cumulative counts are grouped by publication date. Unknown destinations are excluded from website-link counts. These private figures are separate from the public aggregate feed and public CSV; clicks are not verified visits.</p></article></section>\n<section id="insights">', 1)
+        page = page.replace("X owner-authorized URL metrics are not connected.", "X private measurements, where available, appear separately below.", 1)
+        page = page.replace("</body>", '<script src="/assets/private-x.js" defer></script></body>', 1)
     (output / "index.html").write_text(page, encoding="utf-8")
     (output / "assets").mkdir(exist_ok=True)
     shutil.copyfile(Path(__file__).with_name("heartbeat.js"), output / "assets/heartbeat.js")
+    if private_ui:
+        shutil.copyfile(Path(__file__).with_name("private-x") / "dashboard.js", output / "assets/private-x.js")
     copy_logo(output)
     reports_dir = output / "reports"
     reports_dir.mkdir()
@@ -152,7 +162,10 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
     # Entire deployable output is intentionally constrained to five files.
     files = sorted(p.relative_to(output).as_posix()
                    for p in output.rglob("*") if p.is_file())
-    if files != ["_headers", "assets/coinoswap-logo.png", "assets/heartbeat.js", "index.html", "reports/post-performance.csv", "robots.txt"]:
+    expected = ["_headers", "assets/coinoswap-logo.png", "assets/heartbeat.js", "index.html", "reports/post-performance.csv", "robots.txt"]
+    if private_ui:
+        expected.append("assets/private-x.js")
+    if files != sorted(expected):
         raise ValueError("build attempted to export an unexpected file")
     return {"status":"PRIVATE_DASHBOARD_ARTIFACT_BUILT",
             "posts":len(posts), "data_files_exported":1, "files":files}
