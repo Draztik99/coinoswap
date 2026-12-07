@@ -231,6 +231,25 @@ if(download)download.addEventListener("click",event=>{
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="post-performance.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 
+const audienceSeen={};
+function renderAudience(d){
+ for(const p of platforms){
+  const el=document.getElementById("audience-count-"+p);if(!el)continue;
+  const a=d.audience?.[p];
+  // Compatibility with a heartbeat published before the audience collector.
+  const fallback=p==="x"?{count:d.x_account?.profile?.metrics?.followers_count,at:d.x_account?.profile?.at}:p==="telegram"?{count:d.telegram_account?.subscribers,at:d.telegram_account?.at}:null;
+  const v=a?.latest||fallback,at=Date.parse(v?.at),valid=integer(v?.count)&&Number.isFinite(at)&&at<=Date.now()+60000;
+  if(valid&&at>=(audienceSeen[p]||0)){
+   audienceSeen[p]=at;el.textContent=fmt(v.count);
+   const g=a?.growth_30,known=Number.isSafeInteger(g);
+   siText("audience-growth-"+p,known?"30-day growth: "+(g>0?"+":"")+g.toLocaleString("en-ZA"):"30-day growth: awaiting history");
+   siText("audience-status-"+p,(a&&a.status!=="ok"||Date.now()-at>36*3600000?"Retained · ":"Observed · ")+date(v.at));
+  }else if(!audienceSeen[p]){
+   el.textContent="N/A";siText("audience-growth-"+p,"30-day growth: unavailable");
+   siText("audience-status-"+p,a?.status==="not_supported"?"Provider does not expose count":a?.status?.startsWith("http_")?"Provider access unavailable":a?.status==="unavailable"?"Count not returned":"Awaiting daily observation");
+  }
+ }
+}
 function renderTelegramAccount(d){
  const a=d.telegram_account,tile=document.getElementById("tg-subscriber-tile");if(!tile)return;
  const at=Date.parse(a?.at),valid=integer(a?.subscribers)&&Number.isFinite(at)&&at<=Date.now()+60000&&a?.source==="Telegram public channel preview";
@@ -262,6 +281,7 @@ function renderBufferSummaries(d){
 function renderSystemHealth(d){
  renderBufferSummaries(d);
  renderTelegramAccount(d);
+ renderAudience(d);
  const now=Date.now(),validAt=v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=now+60000;
  let attention=0;
  const rows=Array.isArray(insightRows)?insightRows:null;
