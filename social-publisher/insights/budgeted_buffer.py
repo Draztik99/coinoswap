@@ -1,5 +1,5 @@
 """Read-only Buffer analytics with a six-request cap and publishing reserve."""
-import json,re
+import argparse,json,re
 from datetime import datetime,timedelta
 from pathlib import Path
 from model import SAST
@@ -86,11 +86,17 @@ def load(path):
     except (OSError,ValueError):return {}
 
 def main():
+    parser=argparse.ArgumentParser();parser.add_argument("--automatic",action="store_true");args=parser.parse_args()
     now=datetime.now(SAST);prior=load(USAGE);checks=load(HEALTH)
     # One collection attempt per four-hour slot, even after a partial or manual run.
     slot=int((now.timestamp()-2*3600)//14400)
     if prior.get('slot')==slot:
         print('Buffer collection slot already attempted; no requests');return 0
+    # The first exact-ID pilot may run in the next unused slot. Until that
+    # strategy is verified on both channels, keep the old twice-daily cadence.
+    validated=prior.get('exact_batch_validated') is True
+    if args.automatic and not validated and prior.get('strategy')=='exact_v2' and now.hour//4 not in (2,5):
+        print('Four-hour schedule awaiting successful exact-ID validation');return 0
     # Never consume a known publishing reserve until its provider window has reset.
     try:
         at=datetime.fromisoformat(prior['observed_at'])
@@ -101,7 +107,7 @@ def main():
     api=BudgetedBuffer();failed=False;valid={}
     # Reserve before I/O in the local job; the shared workflow concurrency serializes collectors.
     # Persist sanitized outcomes in the workflow even when provider requests fail.
-    usage=dict(slot=slot,attempted_at=now.isoformat(timespec='seconds'),requests=0,run_limit=LIMIT,status='attempted',windows=prior.get('windows',{}),observed_at=prior.get('observed_at'))
+    usage=dict(slot=slot,attempted_at=now.isoformat(timespec='seconds'),requests=0,run_limit=LIMIT,status='attempted',strategy='exact_v2',exact_batch_validated=validated,windows=prior.get('windows',{}),observed_at=prior.get('observed_at'))
     save(USAGE,usage)
     try:
         api.allocate(1);valid=targets(api)
@@ -115,13 +121,16 @@ def main():
             api.allocate(1);result=x_buffer.reconcile_pending(api=api)
             failed=failed or bool(result.get('failures'))
     except Exception:failed=True
-    # Both platforms get a reserved batch read. Optional retries are bounded.
+    # Both platforms get a reserved exact-ID batch read. No per-post retries.
+    verified={}
     for name,collector in [('instagram',instagram_buffer.collect),('linkedin',linkedin_buffer.collect)]:
         channel_failed=False
         try:
             if name not in valid:raise Block('Shared channel verification unavailable')
-            api.allocate(1 if pending and name=='instagram' else 2)
-            result=collector(api=api,verified_channel=valid[name]);print(name,json.dumps(result))
+            batches=1 if pending and name=='instagram' else 2
+            api.allocate(batches)
+            result=collector(api=api,verified_channel=valid[name],exact_batches=batches);print(name,json.dumps(result))
+            verified[name]=result.get('verified',0)
             channel_failed=bool(result.get('failures'))
         except Exception:
             print(name,'read-only collection unavailable');channel_failed=True
@@ -140,7 +149,10 @@ def main():
             failed=True
     else:failed=True
     save(HEALTH,checks)
-    usage.update(requests=api.used,status=api.stop_reason or ('partial' if failed else 'ok'))
+    # A provider-confirmed read of both platforms and their summaries unlocks
+    # the faster cadence. Missing provider metrics remain N/A, not fabricated.
+    validated=validated or (not failed and not api.blocked and all(verified.get(p,0)>0 for p in ('instagram','linkedin')))
+    usage.update(requests=api.used,status=api.stop_reason or ('partial' if failed else 'ok'),exact_batch_validated=validated)
     if api.observed_at:usage.update(windows=api.windows,observed_at=api.observed_at)
     save(USAGE,usage)
     print('Buffer analytics requests:',api.used,'of',api.limit,'status:',usage['status'])
