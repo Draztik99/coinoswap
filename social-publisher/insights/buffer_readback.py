@@ -28,3 +28,50 @@ def read_post(api, row, batch, now, *, grace_hours):
             # identity and records the deferred retry as partial collection.
             return batch,True
     return batch,False
+
+
+# Fixed, bounded exact-ID reads for analytics only. Do not alter publishing
+# scans or their duplicate checks. Each GraphQL alias uses a variable.
+def exact_posts(api, records, now, *, max_batches=2, batch_size=20):
+    from client import POST_FIELDS
+    import re
+    if not 1<=max_batches<=2 or not 1<=batch_size<=20:
+        raise Block('Invalid analytics batch limit')
+    eligible=[]
+    for path,row in records:
+        if row['status']=='FAILED':
+            continue
+        if row['status']=='PUBLISHED' and now-datetime.fromisoformat(row['published_at_sast'])>timedelta(days=30):
+            continue
+        pid=row['buffer_post_id']
+        if not re.fullmatch(r'[a-zA-Z0-9_-]{6,100}',pid):
+            raise Block('Invalid analytics receipt ID')
+        eligible.append(row)
+    # Always prioritize pending delivery. Rotate published IDs if the history
+    # exceeds two bounded batches, rather than starving older receipts.
+    pending=sorted({r['buffer_post_id'] for r in eligible if r['status']=='ACCEPTED'})
+    published=sorted({r['buffer_post_id'] for r in eligible if r['status']=='PUBLISHED'}-set(pending))
+    capacity=max_batches*batch_size
+    if len(published)>max(0,capacity-len(pending)) and published:
+        offset=(int(now.timestamp()//14400)*max(1,capacity-len(pending)))%len(published)
+        published=published[offset:]+published[:offset]
+    ids=(pending+published)[:capacity]
+    by_id={};failed=0
+    fields=POST_FIELDS+' metrics { type name value unit } metricsUpdatedAt'
+    for start in range(0,len(ids),batch_size):
+        chunk=ids[start:start+batch_size]
+        names=[f'p{i}' for i in range(len(chunk))]
+        query='query CoinoSwapExactInsights('+','.join('$'+n+': PostInput!' for n in names)+') { '+' '.join(n+': post(input:$'+n+') { '+fields+' }' for n in names)+' }'
+        variables={n:{'id':pid} for n,pid in zip(names,chunk)}
+        try:
+            data=api.graphql(query,variables)
+        except Block:
+            failed+=len(chunk)
+            continue
+        for n,pid in zip(names,chunk):
+            item=data.get(n)
+            if isinstance(item,dict) and item.get('id')==pid:
+                by_id[pid]=item
+            else:
+                failed+=1
+    return by_id,failed,len(pending)+len(published)-len(ids)
