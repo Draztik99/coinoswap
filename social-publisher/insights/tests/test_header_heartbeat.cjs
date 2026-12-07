@@ -36,7 +36,7 @@ test('older feed cannot overwrite newer build',async()=>{const ids=await run({ol
 test('older export supplies X account and measured posts without removing newer build receipts',async()=>{
  const ids=await run({older:true,account:true});
  assert.equal(ids['header-heartbeat-label'].textContent,'Heartbeat syncing');
- assert.equal(ids['xa-followers'].textContent,'2,901');
+ assert.equal(ids['xa-followers'].textContent,(2901).toLocaleString('en-ZA'));
  assert.equal(ids['xa-post-count'].textContent,'551');
  assert.equal(ids['si-posts'].textContent,'2');
  assert.equal(ids['si-impressions'].textContent,'69');

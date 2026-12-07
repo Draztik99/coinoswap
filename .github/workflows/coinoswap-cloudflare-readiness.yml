@@ -7,6 +7,8 @@ on:
     paths:
       - "social-publisher/insights/cloudflare_build.py"
       - "social-publisher/insights/dashboard.py"
+      - "social-publisher/insights/heartbeat.js"
+      - "social-publisher/insights/tests/test_header_heartbeat.cjs"
       - "social-publisher/insights/tests/test_dashboard.py"
       - "social-publisher/insights/tests/test_cloudflare_build.py"
       - ".github/workflows/coinoswap-cloudflare-readiness.yml"
