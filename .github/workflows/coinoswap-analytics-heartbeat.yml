@@ -16,7 +16,7 @@ on:
       - 'docs/social-analytics/buffer-summary-*.json'
       - '.github/workflows/coinoswap-analytics-heartbeat.yml'
   workflow_run:
-    workflows: ['CoinoSwap Daily Rates — Generate + Direct Facebook', 'CoinoSwap Social Analytics — Read-Only Daily Collector', 'CoinoSwap Buffer Insights — On-demand Read Only (NO POST)', 'CoinoSwap Weekly Top Gainers — Direct Facebook']
+    workflows: ['CoinoSwap Daily Rates — Generate + Direct Facebook', 'CoinoSwap Social Analytics — Read-Only Daily Collector', 'CoinoSwap Buffer Insights — On-demand Read Only (NO POST)', 'CoinoSwap Weekly Top Gainers — Direct Facebook', 'CoinoSwap Instagram — Buffer Publishing', 'CoinoSwap LinkedIn — Buffer Publishing', 'CoinoSwap X — Buffer Publishing', 'CoinoSwap Telegram — Independent Daily Prices', 'CoinoSwap Telegram — Independent Campaigns']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -61,7 +61,7 @@ jobs:
           COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
           COINOSWAP_X_PRIVATE_PILOT_MODE: ${{ vars.COINOSWAP_X_PRIVATE_PILOT_MODE }}
           FREE_RECENT: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'true' || 'false' }}
-          RECENT: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && contains(fromJSON('["CoinoSwap Daily Rates — Generate + Direct Facebook","CoinoSwap Weekly Top Gainers — Direct Facebook"]'), github.event.workflow_run.name)) || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
+          RECENT: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && contains(fromJSON('["CoinoSwap Daily Rates — Generate + Direct Facebook","CoinoSwap Weekly Top Gainers — Direct Facebook"]'), github.event.workflow_run.name)) || github.event_name == 'schedule') && 'true' || 'false' }}
         run: |
           args=()
           if [ "$RECENT" = true ]; then args+=(--collect-recent); fi
