@@ -30,6 +30,49 @@ function donut(card,values,palette){
  card.querySelectorAll(".legend li strong").forEach((el,i)=>{el.textContent=fmt(values[i])+" ";const small=document.createElement("small");small.textContent=(total?100*values[i]/total:0).toFixed(1)+"%";el.append(small);});
  ring.setAttribute("aria-label",card.querySelector("h3").textContent+": "+values.join(", "));
 }
+
+let insightRows=null;
+const period=document.getElementById("si-period"),channel=document.getElementById("si-channel");
+function siText(id,text){const el=document.getElementById(id);if(el)el.textContent=text;}
+function siDate(d){const parts=Object.fromEntries(sastISO.formatToParts(d).map(p=>[p.type,p.value]));return parts.year+"-"+parts.month+"-"+parts.day;}
+function siWindow(){
+ const today=siDate(new Date()),end=new Date(today+"T00:00:00Z"),start=new Date(end);
+ if(period?.value==="mtd")start.setUTCDate(1);else start.setUTCDate(start.getUTCDate()-(period?.value==="7"?6:29));
+ return [start.toISOString().slice(0,10),today];
+}
+function siMetric(p,key){const n=key==="impressions"?p.impressions:key==="reactions"?(p.metrics?.reactions??p.metrics?.likes):p.metrics?.[key];return integer(n)?n:null;}
+function siSum(rows,key){const nums=rows.map(p=>siMetric(p,key)).filter(integer);return {value:nums.length?nums.reduce((a,b)=>a+b,0):null,available:nums.length,total:rows.length};}
+function siNote(m){return m.available+" / "+m.total+" posts measured";}
+function siRatio(rows,numerator){
+ const eligible=rows.filter(p=>integer(siMetric(p,"impressions"))&&siMetric(p,"impressions")>0&&numerator(p)!==null);
+ const denom=eligible.reduce((s,p)=>s+siMetric(p,"impressions"),0);
+ return {value:denom?100*eligible.reduce((s,p)=>s+numerator(p),0)/denom:null,available:eligible.length,total:rows.length};
+}
+function siBreakdown(id,groups){
+ const el=document.getElementById(id);if(!el)return;
+ const max=Math.max(1,...groups.map(g=>g[1].value??0));
+ el.replaceChildren();
+ for(const [name,m] of groups){const row=document.createElement("div"),label=document.createElement("span"),bar=document.createElement("div"),fill=document.createElement("div"),num=document.createElement("strong");
+ label.textContent=name;bar.className="track";fill.className="fill";fill.style.width=100*(m.value??0)/max+"%";bar.append(fill);num.textContent=fmt(m.value);num.title=siNote(m);row.append(label,bar,num);el.append(row);}
+}
+function renderInsights(){
+ if(!insightRows||!period||!channel)return;
+ const [start,end]=siWindow(),rows=insightRows.filter(p=>p.date_sast>=start&&p.date_sast<=end&&(channel.value==="all"||p.platform===channel.value));
+ const priorEnd=new Date(start+"T00:00:00Z");priorEnd.setUTCDate(priorEnd.getUTCDate()-1);
+ const priorStart=new Date(priorEnd);priorStart.setUTCDate(priorStart.getUTCDate()-Math.round((Date.parse(end)-Date.parse(start))/86400000));
+ const previous=insightRows.filter(p=>p.date_sast>=priorStart.toISOString().slice(0,10)&&p.date_sast<=priorEnd.toISOString().slice(0,10)&&(channel.value==="all"||p.platform===channel.value));
+ siText("si-period-label",start+" – "+end+" · SAST");siText("si-posts",fmt(rows.length));siText("si-posts-note",previous.length?"Previous cohort: "+fmt(previous.length)+" verified posts":"Previous cohort: no verified records");
+ for(const k of ["reactions","comments","impressions","link_clicks"]){const m=siSum(rows,k),id="si-"+k.replace("_","-");siText(id,fmt(m.value));siText(id+"-note",siNote(m));}
+ const engagement=siRatio(rows,p=>{const r=siMetric(p,"reactions"),c=siMetric(p,"comments");return r===null||c===null?null:r+c;});
+ siText("si-engagement",engagement.value===null?"N/A":engagement.value.toFixed(2)+"%");siText("si-engagement-note","(Reactions + comments) / impressions · "+siNote(engagement));
+ const ctr=siRatio(rows,p=>siMetric(p,"link_clicks"));
+ siText("si-ctr",ctr.value===null?"N/A":ctr.value.toFixed(2)+"%");siText("si-ctr-note","Matching link clicks and impressions · "+siNote(ctr));
+ const labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"};
+ siBreakdown("si-link-platforms",platforms.filter(p=>channel.value==="all"||channel.value===p).map(p=>[labels[p],siSum(rows.filter(r=>r.platform===p),"link_clicks")]));
+ siBreakdown("si-link-series",[["Daily Rates","daily_rates"],["Why Swap","why_swap"],["Weekly Top Gainers","weekly_gainers"]].map(([label,k])=>[label,siSum(rows.filter(r=>r.campaign_key===k),"link_clicks")]));
+}
+if(period&&channel){period.addEventListener("change",renderInsights);channel.addEventListener("change",renderInsights);}
+
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
  try{
@@ -42,6 +85,7 @@ async function refresh(){
   stamp.textContent=date(d.generated_at);
   if(observed<last){status.textContent="Feed older than displayed snapshot · latest build retained";status.className="hb-warn";updateHeader("warning","Heartbeat syncing");return;}
   last=observed;
+  if(Array.isArray(d.posts)){insightRows=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object");renderInsights();}
   document.querySelectorAll(".kpi .card-value").forEach((el,i)=>{el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
   document.querySelectorAll(".platform-card").forEach((card,i)=>{
    const p=d.platforms[platforms[i]];if(!p)return;
