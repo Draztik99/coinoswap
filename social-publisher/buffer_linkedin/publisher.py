@@ -59,7 +59,7 @@ def why_source(now, folder):
     while index<len(QUEUE) and coin_key(index) in seen: index+=1
     if index==len(QUEUE): return None
     png,brand=approved_artwork(base,index)
-    return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day)),png,None
+    return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day,platform='linkedin')),png,None
 
 def linkedin_caption(series,audit,context,now):
     if series=='daily-rates':

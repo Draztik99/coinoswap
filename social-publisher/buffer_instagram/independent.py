@@ -93,8 +93,8 @@ def why(now, folder):
         print('Instagram Why Swap queue complete')
         return None
     png, brand = approved_artwork(base, index)
-    return dict(coin_key=coin_key(index), brand=brand, caption=caption(index,day),
-                cta_text=select_cta(now.date(),'facebook','why-swap')), png, None
+    return dict(coin_key=coin_key(index), brand=brand, caption=caption(index,day,platform='instagram'),
+                cta_text=select_cta(now.date(),'instagram','why-swap')), png, None
 
 def weekly(now, folder):
     import weekly_gainers

@@ -1,7 +1,8 @@
 """Facebook-only Popular Coin series. Imports and prepare mode never post."""
 from __future__ import annotations
 import argparse, hashlib, io, json, os, re, ssl, sys, time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from itertools import combinations
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, urlopen
@@ -53,9 +54,9 @@ def _historical_caption(index, day=None, platform="facebook"):
             f"{action}\n\n"
             f"#{ticker} #CoinoSwap #CryptoSwap")
 
-CAPTION_FORMAT_VERSION = 3
+CAPTION_FORMAT_VERSION = 4
 
-def features(ticker, compact=False):
+def _v3_features(ticker, compact=False):
     """Approved feature copy for new Why Swap publications."""
     if compact:
         return (
@@ -75,13 +76,61 @@ def features(ticker, compact=False):
         "3,000+ cryptocurrencies to choose from and swap into",
     )
 
-def caption(index, day=None, platform="facebook"):
+def _v3_caption(index, day=None, platform="facebook"):
     ticker, name, hook = QUEUE[index]
     action = (f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
               else select_cta(day, platform, "why-swap") + "\n\n👉 https://www.coinoswap.com/")
     return (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
-            + "\n".join("✅ " + line for line in features(ticker))
+            + "\n".join("✅ " + line for line in _v3_features(ticker))
             + f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
+
+# Each four-feature set is distinct across channels on a given date, and
+# retries on the same SAST date reproduce exactly the same copy.
+FEATURE_PLATFORMS = ("facebook", "instagram", "telegram", "linkedin", "x")
+FEATURE_SETS = tuple(sorted(
+    (group for group in combinations(range(8),4) if not (1 in group and 3 in group)),
+    key=lambda group: hashlib.sha256(("CoinoSwap|WhySwap|v4|"+str(group)).encode()).digest()
+))
+
+def features(ticker, day=None, platform="facebook", compact=False):
+    if day is None:
+        day = date(2026,12,8)  # Stable offline preview; live callers pass the SAST date.
+    if isinstance(day,str): day=date.fromisoformat(day)
+    if isinstance(day,datetime): day=day.date()
+    platform={"twitter":"x"}.get(platform,platform)
+    group=FEATURE_SETS[(day.toordinal()*len(FEATURE_PLATFORMS)+FEATURE_PLATFORMS.index(platform))%len(FEATURE_SETS)]
+    if compact:
+        pool=(
+            "We provide No-KYC options",
+            "Compare exchange offers in one place",
+            "No CoinoSwap account needed",
+            "Compare best rates across exchanges",
+            "Fixed & floating rate options",
+            f"Wide range of ${ticker} pairs",
+            "Privacy swap routes available",
+            "3,000+ cryptos to swap into",
+        )
+    else:
+        pool=(
+            "We provide No-KYC options",
+            "Compare available exchange offers in one place",
+            "No CoinoSwap account needed",
+            "Compare the best rates from multiple exchanges",
+            "Fixed and floating rate options",
+            f"A wide range of pairs to swap into or out of ${ticker}",
+            "Privacy swap routes available",
+            "3,000+ cryptocurrencies to choose from and swap into",
+        )
+    return tuple(pool[i] for i in group)
+
+def caption(index, day=None, platform="facebook"):
+    ticker,name,hook=QUEUE[index]
+    cta_platform="facebook" if platform=="linkedin" else platform
+    action=(f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
+            else select_cta(day,cta_platform,"why-swap")+"\n\n👉 https://www.coinoswap.com/")
+    return (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
+            +"\n".join("✅ "+line for line in features(ticker,day,platform))
+            +f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
 
 def pinned_caption(data, index, day):
     # Historical immutable manifests must remain valid for receipt reconciliation.
@@ -90,6 +139,8 @@ def pinned_caption(data, index, day):
         return _historical_caption(index)
     if version == 2:
         return _historical_caption(index, day)
+    if version == 3:
+        return _v3_caption(index, day)
     if version == CAPTION_FORMAT_VERSION:
         return caption(index, day)
     raise Block("unknown Why Swap caption format")

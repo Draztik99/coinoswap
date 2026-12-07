@@ -79,9 +79,10 @@ class Pipeline(unittest.TestCase):
                 why.checked_asset(meta,png,i,DAY,root=root)
                 with self.assertRaises(why.Block):
                     why.checked_asset(meta,png+b"x",i,DAY,root=root)
-                self.assertIn("No-KYC swap options",why.caption(i))
-                for version in (1,2):
-                    historical=dict(meta,caption_format_version=version,caption=why._historical_caption(i,DAY if version==2 else None))
+                self.assertEqual(why.caption(i).count("✅ "),4)
+                self.assertNotIn("depending on",why.caption(i))
+                for version in (1,2,3):
+                    historical=dict(meta,caption_format_version=version,caption=why._v3_caption(i,DAY) if version==3 else why._historical_caption(i,DAY if version==2 else None))
                     why.checked_asset(historical,png,i,DAY,root=root)
             self.assertEqual(len(set(why.caption(i).split("\n\n")[1] for i in range(len(why.QUEUE)))),len(why.QUEUE))
     def test_extended_series_preserves_existing_order_and_unique_keys(self):

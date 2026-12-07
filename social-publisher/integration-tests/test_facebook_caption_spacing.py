@@ -34,12 +34,39 @@ class FacebookCaptionSpacing(unittest.TestCase):
                 p = why_swap.caption(index,day).split('\n\n')
                 self.assertEqual(len(p),6)
                 self.assertEqual(p[1],hook)
-                self.assertEqual(len(p[2].splitlines()),6)
-                self.assertEqual(p[2].splitlines(),['✅ '+line for line in why_swap.features(why_swap.QUEUE[index][0])])
+                self.assertEqual(len(p[2].splitlines()),4)
+                self.assertEqual(p[2].splitlines(),['✅ '+line for line in why_swap.features(why_swap.QUEUE[index][0],day,'facebook')])
                 self.assertNotIn('depending on',why_swap.caption(index,day))
                 self.assertEqual(p[3],select_cta(day,'facebook','why-swap'))
                 self.assertEqual(p[4],'👉 https://www.coinoswap.com/')
                 self.assertTrue(p[5].startswith('#'))
+
+    def test_four_unique_feature_sets_per_day(self):
+        from collections import Counter
+        start=date(2026,12,8)
+        counts=Counter()
+        previous=None
+        for offset in range(11):
+            day=start+timedelta(days=offset)
+            sets=[]
+            for platform in why_swap.FEATURE_PLATFORMS:
+                selected=why_swap.features('XLM',day,platform)
+                self.assertEqual(len(set(selected)),4)
+                self.assertNotIn('No-KYC swap options',selected)
+                self.assertFalse(any('depending on' in f for f in selected))
+                self.assertLessEqual(sum('Compare' in f for f in selected),1)
+                self.assertEqual(selected,why_swap.features('XLM',day,platform))
+                counts.update(selected)
+                sets.append(frozenset(selected))
+                if platform!='x':
+                    lines=why_swap.caption(4,day,platform).split('\n\n')[2].splitlines()
+                    self.assertEqual(lines,['✅ '+f for f in selected])
+            self.assertEqual(len(set(sets)),5)
+            if previous is not None:
+                self.assertTrue(all(a!=b for a,b in zip(previous,sets)))
+            previous=sets
+        self.assertEqual(len(counts),8)
+        self.assertEqual(len(why_swap.FEATURE_SETS),55)
 
     def test_weekly_rankings_cta_link_and_tags(self):
         coins = [dict(name=f'Coin {i}',symbol=f'C{i}',gain=i) for i in range(1,6)]

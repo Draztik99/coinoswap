@@ -88,7 +88,7 @@ def why_source(now, folder):
     while index<len(QUEUE) and coin_key(index) in seen: index+=1
     if index==len(QUEUE): return None
     png,brand=approved_artwork(base,index)
-    return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day),ticker=QUEUE[index][0],coin_name=QUEUE[index][1],related_post_url=related_why_post(base/'x-publications',now,coin_key(index))),png,None
+    return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day,platform='x'),ticker=QUEUE[index][0],coin_name=QUEUE[index][1],related_post_url=related_why_post(base/'x-publications',now,coin_key(index))),png,None
 
 def weighted_length(text):
     # Conservative bound: HTTPS URL uses 23 weighted characters; all non-ASCII
@@ -107,7 +107,7 @@ def x_caption(series,audit,context,now):
     elif series=='why-swap':
         from why_swap import features
         body=(f"Why swap {audit['coin_name']} (${audit['ticker']}) on CoinoSwap?\n\n"
-              + "\n".join(features(audit['ticker'], compact=True)))
+              + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
     else:
         body='📈 CoinoSwap Weekly Top Gainers\n\n'+'\n'.join(f"${c['symbol'].lstrip('$')} +{c['gain']:.1f}%" for c in audit['coins'])
     related=''
@@ -119,7 +119,7 @@ def x_caption(series,audit,context,now):
     footer='\n\n'+cta+'\n\nhttps://www.coinoswap.com/\n\n#CoinoSwap'
     text=body+footer+related
     if weighted_length(text)>280 and series=='why-swap':
-        # Retain all six features, website and related post; the optional CTA goes first.
+        # Retain all four selected features, website and related post; optional CTA goes first.
         text=body+'\n\nhttps://www.coinoswap.com/\n#CoinoSwap'+related
         if weighted_length(text)>280:
             text=body+'\n\nhttps://www.coinoswap.com/'+related

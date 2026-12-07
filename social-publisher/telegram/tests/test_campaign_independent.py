@@ -42,7 +42,9 @@ class CampaignTests(unittest.TestCase):
                 receipt.write_text(json.dumps({'coin_key':'04-ZEC'}))
                 with self.assertRaises(c.Block): c.why(MON,root)
         self.assertEqual(audit['coin_key'],'04-ZEC')
-        self.assertIn('No-KYC swap options',audit['caption'])
+        self.assertEqual(audit['caption'].count('✅ '),4)
+        self.assertNotIn('depending on',audit['caption'])
+        self.assertNotIn('No-KYC swap options',audit['caption'])
         self.assertIn('https://x.com/CoinoSwap',c.make_caption(audit['caption']))
         self.assertEqual(png,approved_artwork(c.REPO/'docs/why-swap',3)[0])
         for i in range(3,len(QUEUE)):
