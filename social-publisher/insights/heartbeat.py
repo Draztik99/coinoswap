@@ -47,7 +47,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
     rows=[]
     for p in posts:
         r=dict(platform=p['platform'],provider_post_id=p['provider_post_id'],campaign_key=campaign_key(p),
-            date_sast=p['date_sast'],published_at_sast=_timestamp(p).isoformat(),mode=p.get('mode'),provider=p.get('provider'),public_url=p.get('public_url'),post_name=post_name(p),slot_label=_slot_label(p),
+            date_sast=p['date_sast'],published_at_sast=_timestamp(p).isoformat(),mode=p.get('mode'),provider=p.get('provider'),metrics_source=p.get('metrics_source') if p.get('provider')=='Historical archive' else None,public_url=p.get('public_url'),post_name=post_name(p),slot_label=_slot_label(p),
             metrics={k:count(p['metrics'].get(k)) for k in FIELDS},collected_at_sast=stamp(p.get('collected_at_sast')),
             **{k:count(p.get(k)) for k in ('impressions','reposts','clicks')})
         prior=old.get((r['platform'],r['provider_post_id']))
