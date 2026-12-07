@@ -1,0 +1,91 @@
+"""Daily public audience observations. No publishing, credentials or private events exported."""
+from datetime import datetime,timedelta
+from urllib.parse import urlencode
+from model import SAST,PAGE_ID
+from x_public_metrics import count
+from telegram_collector import channel_observation
+from facebook_collector import graph_get,_safe_token,_RejectRedirects,META_API_VERSION
+from urllib.request import build_opener
+from urllib.error import HTTPError
+
+SOURCES={'facebook':'Meta Graph API Page followers','instagram':'Meta Graph API connected Instagram',
+         'telegram':'Telegram public channel preview','linkedin':'No supported audience endpoint',
+         'x':'X API v2 public account metrics'}
+
+def meta_count(token,platform,now,opener=None):
+    if not _safe_token(token):raise ValueError('missing authorization')
+    if platform not in ('facebook','instagram'):raise ValueError('unsupported platform')
+    field='followers_count' if platform=='facebook' else 'connected_instagram_account{id,username,followers_count}'
+    url=f'https://graph.facebook.com/{META_API_VERSION}/{PAGE_ID}?'+urlencode({'fields':'id,'+field})
+    data=graph_get(opener or build_opener(_RejectRedirects()),url=url,token=token,allowlist={url})
+    if data.get('id')!=PAGE_ID:raise ValueError('page mismatch')
+    if platform=='instagram':
+        data=data.get('connected_instagram_account')
+        if not isinstance(data,dict) or str(data.get('username','')).lower()!='coinoswap':raise ValueError('Instagram identity unavailable')
+    value=count(data.get('followers_count'))
+    if value is None:raise ValueError('count unavailable')
+    return {'count':value,'at':now.isoformat(timespec='seconds')}
+
+def observation(raw,now):
+    if not isinstance(raw,dict):return None
+    v=count(raw.get('count'))
+    try:at=datetime.fromisoformat(raw['at'])
+    except (ValueError,TypeError,KeyError):return None
+    if v is None or at.utcoffset() is None or at>now:return None
+    return {'count':v,'at':at.astimezone(SAST).isoformat(timespec='seconds')}
+
+def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None):
+    now=now.astimezone(SAST);day=now.date().isoformat()
+    result={}
+    for p,source in SOURCES.items():
+        old=previous.get('audience',{}).get(p,{})
+        daily={}
+        for k,v in old.get('daily',{}).items():
+            obs=observation(v,now)
+            if obs and k==datetime.fromisoformat(obs['at']).date().isoformat():daily[k]=obs
+        last=observation(old.get('latest'),now)
+        checked=old.get('checked_day')
+        status=old.get('status','awaiting_initial_sync')
+        if p=='linkedin':
+            status='not_supported'
+        elif p=='x':
+            profile=(x_account or {}).get('profile') or {}
+            raw={'count':profile.get('metrics',{}).get('followers_count'),'at':profile.get('at')}
+            fresh=observation(raw,now)
+            if fresh and (not last or fresh['at']>=last['at']):last=fresh
+            for k,v in (x_account or {}).get('daily',{}).items():
+                obs=observation({'count':v.get('followers'),'at':v.get('at')},now)
+                if obs and k==datetime.fromisoformat(obs['at']).date().isoformat():daily[k]=obs
+            status=(x_account or {}).get('status','awaiting_initial_sync')
+        else:
+            if p=='telegram':
+                a=telegram_account or {}
+                fresh=observation({'count':a.get('subscribers'),'at':a.get('at')},now)
+                if fresh and (not last or fresh['at']>=last['at']):
+                    last=fresh
+                    if datetime.fromisoformat(fresh['at']).date().isoformat()==day:
+                        checked=day;status='ok'
+            if allow_reads and checked!=day:
+                checked=day
+                try:
+                    if p=='telegram':
+                        t=telegram(now);raw={'count':t['subscribers'],'at':t['at']}
+                    else:raw=meta(token,p,now)
+                    fresh=observation(raw,now)
+                    if not fresh:raise ValueError('invalid observation')
+                    last=fresh;status='ok'
+                except HTTPError as exc:status='http_'+str(exc.code)
+                except Exception:status='unavailable'
+        if last:
+            key=datetime.fromisoformat(last['at']).date().isoformat()
+            if key not in daily or last['at']>=daily[key]['at']:daily[key]=last
+        daily=dict(sorted(daily.items())[-180:])
+        entry={'source':source,'status':status if status in ('ok','unavailable','not_supported','awaiting_initial_sync','disabled','not_configured','blocked','error') or status in ('http_400','http_401','http_403','http_429','http_402') else 'unavailable','checked_day':checked if checked==day else None,'latest':last,'daily':daily}
+        # Exact date baselines: never label partial-history changes as 7/30 days.
+        if last:
+            latest_day=datetime.fromisoformat(last['at']).date()
+            for n in (7,30):
+                base=daily.get((latest_day-timedelta(days=n)).isoformat())
+                entry['growth_'+str(n)]=last['count']-base['count'] if base else None
+        result[p]=entry
+    return result

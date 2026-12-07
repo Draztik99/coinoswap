@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'social-publisher/insights/heartbeat.py'
+      - 'social-publisher/insights/audience.py'
       - 'social-publisher/insights/heartbeat.js'
       - 'social-publisher/insights/x_public_metrics.py'
       - 'social-publisher/insights/x_account_metrics.py'
@@ -41,6 +42,7 @@ jobs:
       - name: Validate heartbeat offline
         run: |
           python -m unittest discover -s social-publisher/insights/tests -p test_heartbeat.py -v
+          python -m unittest discover -s social-publisher/insights/tests -p test_audience.py -v
           python -m unittest discover -s social-publisher/insights/tests -p test_x_public_metrics.py -v
           python -m unittest discover -s social-publisher/insights/tests -p test_x_account_metrics.py -v
       - name: Load previous aggregate feed

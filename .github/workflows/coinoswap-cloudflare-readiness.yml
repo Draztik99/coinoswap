@@ -15,12 +15,15 @@ on:
       - feature/retire-metricool
       - feature/live-coverage-kpi
       - feature/consolidated-analytics-audit
+      - feature/platform-audience-growth
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
       - "social-publisher/insights/dashboard.py"
       - "social-publisher/insights/heartbeat.js"
       - "social-publisher/insights/heartbeat.py"
+      - "social-publisher/insights/audience.py"
+      - "social-publisher/insights/tests/test_audience.py"
       - "social-publisher/insights/x_public_metrics.py"
       - "social-publisher/insights/tests/test_x_public_metrics.py"
       - "social-publisher/insights/budgeted_buffer.py"
