@@ -17,7 +17,7 @@ delivery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(delivery)
 from model import SAST, FIELDS, AnalyticsError
 from post_catalog import FOLDERS, POST_NAMES
-from buffer_readback import prioritize, read_post
+from buffer_readback import prioritize, read_post, exact_posts
 
 
 def load_records(docs):
@@ -121,7 +121,7 @@ def snapshot(row, post, now):
     return result
 
 
-def collect(*, docs=ROOT / 'docs', now=None, api=None, verified_channel=None):
+def collect(*, docs=ROOT / 'docs', now=None, api=None, verified_channel=None, exact_batches=None):
     now = now or datetime.now(SAST)
     records = load_records(docs)
     if not records:
@@ -132,19 +132,32 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None, verified_channel=None):
         raise Block('Instagram insights access unavailable')
     # Fetch a month's status/metrics in one bounded paginated batch, not one
     # request per historical post. This keeps the Free plan's API budget usable.
-    batch = api.posts(channel, metrics=True, since=(now - timedelta(days=31)).isoformat(),
-                      statuses=['scheduled', 'sending', 'sent', 'error'])
-    by_id = {post['id']: post for post in batch}
+    exact=exact_batches is not None
+    deferred_count=0
+    if exact:
+        by_id,batch_failures,deferred_count=exact_posts(api,records,now,max_batches=exact_batches)
+    else:
+        batch = api.posts(channel, metrics=True, since=(now - timedelta(days=31)).isoformat(),
+                          statuses=['scheduled', 'sending', 'sent', 'error'])
+        by_id = {post['id']: post for post in batch}
     failed = 0
     count = 0
+    verified=0
     for path, row in prioritize(records,by_id):
+        if exact and row['status']=='FAILED':
+            continue
+        if exact and row['buffer_post_id'] not in by_id:
+            continue # already counted as missing or deferred by exact-ID reader
         try:
             if row['channel_id'] != channel['id'] or row['organization_id'] != channel['organizationId']:
                 raise Block('Stored Instagram channel mismatch')
             # Metrics refresh for 30 days; preserve older snapshots without wasting API calls.
             if row['status'] == 'PUBLISHED' and now - datetime.fromisoformat(row['published_at_sast']) > timedelta(days=30):
                 continue
-            post, deferred = read_post(api,row,by_id.get(row['buffer_post_id']),now,grace_hours=24)
+            if exact:
+                post,deferred=by_id[row['buffer_post_id']],False
+            else:
+                post, deferred = read_post(api,row,by_id.get(row['buffer_post_id']),now,grace_hours=24)
             if deferred:
                 failed += 1
                 print('Instagram optional metrics retry deferred; verified batch retained')
@@ -156,6 +169,7 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None, verified_channel=None):
             else:
                 delivery.promote(row, post, channel)
                 delivery.persist(path, row)
+            verified += 1
             if row['status'] == 'FAILED':
                 failed += 1
                 continue
@@ -173,7 +187,8 @@ def collect(*, docs=ROOT / 'docs', now=None, api=None, verified_channel=None):
         except Exception as exc:
             failed += 1
             print('Instagram Buffer readback unavailable for ' + row['buffer_post_id'] + ': ' + (str(exc) if isinstance(exc, (Block, AnalyticsError)) else type(exc).__name__))
-    return {'status': 'PARTIAL' if failed else 'COLLECTED', 'records': len(records), 'snapshots': count, 'failures': failed}
+    failed += (batch_failures+deferred_count) if exact else 0
+    return {'status': 'PARTIAL' if failed else 'COLLECTED', 'records': len(records), 'snapshots': count, 'failures': failed, 'verified': verified, 'deferred': deferred_count}
 
 
 if __name__ == '__main__':
