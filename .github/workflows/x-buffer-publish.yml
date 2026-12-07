@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'ops/social-recovery.json'
+      - 'ops/weekly-gainers-recovery.json'
       - 'ops/daily-rates-recovery.json'
       - '.github/workflows/x-buffer-publish.yml'
   workflow_dispatch:
@@ -38,7 +39,7 @@ jobs:
           from datetime import datetime
           from pathlib import Path
           from zoneinfo import ZoneInfo
-          paths=(Path('ops/social-recovery.json'),Path('ops/daily-rates-recovery.json'))
+          paths=(Path('ops/social-recovery.json'),Path('ops/daily-rates-recovery.json'),Path('ops/weekly-gainers-recovery.json'))
           signals=[json.loads(p.read_text()) for p in paths if p.exists()]
           today=datetime.now(ZoneInfo('Africa/Johannesburg')).date().isoformat()
           active=any(data.get('mode')=='due-only' and data.get('date_sast')==today for data in signals)

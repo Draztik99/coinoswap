@@ -151,6 +151,11 @@ def render(coins, now, logos):
     return out.getvalue()
 
 
+def scheduled_window(now, *, preparation=False):
+    target=target_for(now)
+    start=target-timedelta(minutes=25) if preparation else target
+    return now.weekday()==4 and start<=now<=target+timedelta(hours=2)
+
 def prepare(now):
     records = []
     for page, count in ((1, 250), (2, 250)):
@@ -222,7 +227,7 @@ def publish(now, sha, manual=False):
         return (current.date().isoformat() == day and 0 <= age <= 900
                 and all(-60 <= (current-datetime.fromisoformat(c['quote_updated_at'])).total_seconds() <= 900
                         for c in data['coins'])
-                and (manual or (current.weekday() == 4 and 0 <= (current-target).total_seconds() <= 300)))
+                and (manual or scheduled_window(current)))
     if not in_window():
         raise Block('outside Friday 15:00 SAST publication window or stale data')
     opener = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context()), _RejectRedirects())
@@ -279,7 +284,10 @@ def main():
     now = datetime.now(SAST)
     target = target_for(now)
     if args.mode == 'gate':
-        selected = args.manual or (now.weekday() == 4 and target-timedelta(minutes=25) <= now < target+timedelta(minutes=3))
+        selected = args.manual or scheduled_window(now,preparation=True)
+        if (ROOT/'facebook-publications'/(now.date().isoformat()+'.json')).exists():
+            with open(os.environ['GITHUB_OUTPUT'],'a') as handle: handle.write('selected=false\n')
+            return
         tag = 'coinoswap-facebook-weekly-gainers-' + now.date().isoformat()
         import subprocess
         lookup = subprocess.run(['git','ls-remote','--exit-code','--refs','origin','refs/tags/'+tag],
@@ -295,7 +303,7 @@ def main():
         return
     if args.mode == 'prepare':
         if not args.manual:
-            if now.weekday() != 4 or not target-timedelta(minutes=25) <= now < target+timedelta(minutes=3):
+            if not scheduled_window(now,preparation=True):
                 raise Block('outside Friday preparation window')
             while datetime.now(SAST) < target-timedelta(minutes=4):
                 time.sleep(max(0, min(30, (target-timedelta(minutes=4)-datetime.now(SAST)).total_seconds())))

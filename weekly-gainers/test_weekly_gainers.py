@@ -2,7 +2,7 @@ import io
 import unittest
 from datetime import datetime
 from PIL import Image
-from weekly_gainers import Block, SAST, caption, render, select_coins, target_for
+from weekly_gainers import Block, SAST, caption, render, select_coins, target_for, scheduled_window
 
 
 class WeeklyGainersTests(unittest.TestCase):
@@ -12,6 +12,16 @@ class WeeklyGainersTests(unittest.TestCase):
             {'id': i, 'cmc_rank': i, 'name': 'Coin '+str(i), 'symbol': 'C'+str(i),
              'quote': {'USD': {'last_updated': self.now.isoformat(), 'percent_change_7d': i/10}}}
             for i in range(1, 301)]}
+
+    def test_friday_recovery_window_and_no_monday_or_saturday_replay(self):
+        self.assertTrue(scheduled_window(self.now,preparation=True))
+        self.assertFalse(scheduled_window(self.now))
+        self.assertTrue(scheduled_window(self.now.replace(hour=15,minute=0)))
+        self.assertTrue(scheduled_window(self.now.replace(hour=16,minute=40)))
+        self.assertTrue(scheduled_window(self.now.replace(hour=17,minute=0)))
+        self.assertFalse(scheduled_window(self.now.replace(hour=17,minute=1)))
+        self.assertFalse(scheduled_window(self.now.replace(day=7,hour=15)))
+        self.assertFalse(scheduled_window(self.now.replace(day=12,hour=15)))
 
     def test_sorts_seven_day_change_only_within_top_300(self):
         self.payload['data'].append({'id': 301, 'cmc_rank': 301})

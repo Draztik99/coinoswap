@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - 'ops/social-recovery.json'
+      - 'ops/weekly-gainers-recovery.json'
       - '.github/workflows/telegram-campaign-independent.yml'
       - 'social-publisher/telegram/campaign_independent.py'
       - 'social-publisher/telegram/tests/test_campaign_independent.py'
@@ -40,9 +41,10 @@ jobs:
           from datetime import datetime
           from pathlib import Path
           from zoneinfo import ZoneInfo
-          path=Path('ops/social-recovery.json')
-          data=json.loads(path.read_text()) if path.exists() else {}
-          active=(data.get('mode')=='due-only' and data.get('date_sast')==datetime.now(ZoneInfo('Africa/Johannesburg')).date().isoformat())
+          paths=(Path('ops/social-recovery.json'),Path('ops/weekly-gainers-recovery.json'))
+          signals=[json.loads(p.read_text()) for p in paths if p.exists()]
+          today=datetime.now(ZoneInfo('Africa/Johannesburg')).date().isoformat()
+          active=any(data.get('mode')=='due-only' and data.get('date_sast')==today for data in signals)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('active='+str(active).lower()+'\n')
           PY
       - name: Check planned slots and receipts (NO POST)

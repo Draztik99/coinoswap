@@ -3,6 +3,8 @@ on:
   schedule:
     # Prewarm the runner for Friday 15:00 SAST (13:00 UTC).
     - cron: '40,45,50,55 12 * * 5'
+    - cron: '*/10 13-14 * * 5'
+    - cron: '0 15 * * 5'
   workflow_dispatch:
     inputs:
       approval:
@@ -13,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'weekly-gainers/**'
+      - 'ops/weekly-gainers-recovery.json'
       - '.github/workflows/weekly-top-gainers.yml'
 permissions:
   contents: write
@@ -35,6 +38,20 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Check dated weekly recovery signal (NO POST)
+        id: recovery
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now=datetime.now(ZoneInfo('Africa/Johannesburg'))
+          p=Path('ops/weekly-gainers-recovery.json')
+          data=json.loads(p.read_text()) if p.exists() else {}
+          active=now.weekday()==4 and data.get('date_sast')==now.date().isoformat() and data.get('mode')=='due-only'
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('active='+str(active).lower()+'\n')
+          PY
       - name: Install existing rendering dependencies
         run: |
           sudo apt-get update -qq
@@ -43,7 +60,7 @@ jobs:
       - name: Validate selection and rendering offline
         run: python -m unittest discover -s weekly-gainers -p 'test_*.py'
       - name: Read-only deployment readiness (push and unapproved manual runs)
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')
+        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')) && steps.recovery.outputs.active != 'true'
         env:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
         run: |
@@ -51,14 +68,14 @@ jobs:
           python weekly-gainers/weekly_gainers.py prepare --manual
           echo 'Fresh top-300 data, five provider logos, master renderer and Page identity verified. No post sent by readiness check.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain readiness preview
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')
+        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')) && steps.recovery.outputs.active != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: weekly-gainers-readiness
           path: docs/weekly-gainers/
       - name: Check slot and durable reservation
         id: gate
-        if: github.event_name == 'schedule' || env.MANUAL == 'true'
+        if: github.event_name == 'schedule' || env.MANUAL == 'true' || steps.recovery.outputs.active == 'true'
         run: |
           if [ "$MANUAL" = true ]; then
             python weekly-gainers/weekly_gainers.py gate --manual
@@ -82,7 +99,7 @@ jobs:
           git config user.email 'coinoswap-weekly-gainers@users.noreply.github.com'
           day=$(TZ=Africa/Johannesburg date +%F)
           git add "docs/weekly-gainers/$day.png" "docs/weekly-gainers/$day.json"
-          git commit -m "Prepare Weekly Top Gainers $day"
+          if ! git diff --cached --quiet; then git commit -m "Prepare Weekly Top Gainers $day"; fi
           for attempt in 1 2 3; do
             git fetch origin main
             git rebase origin/main
