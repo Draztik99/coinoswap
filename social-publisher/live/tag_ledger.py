@@ -55,7 +55,7 @@ class TagReservation:
         if exists.returncode == 0:
             raise ReservationBlocked("this date is already reserved")
         if exists.returncode != 2:
-            raise ReservationBlocked("reservation lookup unavailable")
+            raise ReservationBlocked("reservation lookup unavailable (exit "+str(exists.returncode)+"); no post attempted")
         tag_command = [
             "git", "-c", "user.name=CoinoSwap FB Publisher",
             "-c", "user.email=coinoswap-fb@users.noreply.github.com",
@@ -65,13 +65,13 @@ class TagReservation:
             created = subprocess.run(tag_command, cwd=repo, capture_output=True,
                                      timeout=15, check=False)
             if created.returncode != 0:
-                raise ReservationBlocked("local reservation failed")
+                raise ReservationBlocked("local reservation failed (exit "+str(created.returncode)+"); no post attempted")
             pushed = subprocess.run(
                 ["git", "push", "origin", "refs/tags/" + tag],
                 cwd=repo, capture_output=True, timeout=20, check=False,
             )
             if pushed.returncode != 0:
-                raise ReservationBlocked("reservation push failed; no post attempted")
+                raise ReservationBlocked("reservation push failed (exit "+str(pushed.returncode)+"); no post attempted; check Actions contents:write and tag rules")
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise ReservationBlocked("reservation operation failed; no post attempted") from None
         return tag
