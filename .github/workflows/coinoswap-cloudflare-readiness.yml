@@ -4,6 +4,7 @@ on:
     branches:
       - feature/cloudflare-pages-analytics-access-gate
       - feature/dashboard-v23-consolidation
+      - feature/analytics-engagement-recovery
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
@@ -11,6 +12,8 @@ on:
       - "social-publisher/insights/heartbeat.js"
       - "social-publisher/insights/heartbeat.py"
       - "social-publisher/insights/budgeted_buffer.py"
+      - "social-publisher/insights/facebook_collector.py"
+      - "social-publisher/insights/tests/test_facebook_collector.py"
       - "social-publisher/insights/tests/test_header_heartbeat.cjs"
       - "social-publisher/insights/tests/test_dashboard.py"
       - "social-publisher/insights/tests/test_corporate_dashboard.py"

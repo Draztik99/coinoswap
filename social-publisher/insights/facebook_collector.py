@@ -161,21 +161,49 @@ def _collect_post(opener, receipt, token, now):
         # Only construct the Page post identity from a verified photo story.
         post = {"id": photo["page_story_id"], "from": photo["from"]}
     counts_target = photo_id if fallback else pid
-    # Photo objects do not always support shares. Query independently so one
-    # unsupported field cannot suppress valid reactions or comments.
-    for field in ("reactions.limit(0).summary(true)", "comments.limit(0).summary(true)", "shares"):
-        counts_url = (f"https://graph.facebook.com/{META_API_VERSION}/{counts_target}?"
-                      + urlencode({"fields": "id," + field}))
-        try:
-            counts = graph_get(opener, url=counts_url, token=token, allowlist={counts_url})
-            key = field.split(".")[0]
-            if counts.get("id") == counts_target and key in counts:
-                post[key] = counts[key]
-        except (HTTPError, URLError, OSError, TimeoutError, ValueError,
-                UnicodeError, json.JSONDecodeError, CollectorUnavailable):
-            pass  # Unknown counts remain NULL, never zero.
-    insights = {"data": []}
+    # Read only aggregate counts. An unsupported field must not suppress
+    # independent measurements or be silently interpreted as zero.
+    if post.get("id") != pid or post.get("from",{}).get("id") != PAGE_ID:
+        raise CollectorUnavailable("Meta Page post identity mismatch")
     availability = {}
+    for field in ("reactions", "comments", "shares"):
+        status = "not_returned"
+        def valid_count(obj):
+            value = (obj.get("count") if field == "shares" else
+                     obj.get("summary",{}).get("total_count") if isinstance(obj.get("summary"),dict) else None) if isinstance(obj,dict) else None
+            return type(value) is int and 0 <= value <= 10**12
+        if valid_count(post.get(field)):
+            availability[field] = "available"
+            continue
+        # Explicit edge count is a supported alternative to field expansion.
+        # No individual reactions, comments or user profiles are retained.
+        if field != "shares":
+            edge_url = (f"https://graph.facebook.com/{META_API_VERSION}/{counts_target}/{field}?"
+                        + urlencode({"limit":0,"summary":"true" if field == "comments" else "total_count"}))
+            try:
+                counts = graph_get(opener,url=edge_url,token=token,allowlist={edge_url})
+                if valid_count(counts):
+                    post[field] = {"summary":{"total_count":counts["summary"]["total_count"]}}
+                    availability[field] = "available"
+                    continue
+            except HTTPError as exc:
+                status = "http_" + str(exc.code)
+            except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
+                status = "unavailable"
+        expansion = field if field == "shares" else field+".limit(0).summary(true)"
+        counts_url = (f"https://graph.facebook.com/{META_API_VERSION}/{counts_target}?"
+                      + urlencode({"fields":"id,"+expansion}))
+        try:
+            counts = graph_get(opener,url=counts_url,token=token,allowlist={counts_url})
+            if counts.get("id") == counts_target and valid_count(counts.get(field)):
+                post[field] = counts[field]
+                status = "available"
+        except HTTPError as exc:
+            status = "http_" + str(exc.code)
+        except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
+            status = "unavailable"
+        availability[field] = status
+    insights = {"data": []}
     insights_target = photo_id if fallback else pid
     for metric, field in METRICS.items():
         insight_url = (f"https://graph.facebook.com/{META_API_VERSION}/{insights_target}/insights?"
