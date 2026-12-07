@@ -17,6 +17,7 @@ on:
       - feature/consolidated-analytics-audit
       - feature/platform-audience-growth
       - feature/x-budget-health
+      - fix/analytics-live-feed-cache
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
