@@ -19,7 +19,7 @@ function updateHeader(state,label,observed){
  if(headerLabel)headerLabel.textContent=label;
  if(headerUpdated&&Number.isFinite(observed)){const at=new Date(observed);headerUpdated.dateTime=at.toISOString();headerUpdated.textContent=sastDate.format(at)+" · "+sastTime.format(at)+" SAST";}
 }
-let busy=false,last=Date.parse(status.dataset.buildAt)||0;
+let busy=false,last=Date.parse(status.dataset.buildAt)||0,lastFeed=0;
 function donut(card,values,palette){
  if(!Array.isArray(values)||values.length!==palette.length||!values.every(integer))return;
  const total=values.reduce((a,b)=>a+b,0);let start=0;const stops=[];
@@ -129,6 +129,44 @@ function renderXAccount(){
  else{siText("si-followers","N/A");siText("si-followers-note","Account-level source not connected for all channels");}
 }
 
+
+// A deployment timestamp is not a metric observation timestamp.
+// An older export can contain newer per-post observations than the static build.
+// Merge only known publication identities; never replace the newer build's post inventory.
+function mergeOlderMetrics(rows,incoming){
+ const byKey=new Map(incoming.filter(p=>p&&platforms.includes(p.platform)&&typeof p.provider_post_id==="string").map(p=>[p.platform+":"+p.provider_post_id,p]));
+ return rows.map(p=>{
+  const fresh=byKey.get(p.platform+":"+p.provider_post_id);
+  if(!fresh||fresh.date_sast!==p.date_sast||Date.parse(fresh.published_at_sast)!==Date.parse(p.published_at_sast))return p;
+  const at=Date.parse(fresh.collected_at_sast),old=Date.parse(p.collected_at_sast);
+  if(!Number.isFinite(at))return p;
+  const newer=!Number.isFinite(old)||at>=old;
+  const out={...p,metrics:{...p.metrics}};
+  let changed=false;
+  for(const k of Object.keys(out.metrics))if(integer(fresh.metrics?.[k])&&(newer||!integer(out.metrics[k]))){out.metrics[k]=fresh.metrics[k];changed=true;}
+  for(const k of ["impressions","reposts","clicks","quotes"])if(integer(fresh[k])&&(newer||!integer(out[k]))){out[k]=fresh[k];changed=true;}
+  if(typeof fresh.native_post_id==="string"&&/^\d{1,25}$/.test(fresh.native_post_id))out.native_post_id=fresh.native_post_id;
+  if(changed&&newer){out.collected_at_sast=fresh.collected_at_sast;out.metrics_source=fresh.metrics_source;}
+  return out;
+ });
+}
+function refreshMergedPlatformCards(rows){
+ const fields={facebook:["unique_viewers","views","interactions"],instagram:["reach","views","likes"],telegram:["reach","views","interactions"],linkedin:["reach","impressions","reactions"],x:["impressions","likes","reposts"]};
+ document.querySelectorAll(".platform-card").forEach((card,i)=>{
+  const platform=platforms[i];if(!platform)return;
+  const group=rows.filter(p=>p.platform===platform);
+  const metric=(p,k)=>["impressions","reposts","clicks","quotes"].includes(k)?p[k]:p.metrics?.[k];
+  card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{
+   const vals=group.map(p=>metric(p,fields[platform][j])).filter(integer);
+   tile.querySelector("strong").textContent=fmt(vals.length?vals.reduce((a,b)=>a+b,0):null);
+   tile.querySelector("small").textContent=vals.length+" / "+group.length+" available";
+  });
+  const measured=group.filter(p=>[...Object.values(p.metrics||{}),p.impressions,p.reposts,p.clicks].some(integer));
+  const timestamps=measured.map(p=>Date.parse(p.collected_at_sast)).filter(Number.isFinite);
+  const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.lastChild,fresh=fmt(measured.length)+" measured records · latest usable metrics "+date(timestamps.length?new Date(Math.max(...timestamps)).toISOString():null);if(tail&&tail.nodeType===3)tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
+ });
+}
+
 async function refresh(){
  updateToday();if(busy||document.hidden)return;busy=true;
  try{
@@ -139,8 +177,15 @@ async function refresh(){
   if(d.schema!==1||!Number.isFinite(observed)||observed>Date.now()+60000||!Array.isArray(d.kpis)||d.kpis.length!==8||!d.kpis.slice(0,7).every(integer)||!/^\d+ \/ \d+$/.test(d.kpis[7]))throw Error("invalid feed");
   if(!d.platforms||!platforms.every(p=>integer(d.platforms[p]?.posts)&&Array.isArray(d.platforms[p]?.metrics)&&d.platforms[p].metrics.length===3&&d.platforms[p].metrics.every(m=>(m.value===null||integer(m.value))&&integer(m.available)&&integer(m.total))))throw Error("invalid platform data");
   stamp.textContent=date(d.generated_at);
-  if(observed<last){status.textContent="Feed older than displayed snapshot · latest build retained";status.className="hb-warn";updateHeader("warning","Heartbeat syncing");return;}
-  last=observed;
+  if(observed<last){
+   if(observed>=lastFeed){
+    lastFeed=observed;
+    if(Array.isArray(d.posts)&&Array.isArray(insightRows)){insightRows=mergeOlderMetrics(insightRows,d.posts);renderInsights();refreshMergedPlatformCards(insightRows);}
+    if(d.x_account&&(!xAccountState||Date.parse(d.x_account.profile?.at)>=Date.parse(xAccountState.profile?.at)||!xAccountState.profile)){xAccountState=d.x_account;renderXAccount();}
+   }
+   status.textContent="Publishing snapshot retained · latest available metrics merged";status.className="hb-warn";updateHeader("warning","Heartbeat syncing");return;
+  }
+  last=observed;lastFeed=observed;
   if(Array.isArray(d.posts)){insightRows=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object");renderInsights();}
   xAccountState=d.x_account||null;renderXAccount();
   document.querySelectorAll(".kpi .card-value").forEach((el,i)=>{el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});

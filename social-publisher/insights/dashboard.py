@@ -653,7 +653,7 @@ from randomized-slot rankings.</div></section>
 <footer>Source: CoinoSwap official GitHub + Meta Graph API + Buffer API + stored Metricool snapshots + Telegram public post counters. No social posts can be created from this dashboard.</footer>
 </main></div></body></html>"""
     return (template.replace("__ASOF__",_esc(now.isoformat(timespec="minutes")))
-        .replace("__INSIGHT_ROWS__",_esc(json.dumps([dict(platform=p["platform"],date_sast=p["date_sast"],campaign_key=campaign_key(p),metrics={k:p["metrics"].get(k) for k in ("reactions","likes","comments","link_clicks")},impressions=p.get("impressions")) for p in posts],separators=(",",":"))))
+        .replace("__INSIGHT_ROWS__",_esc(json.dumps([dict(platform=p["platform"],provider_post_id=p["provider_post_id"],date_sast=p["date_sast"],published_at_sast=_timestamp(p).isoformat(),campaign_key=campaign_key(p),metrics={k:p["metrics"].get(k) for k in FIELDS},collected_at_sast=p.get("collected_at_sast"),impressions=p.get("impressions"),reposts=p.get("reposts"),clicks=p.get("clicks")) for p in posts],separators=(",",":"))))
         .replace("__DISPLAY_UPDATED__",_esc(f"{now.day} {now:%b %Y} · {now:%H:%M} SAST"))
         .replace("__TODAY_ISO__",now.date().isoformat()).replace("__TODAY__",_esc(f"{now.day} {now:%b %Y}"))
         .replace("__SUNRISE__",sunrise_background()).replace("__OPERATIONS__",operations_cards)
