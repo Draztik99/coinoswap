@@ -99,7 +99,7 @@ def csv_report(posts: list[dict]) -> str:
         stamp = datetime.fromisoformat(post["published_at_sast"]).astimezone(SAST)
         row = (
             post["platform"], post_name(post), campaign_key(post), post["date_sast"], stamp.strftime("%H:%M:%S"),
-            post["provider_post_id"], post["status"],
+            post["provider_post_id"], "PUBLISHED",
             *(metrics[name] for name in (
                 "reach","unique_viewers","views","reactions","likes","comments","shares",
                 "saves","interactions","link_clicks"

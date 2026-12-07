@@ -47,8 +47,9 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
     rows=[]
     for p in posts:
         r=dict(platform=p['platform'],provider_post_id=p['provider_post_id'],campaign_key=campaign_key(p),
-            date_sast=p['date_sast'],published_at_sast=_timestamp(p).isoformat(),mode=p.get('mode'),provider=p.get('provider'),metrics_source=p.get('metrics_source') if p.get('provider')=='Historical archive' else None,public_url=p.get('public_url'),post_name=post_name(p),slot_label=_slot_label(p),
+            date_sast=p['date_sast'],published_at_sast=_timestamp(p).isoformat(),mode=p.get('mode'),provider=p.get('provider'),metrics_source=p.get('metrics_source'),public_url=p.get('public_url'),post_name=post_name(p),slot_label=_slot_label(p),
             metrics={k:count(p['metrics'].get(k)) for k in FIELDS},collected_at_sast=stamp(p.get('collected_at_sast')),
+            fetched_at_sast=stamp(p.get('fetched_at_sast')),metric_status=p.get('metric_status') if p.get('metric_status') in ('partial','complete','awaiting_initial_sync','metrics_unavailable') else None,
             **{k:count(p.get(k)) for k in ('impressions','reposts','clicks')})
         prior=old.get((r['platform'],r['provider_post_id']))
         if prior and prior.get('published_at_sast')==r['published_at_sast']:
@@ -61,8 +62,10 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
                 r['metrics']={k:count(prior.get('metrics',{}).get(k)) for k in FIELDS}
                 r.update({k:count(prior.get(k)) for k in ('impressions','reposts','clicks')})
                 r['collected_at_sast']=a
-                if prior.get('metrics_source')=='X API v2 public metrics':
+                if prior.get('metrics_source'):
                     r['metrics_source']=prior['metrics_source']
+                    r['metric_status']=prior.get('metric_status')
+                    r['fetched_at_sast']=stamp(prior.get('fetched_at_sast'))
                     r['quotes']=count(prior.get('quotes'))
         rows.append(r)
     if x_direct:
@@ -73,6 +76,26 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
     for row in rows:
         if row['platform']=='x' and row['provider_post_id'] in native:
             row['native_post_id']=native[row['provider_post_id']]
+    for row in rows:
+        row['status']='PUBLISHED'
+        if _has_metric_values(row):
+            row['metric_status']='partial' if any(v is None for v in row['metrics'].values()) else 'complete'
+        elif not row.get('metric_status'):
+            row['metric_status']='awaiting_initial_sync'
+        # Public provenance is limited to known, fixed source labels. Never
+        # export arbitrary provider strings or credential-bearing values.
+        source=row.get('metrics_source')
+        if row.get('provider')=='Historical archive':
+            row['metrics_source']='Archived verified observation'
+        elif row.get('platform')=='facebook':
+            row['metrics_source']='Meta Graph API verified photo readback' if source in ('Meta Graph API v27.0 verified photo readback','Meta Graph API verified photo readback') else 'Meta Graph API verified post' if row.get('collected_at_sast') else None
+        elif row.get('platform')=='telegram':
+            row['metrics_source']='Telegram public post counters' if row.get('collected_at_sast') else None
+        elif source=='X API v2 public metrics':
+            row['metrics_source']=source
+            row['fetched_at_sast']=row['collected_at_sast']
+        else:
+            row['metrics_source']='Buffer read-only post metrics' if row.get('collected_at_sast') else None
     today=now.date(); week=today-timedelta(days=today.weekday()); month=today.replace(day=1)
     past=[p for p in rows if _timestamp(p)<=now]; scheduled=[p for p in past if scheduled_publication(p)]
     current=[p for p in past if _timestamp(p).date()==today]

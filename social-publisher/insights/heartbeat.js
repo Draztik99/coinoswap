@@ -163,7 +163,8 @@ function mergeOlderMetrics(rows,incoming){
   for(const k of Object.keys(out.metrics))if(integer(fresh.metrics?.[k])&&(newer||!integer(out.metrics[k]))){out.metrics[k]=fresh.metrics[k];changed=true;}
   for(const k of ["impressions","reposts","clicks","quotes"])if(integer(fresh[k])&&(newer||!integer(out[k]))){out[k]=fresh[k];changed=true;}
   if(typeof fresh.native_post_id==="string"&&/^\d{1,25}$/.test(fresh.native_post_id))out.native_post_id=fresh.native_post_id;
-  if(changed&&newer){out.collected_at_sast=fresh.collected_at_sast;out.metrics_source=fresh.metrics_source;}
+  if(changed&&newer){out.collected_at_sast=fresh.collected_at_sast;out.metrics_source=fresh.metrics_source??out.metrics_source;out.metric_status=fresh.metric_status??out.metric_status;out.fetched_at_sast=fresh.fetched_at_sast??out.fetched_at_sast;}
+  if(typeof fresh.provider==="string"&&!out.provider)out.provider=fresh.provider;
   return out;
  });
 }
@@ -225,7 +226,7 @@ if(download)download.addEventListener("click",event=>{
  const escape=v=>'"'+String(v??"N/A").replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const columns=["platform","post_name","campaign_key","post_date_sast","published_time_sast","provider_post_id","publication_status","reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks","impressions","reposts","clicks","public_post_url","provider","publication_mode","scheduled_slot_sast","metrics_collected_sast","metrics_fetched_sast","metric_status","metrics_source","native_post_id","quotes"];
  const exportRow=p=>{const m=p.metrics||{},time=Number.isFinite(Date.parse(p.published_at_sast))?new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Johannesburg",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(p.published_at_sast)):null;
- return [p.platform,p.post_name,p.campaign_key,p.date_sast,time,p.provider_post_id,p.status||"Published",...["reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks"].map(k=>m[k]),p.impressions,p.reposts,p.clicks,publicPostUrl(p),p.provider,p.mode,p.slot_label,p.collected_at_sast,p.fetched_at_sast,p.metric_status,p.metrics_source,p.native_post_id,p.quotes];};
+ return [p.platform,p.post_name,p.campaign_key,p.date_sast,time,p.provider_post_id,"PUBLISHED",...["reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks"].map(k=>m[k]),p.impressions,p.reposts,p.clicks,publicPostUrl(p),p.provider,p.mode,p.slot_label,p.collected_at_sast,p.fetched_at_sast,p.metric_status,p.metrics_source,p.native_post_id,p.quotes];};
  const csv=[columns,...insightRows.map(exportRow)].map(row=>row.map(escape).join(",")).join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="post-performance.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
@@ -273,8 +274,8 @@ function renderSystemHealth(d){
   const age=validAt(check?.at)?(now-Date.parse(check.at))/60000:Infinity;
   const raw=String(check?.status||"unknown");
   const xBudget=p==="x"&&d.x_direct?.utc_day===new Date(now).toISOString().slice(0,10)&&integer(d.x_direct?.daily_limit)&&Array.isArray(d.x_direct?.attempted_ids)&&d.x_direct.attempted_ids.length>=d.x_direct.daily_limit&&count<total&&["ok","partial","budget_limited","already_sampled"].includes(raw);
-  const label=!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"||raw==="not_configured"?"Collection error":(p==="x"&&raw==="budget_limited")||xBudget?"Budget-limited sample":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="already_sampled"||raw==="no_recent_posts"?"No new eligible sample":raw==="partial"?"Partial collection":"Check: "+raw.slice(0,32);
-  const good=label==="Checked successfully";if(!good&&label!=="Budget-limited sample"&&label!=="No new eligible sample")attention++;
+  const label=!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"||raw==="not_configured"?"Collection error":(p==="x"&&raw==="budget_limited")||xBudget?"Budget-limited sample":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="waiting_for_new_posts"?"Waiting for new posts":raw==="already_sampled"||raw==="no_recent_posts"?"No new eligible sample":raw==="partial"?"Partial collection":"Check: "+raw.slice(0,32);
+  const good=label==="Checked successfully";if(!good&&label!=="Budget-limited sample"&&label!=="No new eligible sample"&&label!=="Waiting for new posts")attention++;
   const el=document.getElementById("health-"+p);if(el){el.textContent=label;el.className="health-label "+(good?"collection-good":"collection-warn");}
   siText("hb-"+p,fmt(count)+"/"+fmt(total)+" measured · Check: "+date(check?.at)+" · Latest usable: "+date(latest));
  }
@@ -311,7 +312,7 @@ async function refresh(){
    const old=new Map((insightRows||[]).map(p=>[p.platform+":"+p.provider_post_id,p]));
    const incoming=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.date_sast==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object");
    const merged=mergeOlderMetrics(insightRows||[],incoming),byKey=new Map(merged.map(p=>[p.platform+":"+p.provider_post_id,p]));
-   insightRows=incoming.map(p=>{const prior=byKey.get(p.platform+":"+p.provider_post_id);return prior?{...p,...prior,public_url:p.public_url||prior.public_url}:p;});renderInsights();}
+   insightRows=incoming.map(p=>{const prior=byKey.get(p.platform+":"+p.provider_post_id);return prior?{...p,...prior,public_url:p.public_url||prior.public_url,provider:p.provider??prior.provider,status:p.status??prior.status,metric_status:prior.metric_status??p.metric_status,fetched_at_sast:prior.fetched_at_sast??p.fetched_at_sast,metrics_source:prior.metrics_source??p.metrics_source}:p;});renderInsights();}
 
   xAccountState=d.x_account||null;renderXAccount();
   document.querySelectorAll(".kpi[data-kpi]").forEach(card=>{const i=Number(card.dataset.kpi),el=card.querySelector(".card-value");if(el)el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);if(i===4){const note=card.querySelector(".note");if(note)note.textContent=fmt(d.kpis[1])+" scheduled · "+fmt(Math.max(0,d.kpis[4]-d.kpis[1]))+" other verified";}});

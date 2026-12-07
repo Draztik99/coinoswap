@@ -140,6 +140,23 @@ def read_link_clicks(opener,post,receipt,token):
         return None,'unavailable'
 
 
+def reaction_breakdown(response):
+    """Accept only an explicit lifetime post reaction-type count map."""
+    rows=response.get('data') if isinstance(response,dict) else None
+    if not isinstance(rows,list):return None
+    matching=[r for r in rows if isinstance(r,dict) and r.get('name')=='post_reactions_by_type_total' and r.get('period')=='lifetime']
+    if len(matching)!=1:return None
+    values=matching[0].get('values')
+    if not isinstance(values,list) or len(values)!=1 or not isinstance(values[0],dict):return None
+    counts=values[0].get('value')
+    allowed={'like','love','wow','haha','sorry','sad','anger','angry','care','thankful','pride','fire','hundred'}
+    if not isinstance(counts,dict) or not counts:return None
+    if any(not isinstance(k,str) or k.lower() not in allowed or type(v) is not int or not 0<=v<=10**12 for k,v in counts.items()):return None
+    if len({k.lower() for k in counts})!=len(counts):return None
+    total=sum(counts.values())
+    return total if total<=10**12 else None
+
+
 def _collect_post(opener, receipt, token, now):
     pid = receipt["provider_post_id"]
     url = f"https://graph.facebook.com/{META_API_VERSION}/{pid}?" + urlencode({"fields":POST_FIELDS})
@@ -203,6 +220,20 @@ def _collect_post(opener, receipt, token, now):
         except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
             status = "unavailable"
         availability[field] = status
+    if availability.get("reactions")!="available":
+        # The verified Page-story ID is the post insights identity even
+        # when photo readback was needed to establish ownership.
+        reaction_url=f"https://graph.facebook.com/{META_API_VERSION}/{pid}/insights?"+urlencode({"metric":"post_reactions_by_type_total","period":"lifetime"})
+        try:
+            value=reaction_breakdown(graph_get(opener,url=reaction_url,token=token,allowlist={reaction_url}))
+            if value is not None:
+                post["reactions"]={"summary":{"total_count":value}}
+                availability["reactions"]="available"
+            else:availability["reactions"]="breakdown_not_returned"
+        except HTTPError as exc:
+            availability["reactions"]="http_"+str(exc.code)
+        except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
+            availability["reactions"]="unavailable"
     insights = {"data": []}
     insights_target = photo_id if fallback else pid
     for metric, field in METRICS.items():

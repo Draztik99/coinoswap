@@ -55,6 +55,19 @@ class XTests(unittest.TestCase):
             result=collect({'x_direct':result},NOW+timedelta(hours=1),'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(reader.call_count,1)
             self.assertEqual(result['status'],'budget_limited')
+    def test_today_slots_not_spent_on_yesterday(self):
+        reader=Mock(return_value={})
+        old={**receipt(3),'published_at_sast':(NOW-timedelta(hours=24)).isoformat()}
+        with patch('x_public_metrics.verified_receipts',return_value=[old]):
+            result=collect({},NOW,'secret',reader=reader,enabled=True,daily_limit=2)
+            self.assertEqual(result['status'],'waiting_for_new_posts')
+            reader.assert_not_called()
+        with patch('x_public_metrics.verified_receipts',return_value=[old,receipt(1)]):
+            result=collect({'x_direct':result},NOW,'secret',reader=reader,enabled=True,daily_limit=2)
+            self.assertEqual(reader.call_args.args[0],['1'])
+            self.assertEqual(result['attempted_ids'],['1'])
+            result=collect({'x_direct':result},NOW.replace(hour=18),'secret',reader=reader,enabled=True,daily_limit=2)
+            self.assertEqual(reader.call_args.args[0],['3'])
     def test_credit_failure_blocks_same_utc_day(self):
         reader=Mock(side_effect=HTTPError('https://api.x.com',402,'credits',{},None))
         with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):

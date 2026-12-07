@@ -14,6 +14,7 @@ on:
       - feature/telegram-public-reactions
       - feature/retire-metricool
       - feature/live-coverage-kpi
+      - feature/consolidated-analytics-audit
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
@@ -83,6 +84,8 @@ jobs:
           test -f "$stage/dist/assets/heartbeat.js"
           node --check "$stage/dist/assets/heartbeat.js"
           node --test social-publisher/insights/tests/test_header_heartbeat.cjs
+          node --check social-publisher/insights/private-x/dashboard.js
+          node --test social-publisher/insights/tests/test_private_x.mjs
           grep -q "Version 2.3" "$stage/dist/index.html"
           grep -q "Facebook" "$stage/dist/index.html"
           grep -q "Tracked X posts" "$stage/dist/index.html"

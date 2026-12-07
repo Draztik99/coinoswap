@@ -36,6 +36,23 @@ class HeartbeatTests(unittest.TestCase):
         result=export([p],[],NOW+timedelta(hours=1),old)
         self.assertEqual(result['posts'][0]['metrics']['views'],0)
         self.assertEqual(result['posts'][0]['collected_at_sast'],p['collected_at_sast'])
+    def test_live_csv_provenance_is_sanitized_and_retained(self):
+        p=post()
+        p.update(provider='Meta Graph API',metrics_source='Meta Graph API v27.0 verified photo readback',
+                 metric_status='partial',fetched_at_sast=NOW.isoformat())
+        first=export([p],[],NOW)
+        row=first['posts'][0]
+        self.assertEqual(row['status'],'PUBLISHED')
+        self.assertEqual(row['metrics_source'],'Meta Graph API verified photo readback')
+        self.assertEqual(row['fetched_at_sast'],NOW.isoformat())
+        self.assertEqual(row['metric_status'],'partial')
+        p['metrics']=dict.fromkeys(FIELDS)
+        p['metrics_source']='NEVER EXPORT SECRET'
+        p['collected_at_sast']=(NOW+timedelta(hours=1)).isoformat()
+        later=export([p],[],NOW+timedelta(hours=1),first)
+        self.assertEqual(later['posts'][0]['fetched_at_sast'],NOW.isoformat())
+        self.assertEqual(later['posts'][0]['metrics']['views'],7)
+        self.assertNotIn('NEVER EXPORT SECRET',str(later))
     def test_empty(self):
         self.assertEqual(export([],[],NOW)['coverage'],[0,0])
 class TelegramSubscribersTests(unittest.TestCase):
