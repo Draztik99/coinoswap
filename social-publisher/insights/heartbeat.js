@@ -35,7 +35,7 @@ async function refresh(){
    const p=d.platforms[platforms[i]];if(!p)return;
    card.querySelector(".tiny-pill").textContent=p.posts+" posts";
    card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{const m=p.metrics[j];if(m){tile.querySelector("strong").textContent=fmt(m.value);tile.querySelector("small").textContent=m.available+" / "+m.total+" available";}});
-   const foot=card.querySelector(".platform-foot");if(foot)foot.textContent=fmt(p.measured)+" measured records · latest metrics "+date(p.last_metrics);
+   const foot=card.querySelector(".platform-foot");if(foot){const tail=foot.lastChild;const fresh=fmt(p.measured)+" measured records · latest usable metrics "+date(p.last_metrics);if(tail&&tail.nodeType===3)tail.textContent=fresh;else foot.append(document.createTextNode(fresh));}
   });
   const charts=document.querySelectorAll(".chart-grid .chart-card");
   if(charts.length>=3){donut(charts[0],platforms.map(p=>d.platforms[p].posts),colors[0]);donut(charts[1],d.content,colors[1]);donut(charts[2],d.coverage,colors[2]);}

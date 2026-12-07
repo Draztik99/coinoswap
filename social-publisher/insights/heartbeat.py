@@ -51,7 +51,7 @@ def export(posts, states, now, previous=None, checks=None):
     platforms={}
     for name in PLATFORM_NAMES:
         group=[p for p in rows if p['platform']==name]
-        stamps=[p['collected_at_sast'] for p in group if p['collected_at_sast']]
+        stamps=[p['collected_at_sast'] for p in group if p['collected_at_sast'] and _has_metric_values(p)]
         platforms[name]=dict(posts=len(group),metrics=[metrics(group,k) for k in fields[name]],
             last_metrics=max(stamps,key=datetime.fromisoformat) if stamps else None,measured=sum(_has_metric_values(p) for p in group))
     return dict(schema=1,generated_at=now.isoformat(timespec='seconds'),kpis=kpis,platforms=platforms,
