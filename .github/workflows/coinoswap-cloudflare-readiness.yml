@@ -19,6 +19,7 @@ on:
       - feature/x-budget-health
       - fix/analytics-live-feed-cache
       - feature/cloudflare-heartbeat-clock
+      - feature/buffer-efficient-insights
       - fix/heartbeat-worker-network
       - main
     paths:
@@ -32,6 +33,9 @@ on:
       - "social-publisher/insights/x_public_metrics.py"
       - "social-publisher/insights/tests/test_x_public_metrics.py"
       - "social-publisher/insights/budgeted_buffer.py"
+      - "social-publisher/insights/buffer_channel_summary.py"
+      - "social-publisher/insights/tests/test_budgeted_buffer.py"
+      - "social-publisher/buffer_instagram/client.py"
       - "social-publisher/insights/buffer_readback.py"
       - "social-publisher/insights/instagram_buffer.py"
       - "social-publisher/insights/linkedin_buffer.py"
