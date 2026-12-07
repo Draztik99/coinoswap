@@ -94,7 +94,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False):
         result['status']='unavailable'
     return result
 def apply(rows,state,receipts):
-    """Use newer official measurements; keep unrelated Buffer fields separate."""
+    """Official observations take precedence over archived Buffer snapshots."""
     bykey={r['provider_post_id']:post_id(r) for r in receipts}
     for p in rows:
         if p['platform']!='x': continue
@@ -102,13 +102,16 @@ def apply(rows,state,receipts):
         if not m: continue
         try:
             at=datetime.fromisoformat(m['at'])
-            previous=datetime.fromisoformat(p['collected_at_sast']) if p.get('collected_at_sast') else None
-            if at.tzinfo is None or (previous and at<previous): continue
+            if at.tzinfo is None: continue
+            # A later Buffer fetch is not a newer official observation.
+            if p.get('metrics_source')=='X API v2 public metrics' and p.get('collected_at_sast') and at<datetime.fromisoformat(p['collected_at_sast']): continue
             v=m['values']
         except (ValueError,TypeError,KeyError): continue
-        for k in ('likes','comments','saves'):
-            if count(v.get(k)) is not None: p['metrics'][k]=count(v[k])
-        for k in ('impressions','reposts','quotes'):
-            if count(v.get(k)) is not None: p[k]=count(v[k])
+        # Do not relabel archived Buffer metrics as official X measurements.
+        # Historical files remain untouched; unsupported fields stay unknown.
+        for k in p['metrics']: p['metrics'][k]=None
+        for k in ('likes','comments','saves'): p['metrics'][k]=count(v.get(k))
+        for k in ('impressions','reposts','quotes'): p[k]=count(v.get(k))
+        p['clicks']=None
         p['collected_at_sast']=at.isoformat(timespec='seconds')
         p['metrics_source']='X API v2 public metrics'

@@ -48,4 +48,12 @@ class XTests(unittest.TestCase):
         self.assertEqual(p['impressions'],42)
         self.assertIsNone(p['metrics']['link_clicks'])
         self.assertEqual(p['metrics_source'],'X API v2 public metrics')
+    def test_official_source_overrides_later_buffer_observation(self):
+        p=dict(platform='x',provider_post_id='buffer:1',metrics={'likes':99,'link_clicks':8},collected_at_sast=(NOW+timedelta(hours=1)).isoformat())
+        state={'measurements':parse({'data':[{'id':'1','public_metrics':{'like_count':0,'impression_count':42}}]},['1'],NOW)}
+        apply([p],state,[receipt(1)])
+        self.assertEqual(p['metrics']['likes'],0)
+        self.assertIsNone(p['metrics']['link_clicks'])
+        self.assertEqual(p['impressions'],42)
+        self.assertEqual(p['collected_at_sast'],NOW.isoformat(timespec='seconds'))
 if __name__=='__main__':unittest.main()

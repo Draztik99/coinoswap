@@ -17,7 +17,7 @@ class BudgetedBuffer(Buffer):
             raise
 def main():
     api=BudgetedBuffer();failed=False
-    for name,collector in [('instagram',instagram_buffer.collect),('linkedin',linkedin_buffer.collect),('x',x_buffer.collect)]:
+    for name,collector in [('instagram',instagram_buffer.collect),('linkedin',linkedin_buffer.collect),('x-delivery-only',x_buffer.reconcile_pending)]:
         api.channel_start=api.used
         try:
             result=collector(api=api);print(name,json.dumps(result));failed=failed or bool(result.get('failures'))

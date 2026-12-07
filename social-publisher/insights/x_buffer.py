@@ -106,6 +106,27 @@ def snapshot(r,post,now):
     # Shares and reposts can overlap; do not manufacture interaction totals.
     return dict(schema_version=1,platform='x',provider_post_id='buffer:'+r['buffer_post_id'],campaign_key=r['campaign_key'],post_name=POST_NAMES[r['campaign_key']],date_sast=r['date_sast'],published_at_sast=r['published_at_sast'],public_url=r['public_url'],collected_at_sast=stamp.astimezone(SAST).isoformat(timespec='seconds'),fetched_at_sast=now.isoformat(timespec='seconds'),metrics=metrics,**extra,raw_metrics=raw,source='Buffer API / verified X profile post',metric_status=metric_status)
 
+def reconcile_pending(docs=ROOT/'docs',now=None,api=None):
+    """Delivery verification only. Never request or save Buffer X metrics."""
+    rows=[(p,r) for p,r in load_records(docs) if r['status']=='ACCEPTED']
+    if not rows:
+        return dict(status='NO_PENDING_DELIVERIES',records=0,failures=0,snapshots=0)
+    api=api or Buffer()
+    failed=published=pending=0
+    for path,r in rows:
+        try:
+            reconcile(r,api.post(r['buffer_post_id'],metrics=False))
+            temp=path.with_suffix('.tmp')
+            temp.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
+            temp.replace(path)
+            if r['status']=='FAILED': failed+=1
+            elif r['status']=='PUBLISHED': published+=1
+            else: pending+=1
+        except Exception:
+            failed+=1
+            print('X delivery readback unavailable; reservation retained')
+    return dict(status='PARTIAL' if failed else 'RECONCILED',records=len(rows),published=published,pending=pending,failures=failed,snapshots=0)
+
 def collect(docs=ROOT/'docs',now=None,api=None):
     now=now or datetime.now(SAST)
     rows=load_records(docs)
@@ -142,6 +163,6 @@ def collect(docs=ROOT/'docs',now=None,api=None):
     return dict(status='PARTIAL' if failed else 'COLLECTED',records=len(rows),snapshots=count,pending=pending,failures=failed)
 
 if __name__=='__main__':
-    result=collect()
+    result=reconcile_pending()
     print(json.dumps(result))
     if result['failures']: raise SystemExit(1)
