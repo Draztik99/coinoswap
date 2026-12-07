@@ -8,9 +8,8 @@ import instagram_buffer as ig,linkedin_buffer as li,x_buffer as x
 ORG=li.ORG_ID
 CHANNELS={'instagram':ig.CHANNEL_ID,'linkedin':li.CHANNEL_ID,'x':x.CHANNEL_ID}
 FIELDS={'postCount','reactions','comments','impressions','reach','engagementRate','linkClicks','clicks','views','saves','shares','reposts'}
-QUERY="""query CoinoSwapAggregateProbe($current: AggregatedPostMetricsInput!, $previous: AggregatedPostMetricsInput!) {
-current: aggregatedPostMetrics(input: $current) { metrics { type value unit } metricsUpdatedAt }
-previous: aggregatedPostMetrics(input: $previous) { metrics { type value unit } metricsUpdatedAt }
+QUERY="""query CoinoSwapAggregateProbe($input: AggregatedPostMetricsInput!) {
+aggregatedPostMetrics(input: $input) { metrics { type value unit } metricsUpdatedAt }
 }"""
 def safe(result):
     if not isinstance(result,dict) or not isinstance(result.get('metrics'),list):
@@ -29,12 +28,14 @@ def main():
         def window(start,end):
             return dict(organizationId=ORG,channelIds=[cid],startDateTime=start.isoformat()+'T00:00:00Z',endDateTime=end.isoformat()+'T00:00:00Z')
         try:
-            data=api.graphql(QUERY,dict(current=window(today-timedelta(days=29),today),previous=window(today-timedelta(days=59),today-timedelta(days=30))))
-            # Public logs report capability and availability only. Do not export account-wide figures to the public repo.
-            for period in ('current','previous'):
-                info=safe(data[period])
-                print(json.dumps(dict(platform=name,period=period,status='supported',metric_types=info['metric_types'],has_timestamp=bool(info['metrics_updated_at']),has_nonzero_values=any(v>0 for v in info['values'].values()))))
+            data=api.graphql(QUERY,dict(input=window(today-timedelta(days=29),today)))
+            info=safe(data['aggregatedPostMetrics'])
+            print(json.dumps(dict(platform=name,period='current',status='supported',metric_types=info['metric_types'],has_timestamp=bool(info['metrics_updated_at']),has_nonzero_values=any(v>0 for v in info['values'].values()))))
         except Exception as exc:
-            print(json.dumps(dict(platform=name,status='unavailable',reason=type(exc).__name__)))
+            # Only client-generated safe status/error codes, never raw GraphQL response.
+            import re
+            msg=str(exc)
+            reason=msg if re.fullmatch(r'Buffer query rejected: [A-Z0-9_, ]+|Buffer HTTP [0-9]{3}; inspect permissions or reservation before retry|Analytics budget exhausted',msg) else type(exc).__name__
+            print(json.dumps(dict(platform=name,status='unavailable',reason=reason)))
     print('Aggregate test requests:',api.used,'of 3')
 if __name__=='__main__':main()
