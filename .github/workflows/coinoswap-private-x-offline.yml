@@ -1,7 +1,15 @@
 name: CoinoSwap Private X Analytics — Offline Validation (NO DEPLOY / NO POST)
 on:
   push:
-    branches: ["feature/private-x-analytics"]
+    branches: ["main", "feature/private-x-analytics"]
+    paths:
+      - "functions/api/private-x.js"
+      - "social-publisher/insights/private-x/**"
+      - "social-publisher/insights/x_*"
+      - "social-publisher/insights/tests/test_private_x.mjs"
+      - "social-publisher/insights/tests/test_x_owner*.py"
+      - "social-publisher/insights/cloudflare_build.py"
+      - ".github/workflows/coinoswap-private-x-offline.yml"
   workflow_dispatch:
 permissions:
   contents: read
