@@ -287,7 +287,7 @@ def _slot_label(post):
 def _latest_sync(posts: list[dict], *, platform: str, now: datetime) -> str:
     stamps=[]
     for item in posts:
-        if item.get("platform") != platform:
+        if item.get("platform") != platform or not _has_metric_values(item):
             continue
         raw=item.get("collected_at_sast")
         if raw is None:
@@ -450,6 +450,8 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
             tiles=[("Impressions","impressions"),("Likes","likes"),("Reposts","reposts")]
         elif platform=="instagram":
             tiles=[("Reach","reach"),("Views","views"),("Likes","likes")]
+        elif platform=="telegram":
+            tiles=[("Views","views")]
         else:
             tiles=[(audience_label(platform),"unique_viewers" if platform=="facebook" else "reach"),
                    ("Impressions" if platform=="linkedin" else "Views","impressions" if platform=="linkedin" else "views"),
@@ -472,6 +474,10 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
         for label,field in tiles:
             value,covered,denominator=total(field)
             tile_html.append('<div><span>'+_esc(label)+'</span><strong>'+_esc(value)+'</strong><small>'+_esc(covered)+' / '+_esc(denominator)+' available</small></div>')
+        if platform=="telegram":
+            views=[p["metrics"]["views"] for p in group if p["metrics"].get("views") is not None]
+            average=f"{sum(views)/len(views):,.1f}" if views else "N/A"
+            tile_html.append('<div data-metric="average-views"><span>Avg. views / post</span><strong>'+_esc(average)+'</strong><small>Measured posts only</small></div>')
         platform_name="LinkedIn" if platform=="linkedin" else "X" if platform=="x" else platform.title()
         return ('<article class="platform-card"><div class="platform-head"><div>'
                 '<div class="platform-title"><span class="platform-icon" aria-hidden="true" style="background:'+PLATFORM_COLORS[platform]+'">'+PLATFORM_MARKS[platform]+'</span><h3>'+_esc(platform_name)+'</h3></div></div>'
@@ -577,7 +583,7 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
         platform="LinkedIn" if p["platform"]=="linkedin" else p["platform"].title()
         age=(now-_timestamp(p)).total_seconds()/3600
         maturity="24h+" if age>=24 else "New (<24h)"
-        last_sync=p.get("collected_at_sast")
+        last_sync=p.get("collected_at_sast") if _has_metric_values(p) else None
         sync_label=(datetime.fromisoformat(last_sync).astimezone(SAST).strftime("%Y-%m-%d %H:%M")
                     if last_sync else "N/A")
         pending_state=_buffer_pending_state(p,now)
