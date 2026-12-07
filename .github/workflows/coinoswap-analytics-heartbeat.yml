@@ -63,7 +63,7 @@ jobs:
           COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
           COINOSWAP_X_PRIVATE_PILOT_MODE: ${{ vars.COINOSWAP_X_PRIVATE_PILOT_MODE }}
           FREE_RECENT: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'true' || 'false' }}
-          RECENT: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && contains(fromJSON('["CoinoSwap Daily Rates — Generate + Direct Facebook","CoinoSwap Weekly Top Gainers — Direct Facebook"]'), github.event.workflow_run.name)) || github.event_name == 'schedule') && 'true' || 'false' }}
+          RECENT: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && contains(fromJSON('["CoinoSwap Daily Rates — Generate + Direct Facebook","CoinoSwap Weekly Top Gainers — Direct Facebook","CoinoSwap X — Buffer Publishing"]'), github.event.workflow_run.name)) || github.event_name == 'schedule') && 'true' || 'false' }}
         run: |
           args=()
           if [ "$RECENT" = true ]; then args+=(--collect-recent); fi
