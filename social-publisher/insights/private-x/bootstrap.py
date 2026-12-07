@@ -31,8 +31,12 @@ def wrangler_command():
 
 def invoke(command,env,args,*,payload=None,runner=subprocess.run):
     # Wrangler consumes secrets from stdin, not shell arguments or disk.
+    # secret list uses Wrangler logger.log for JSON output; none suppresses it.
+    listing=args[:2]==["secret","list"]
+    cli_env={**env,"WRANGLER_LOG":"log" if listing else "none","WRANGLER_LOG_SANITIZE":"true","NO_COLOR":"1","FORCE_COLOR":"0"}
+    if listing:args=[*args,"--format","json"]
     result=runner([*command,*args,"--config",str(ROOT/"wrangler.toml")],
-                  input=payload,text=True,capture_output=True,env=env,
+                  input=payload,text=True,capture_output=True,env=cli_env,
                   cwd=ROOT,timeout=180,check=False)
     if result.returncode:
         # No provider output: it may contain sensitive diagnostic material.
