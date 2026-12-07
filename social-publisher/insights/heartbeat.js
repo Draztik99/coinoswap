@@ -9,6 +9,16 @@ if(!status||!stamp)return;
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
 const fmt=v=>integer(v)?v.toLocaleString("en-ZA"):"N/A";
 const date=v=>typeof v==="string"&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat("en-ZA",{timeZone:"Africa/Johannesburg",dateStyle:"short",timeStyle:"short"}).format(new Date(v))+" SAST":"Not available";
+const header=document.getElementById("header-heartbeat"),headerLabel=document.getElementById("header-heartbeat-label"),headerUpdated=document.getElementById("header-updated"),headerToday=document.getElementById("header-today");
+const sastDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Johannesburg",day:"numeric",month:"short",year:"numeric"});
+const sastTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Johannesburg",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const sastISO=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Johannesburg",year:"numeric",month:"2-digit",day:"2-digit"});
+function updateToday(){if(headerToday){const now=new Date();headerToday.textContent=sastDate.format(now);const parts=Object.fromEntries(sastISO.formatToParts(now).map(p=>[p.type,p.value]));headerToday.dateTime=parts.year+"-"+parts.month+"-"+parts.day;}}
+function updateHeader(state,label,observed){
+ if(header){header.className="header-chip header-heartbeat "+state;}
+ if(headerLabel)headerLabel.textContent=label;
+ if(headerUpdated&&Number.isFinite(observed)){const at=new Date(observed);headerUpdated.dateTime=at.toISOString();headerUpdated.textContent=sastDate.format(at)+" · "+sastTime.format(at)+" SAST";}
+}
 let busy=false,last=Date.parse(status.dataset.buildAt)||0;
 function donut(card,values,palette){
  if(!Array.isArray(values)||values.length!==palette.length||!values.every(integer))return;
@@ -21,7 +31,7 @@ function donut(card,values,palette){
  ring.setAttribute("aria-label",card.querySelector("h3").textContent+": "+values.join(", "));
 }
 async function refresh(){
- if(busy||document.hidden)return;busy=true;
+ updateToday();if(busy||document.hidden)return;busy=true;
  try{
   const res=await fetch(url,{cache:"no-cache",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(10000)});
   if(!res.ok)throw Error("feed unavailable");
@@ -30,7 +40,7 @@ async function refresh(){
   if(d.schema!==1||!Number.isFinite(observed)||observed>Date.now()+60000||!Array.isArray(d.kpis)||d.kpis.length!==8||!d.kpis.slice(0,7).every(integer)||!/^\d+ \/ \d+$/.test(d.kpis[7]))throw Error("invalid feed");
   if(!d.platforms||!platforms.every(p=>integer(d.platforms[p]?.posts)&&Array.isArray(d.platforms[p]?.metrics)&&d.platforms[p].metrics.length===3&&d.platforms[p].metrics.every(m=>(m.value===null||integer(m.value))&&integer(m.available)&&integer(m.total))))throw Error("invalid platform data");
   stamp.textContent=date(d.generated_at);
-  if(observed<last){status.textContent="Feed older than displayed snapshot · latest build retained";status.className="hb-warn";return;}
+  if(observed<last){status.textContent="Feed older than displayed snapshot · latest build retained";status.className="hb-warn";updateHeader("warning","Heartbeat syncing");return;}
   last=observed;
   document.querySelectorAll(".kpi .card-value").forEach((el,i)=>{el.textContent=i===7?d.kpis[i]:fmt(d.kpis[i]);});
   document.querySelectorAll(".platform-card").forEach((card,i)=>{
@@ -48,7 +58,8 @@ async function refresh(){
   const age=(Date.now()-observed)/60000;
   status.textContent=age>40?"Data feed stale · last values retained":"Connected · checking every 60 seconds";
   status.className=age>40?"hb-warn":"hb-good";
- }catch(_){status.textContent="Refresh unavailable · last values retained";status.className="hb-warn";}
+  updateHeader(age>40?"warning":"active",age>40?"Heartbeat stale":"Heartbeat active",observed);
+ }catch(_){status.textContent="Refresh unavailable · last values retained";status.className="hb-warn";updateHeader("warning","Heartbeat unavailable");}
  finally{busy=false;}
 }
 refresh();setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
