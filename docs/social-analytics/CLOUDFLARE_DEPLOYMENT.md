@@ -7,8 +7,8 @@
 ## Architecture
 
 ```
-CoinoSwap publisher + Metricool -> validated GitHub receipts / public aggregate metrics
--> existing GitHub Analytics Collector (scheduled 19:05 SAST)
+CoinoSwap protected publishers + Meta / Buffer / Telegram / X -> validated GitHub receipts / public aggregate metrics
+-> existing GitHub Analytics Collector (08:05 and 20:05 SAST) + lightweight heartbeat
 -> Git commit: docs/social-analytics/snapshots + dashboard
 -> Cloudflare Pages GitHub integration on main
 -> SECURITY GATE: initially publish placeholder, NOT dashboard
