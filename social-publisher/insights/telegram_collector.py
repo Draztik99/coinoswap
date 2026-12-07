@@ -128,8 +128,9 @@ class PublicReactions(HTMLParser):
             break
     def totals(self):
         result={}
+        unfinished={f['owner'] for f in self.stack if f['chip'] is not None}
         for pid,chips in self.posts.items():
-            if pid in self.duplicates:continue
+            if pid in self.duplicates or pid in unfinished:continue
             values=[]
             for chip in chips:
                 if chip['kind']=='paid':continue
@@ -173,7 +174,7 @@ def fetch_embed(pid):
     return body.decode('utf-8')
 
 
-def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/telegram'), now=None, fetch=fetch_embed, max_age_days=None, fetch_feed=fetch_public_feed):
+def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/telegram'), now=None, fetch=fetch_embed, max_age_days=None, fetch_feed=None):
     now = now or datetime.now(SAST)
     records = load_telegram_receipts(docs)
     if max_age_days is not None:
@@ -183,7 +184,9 @@ def collect(*, docs=Path('docs'), output=Path('docs/social-analytics/snapshots/t
     reactions={}
     # One optional public feed read per cycle; no bot credentials, update
     # offsets, webhooks, user sessions or publishing methods are involved.
-    if records:
+    if fetch_feed is None and fetch is fetch_embed:
+        fetch_feed=fetch_public_feed
+    if records and fetch_feed is not None:
         try:reactions=public_reactions(fetch_feed())
         except Exception:pass
     measured_reactions=0
