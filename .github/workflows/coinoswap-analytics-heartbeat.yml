@@ -10,9 +10,13 @@ on:
       - 'social-publisher/insights/heartbeat.js'
       - 'social-publisher/insights/x_public_metrics.py'
       - 'social-publisher/insights/x_account_metrics.py'
+      - 'social-publisher/insights/facebook_collector.py'
+      - 'social-publisher/insights/telegram_collector.py'
+      - 'docs/social-analytics/buffer-collection-health.json'
+      - 'docs/social-analytics/buffer-summary-*.json'
       - '.github/workflows/coinoswap-analytics-heartbeat.yml'
   workflow_run:
-    workflows: ['CoinoSwap Daily Rates — Generate + Direct Facebook', 'CoinoSwap Social Analytics — Read-Only Daily Collector', 'CoinoSwap Weekly Top Gainers — Direct Facebook']
+    workflows: ['CoinoSwap Daily Rates — Generate + Direct Facebook', 'CoinoSwap Social Analytics — Read-Only Daily Collector', 'CoinoSwap Buffer Insights — On-demand Read Only (NO POST)', 'CoinoSwap Weekly Top Gainers — Direct Facebook']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -23,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   export:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_HEARTBEAT_PREVIEW_EXCLUDED == 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'))
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_HEARTBEAT_PREVIEW_EXCLUDED == 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.conclusion == 'success' || (github.event.workflow_run.conclusion == 'failure' && contains(fromJSON('["CoinoSwap Social Analytics — Read-Only Daily Collector","CoinoSwap Buffer Insights — On-demand Read Only (NO POST)"]'), github.event.workflow_run.name)))))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     environment: facebook-live
@@ -57,7 +61,7 @@ jobs:
           COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
           COINOSWAP_X_PRIVATE_PILOT_MODE: ${{ vars.COINOSWAP_X_PRIVATE_PILOT_MODE }}
           FREE_RECENT: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'true' || 'false' }}
-          RECENT: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run' || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
+          RECENT: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && contains(fromJSON('["CoinoSwap Daily Rates — Generate + Direct Facebook","CoinoSwap Weekly Top Gainers — Direct Facebook"]'), github.event.workflow_run.name)) || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
         run: |
           args=()
           if [ "$RECENT" = true ]; then args+=(--collect-recent); fi
