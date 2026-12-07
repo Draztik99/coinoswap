@@ -77,11 +77,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     today=[r for r in eligible if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
     if (local.hour,local.minute)<(17,30):
         eligible=[r for r in today if post_id(r) not in retained]
-    else:
-        # Backfill genuinely missing posts before refreshing measured posts.
-        eligible.sort(key=lambda r:(post_id(r) not in retained,
-            datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date(),
-            datetime.fromisoformat(r['published_at_sast'])),reverse=True)
+    # Backfill genuinely missing posts before refreshing measured posts.
     eligible.sort(key=lambda r:(post_id(r) not in retained,datetime.fromisoformat(r['published_at_sast'])),reverse=True)
     # Prioritize today's missing data over any backlog. On Friday a third
     # publication may need to wait for a subsequent day's unused capacity.
