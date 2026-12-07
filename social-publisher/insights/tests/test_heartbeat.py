@@ -21,6 +21,21 @@ class HeartbeatTests(unittest.TestCase):
         old=export([post()],[],NOW)
         p=post(NOW-timedelta(hours=1));p['metrics']['views']=2
         self.assertEqual(export([p],[],NOW,old)['platforms']['facebook']['metrics'][1]['value'],7)
+    def test_empty_refresh_preserves_measurement_and_timestamp(self):
+        old=export([post()],[],NOW)
+        p=post(NOW+timedelta(hours=1))
+        p['metrics']=dict.fromkeys(FIELDS)
+        result=export([p],[],NOW+timedelta(hours=1),old)
+        self.assertEqual(result['posts'][0]['metrics']['views'],7)
+        self.assertEqual(result['posts'][0]['collected_at_sast'],NOW.isoformat())
+        self.assertEqual(result['coverage'],[1,0])
+    def test_new_valid_zero_replaces_old_positive(self):
+        old=export([post()],[],NOW)
+        p=post(NOW+timedelta(hours=1))
+        p['metrics']['views']=0
+        result=export([p],[],NOW+timedelta(hours=1),old)
+        self.assertEqual(result['posts'][0]['metrics']['views'],0)
+        self.assertEqual(result['posts'][0]['collected_at_sast'],p['collected_at_sast'])
     def test_empty(self):
         self.assertEqual(export([],[],NOW)['coverage'],[0,0])
 class TelegramSubscribersTests(unittest.TestCase):
