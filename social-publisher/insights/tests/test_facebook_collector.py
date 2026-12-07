@@ -152,6 +152,33 @@ class FacebookCollectorTests(unittest.TestCase):
         self.assertEqual(result["receipts_outside_collection_window"],1)
         self.assertEqual(len(graph.requests),1)
 
+    def test_explicit_engagement_edges_recover_counts(self):
+        class EdgeGraph(FakeGraph):
+            def open(self, req, timeout):
+                from urllib.parse import urlsplit, parse_qs
+                path=urlsplit(req.full_url).path
+                if path.endswith("/reactions") or path.endswith("/comments"):
+                    self.requests.append(req)
+                    self.assert_get(req)
+                    self_query=parse_qs(urlsplit(req.full_url).query)
+                    if self_query.get("limit") != ["0"]:
+                        raise AssertionError("aggregate counts only")
+                    return Response({"data":[],"summary":{"total_count":5 if path.endswith("/reactions") else 0}})
+                if req.full_url != GRAPH_ME_URL and "/insights?" not in req.full_url:
+                    self.requests.append(req)
+                    return Response({"id":PID,"from":{"id":PAGE_ID},"shares":{"count":1}})
+                return super().open(req,timeout)
+            def assert_get(self,req):
+                if req.get_method() != "GET":
+                    raise AssertionError("no post")
+        result=collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=EdgeGraph())
+        self.assertEqual(result["snapshots_created"],1)
+        snap=json.loads(next(self.out.glob("**/*.json")).read_text())
+        self.assertEqual(snap["metrics"]["reactions"],5)
+        self.assertEqual(snap["metrics"]["comments"],0)
+        self.assertEqual(snap["metrics"]["interactions"],6)
+        self.assertEqual(snap["metric_availability"]["reactions"],"available")
+
     def test_denied_optional_insights_is_na_not_zero(self):
         x=collect(token=SECRET,now=NOW,root=self.root,output=self.out,
                   opener=FakeGraph(deny_insights=True))
