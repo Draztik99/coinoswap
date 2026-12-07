@@ -12,6 +12,7 @@ on:
       - feature/instagram-verified-insights
       - feature/analytics-final-safe-recovery
       - feature/telegram-public-reactions
+      - feature/retire-metricool
       - main
     paths:
       - "social-publisher/insights/cloudflare_build.py"
@@ -49,6 +50,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Reject retired provider runtime dependencies
+        run: |
+          test ! -e social-publisher/insights/instagram_import.py
+          test ! -e social-publisher/insights/instagram_inbox.py
+          if git grep -inE 'metricool|instagram_inbox|instagram_import|IG_FIELDS' -- .github/workflows ':!.github/workflows/coinoswap-cloudflare-readiness.yml' social-publisher/insights ':!social-publisher/insights/tests' ':!social-publisher/insights/private-x/*.md'; then echo 'Retired provider dependency detected'; exit 1; fi
       - name: Test locked and authorized build behavior (no network)
         run: |
           python -m compileall -q social-publisher/insights
