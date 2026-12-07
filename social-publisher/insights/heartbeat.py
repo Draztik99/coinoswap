@@ -16,7 +16,7 @@ def stamp(v):
         return d.astimezone(SAST).isoformat(timespec='seconds') if d.tzinfo else None
     except (TypeError,ValueError):return None
 
-def export(posts, states, now, previous=None, checks=None, x_direct=None, x_receipts=()):
+def export(posts, states, now, previous=None, checks=None, x_direct=None, x_receipts=(), x_account=None):
     previous=previous or {}; checks=checks or {}
     old={(p['platform'],p['provider_post_id']):p for p in previous.get('posts',[]) if p.get('platform') in PLATFORM_NAMES}
     rows=[]
@@ -39,6 +39,11 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
     if x_direct:
         from x_public_metrics import apply
         apply(rows,x_direct,x_receipts)
+    from x_public_metrics import post_id
+    native={r['provider_post_id']:post_id(r) for r in x_receipts}
+    for row in rows:
+        if row['platform']=='x' and row['provider_post_id'] in native:
+            row['native_post_id']=native[row['provider_post_id']]
     today=now.date(); week=today-timedelta(days=today.weekday()); month=today.replace(day=1)
     past=[p for p in rows if _timestamp(p)<=now]; scheduled=[p for p in past if scheduled_publication(p)]
     current=[p for p in past if _timestamp(p).date()==today]
@@ -63,7 +68,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
     return dict(schema=1,generated_at=now.isoformat(timespec='seconds'),kpis=kpis,platforms=platforms,
         content=[sum(p['campaign_key']==k for p in rows) for k in list(POST_NAMES)+['other']],
         coverage=[measured,len(rows)-measured],delivery=[len(current),failed,pending],link_clicks=metrics(rows,'link_clicks'),
-        checks={**previous.get('checks',{}),**checks},posts=rows,x_direct=x_direct if x_direct is not None else previous.get('x_direct',{}))
+        checks={**previous.get('checks',{}),**checks},posts=rows,x_direct=x_direct if x_direct is not None else previous.get('x_direct',{}),x_account=x_account if x_account is not None else previous.get('x_account',{}))
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--previous',type=Path);p.add_argument('--output',required=True,type=Path)
@@ -90,7 +95,14 @@ def main():
             checks['x']=dict(at=x_state.get('last_attempt') or now.isoformat(timespec='seconds'),status=x_state['status'])
     except Exception:
         checks['x']=dict(at=now.isoformat(timespec='seconds'),status='error')
-    data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts)
+    account=previous.get('x_account',{})
+    if a.collect_recent:
+        from x_account_metrics import collect as account_collect
+        try:
+            account=account_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',blocked=x_state.get('blocked',False))
+        except Exception:
+            account={**account,'status':'error'}
+    data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts,account)
     a.output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
     print('Public aggregate export:',len(data['posts']),'verified posts')
 if __name__=='__main__':main()

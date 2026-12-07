@@ -8,7 +8,7 @@ from pathlib import Path
 from model import SAST
 from x_buffer import verified_receipts
 
-MAX_DAILY_IDS=5
+MAX_DAILY_IDS=3
 MAX_RESPONSE=256000
 FIELD_MAP={'impression_count':'impressions','like_count':'likes','retweet_count':'reposts',
            'reply_count':'comments','quote_count':'quotes','bookmark_count':'saves'}
@@ -60,6 +60,8 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False):
     if not enabled or not token:
         result['status']='not_configured' if enabled else 'disabled'
         return result
+    if previous.get('x_account',{}).get('blocked_day')==utc_day:
+        result['status']='blocked'; return result
     if result['blocked']:
         result['status']=state.get('status','blocked')
         return result
