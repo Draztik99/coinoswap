@@ -232,7 +232,7 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
     target=now.replace(hour=10,minute=30,second=0,microsecond=0)
     def in_window():
         current=clock()
-        return current.date().isoformat()==day and (manual or (current.weekday()<5 and 0<=(current-target).total_seconds()<=60))
+        return current.date().isoformat()==day and (manual or (current.weekday()<5 and 0<=(current-target).total_seconds()<=7200))
     if not in_window(): raise Block("outside authorized publication window")
     opener=opener or build_opener(ProxyHandler({}),HTTPSHandler(context=ssl.create_default_context()),_RejectRedirects())
     confirm_page_token_identity(_get_json(opener,GRAPH_ME_URL,token,allowed={GRAPH_ME_URL}))
@@ -282,8 +282,8 @@ def main():
     now=datetime.now(SAST)
     if args.mode=="prepare":
         target=now.replace(hour=10,minute=30,second=0,microsecond=0)
-        if not args.manual and now.weekday()<5 and now >= target and next_coin(ROOT,now.date().isoformat()) is not None:
-            raise Block("scheduled preparation missed 10:30 SAST; check the scheduled receipt")
+        if not args.manual and now.weekday()<5 and now > target+timedelta(hours=2) and next_coin(ROOT,now.date().isoformat()) is not None:
+            raise Block("scheduled recovery window expired; check the scheduled receipt")
         if not args.manual and (now.weekday()>=5 or now < target-timedelta(minutes=20)):
             print("Nonselected trigger; no assets or posts")
             return 0

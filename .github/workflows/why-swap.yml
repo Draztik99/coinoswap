@@ -1,7 +1,11 @@
 name: CoinoSwap Why Swap — Facebook Direct
 on:
   schedule:
-    - cron: "10,15,20,25 8 * * 1-5"
+    - cron: "10,15,20,25,35,45,55 8 * * 1-5"
+    - cron: "*/10 9-10 * * 1-5"
+  push:
+    branches: [main]
+    paths: ["ops/social-recovery.json"]
   workflow_dispatch:
     inputs:
       approval:
@@ -37,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true' && (github.event_name == 'schedule' || ((github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.request_date_sast != '')) && inputs.backup_trigger == true && !inputs.approval) || inputs.approval == 'I_APPROVE_COINOSWAP_WHY_SWAP_FB')
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true' && (github.event_name == 'schedule' || github.event_name == 'push' || ((github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.request_date_sast != '')) && inputs.backup_trigger == true && !inputs.approval) || inputs.approval == 'I_APPROVE_COINOSWAP_WHY_SWAP_FB')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: facebook-live
@@ -62,6 +66,17 @@ jobs:
         run: |
           git fetch --tags origin main
           git checkout --detach origin/main
+      - name: Validate dated recovery signal (NO POST)
+        if: github.event_name == 'push' && inputs.request_date_sast == ''
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          data=json.load(open('ops/social-recovery.json'))
+          assert data.get('date_sast')==datetime.now(ZoneInfo('Africa/Johannesburg')).date().isoformat()
+          assert data.get('mode')=='due-only'
+          PY
       - name: Install image dependencies
         run: |
           if ! test -f /usr/share/fonts/truetype/lato/Lato-Black.ttf || ! test -f /usr/share/fonts/truetype/lato/Lato-Bold.ttf; then
