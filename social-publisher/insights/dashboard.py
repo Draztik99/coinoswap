@@ -476,11 +476,15 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
             views=[p["metrics"]["views"] for p in group if p["metrics"].get("views") is not None]
             average=f"{sum(views)/len(views):,.1f}" if views else "N/A"
             tile_html.append('<div data-metric="average-views"><span>Avg. views / post</span><strong>'+_esc(average)+'</strong><small>Measured posts only</small></div>')
+        if platform=="facebook":
+            for label,field in (("Reactions","reactions"),("Comments","comments"),("Shares","shares")):
+                value,covered,denominator=total(field)
+                tile_html.append('<div data-optional-metric="true" data-metric="'+field+'"'+(' hidden' if not covered else '')+'><span>'+label+'</span><strong>'+_esc(value)+'</strong><small>'+_esc(covered)+' / '+_esc(denominator)+' available</small></div>')
         platform_name="LinkedIn" if platform=="linkedin" else "X" if platform=="x" else platform.title()
         return ('<article class="platform-card"><div class="platform-head"><div>'
                 '<div class="platform-title"><span class="platform-icon" aria-hidden="true" style="background:'+PLATFORM_COLORS[platform]+'">'+PLATFORM_MARKS[platform]+'</span><h3>'+_esc(platform_name)+'</h3></div></div>'
                 '<span class="tiny-pill">'+_esc(len(group))+(" post" if len(group)==1 else " posts")+'</span></div>'
-                '<div class="platform-grid">'+''.join(tile_html)+'</div>'+('<!--BUFFER_SUMMARY:'+platform+'-->' if platform in ('instagram','linkedin') else '')+
+                '<div class="platform-grid">'+''.join(tile_html)+'</div>'+('<div class="buffer-card-note" id="tg-subscriber-tile" hidden><span>Channel subscribers</span> <b id="tg-subscribers">N/A</b><br><small id="tg-subscriber-status">Awaiting observation</small></div>' if platform=="telegram" else '')+('<!--BUFFER_SUMMARY:'+platform+'-->' if platform in ('instagram','linkedin') else '')+
                 '<div class="platform-foot"><details><summary>Measurement notes</summary>'+_esc(summary_note)+'</details><small>'+_esc(len(measured))+' / '+_esc(len(group))+' posts measured'+'</small></div>'
                 '</article>')
 
