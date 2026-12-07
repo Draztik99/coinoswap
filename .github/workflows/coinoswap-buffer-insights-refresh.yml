@@ -1,0 +1,53 @@
+name: CoinoSwap Buffer Insights — On-demand Read Only (NO POST)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/coinoswap-buffer-insights-refresh.yml'
+permissions:
+  contents: write
+concurrency:
+  group: coinoswap-social-analytics-only
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: facebook-live
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test aggregate parser offline
+        run: python -m unittest discover -s social-publisher/insights/tests -p 'test_buffer_channel_summary.py' -v
+      - name: Retrieve current Buffer insights (read only)
+        id: refresh
+        continue-on-error: true
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+        run: python social-publisher/insights/budgeted_buffer.py
+      - name: Save verified observations only
+        run: |
+          git config user.name "CoinoSwap Analytics Bot"
+          git config user.email "coinoswap-analytics@users.noreply.github.com"
+          git add -- docs/social-analytics/
+          git add --all -- 'docs/*/instagram-publications/*.json' 'docs/*/linkedin-publications/*.json' 'docs/*/x-publications/*.json'
+          if git diff --cached --quiet; then echo "No new observations"; exit 0; fi
+          git commit -m "Refresh read-only Buffer insights on demand"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - name: Report incomplete collection
+        if: steps.refresh.outcome == 'failure'
+        run: |
+          echo "::warning::Some Buffer observations unavailable; verified observations retained."
+          exit 2
