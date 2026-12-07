@@ -26,6 +26,14 @@ class AccountTests(unittest.TestCase):
         s=collect({'x_account':s},NOW+timedelta(days=1),'secret',enabled=True,reader=reader)
         self.assertEqual(reader.call_count,3)
         self.assertEqual(len(s['daily']),2)
+    def test_pause_history_keeps_daily_profile_and_retained_history(self):
+        reader=Mock(return_value=PROFILE)
+        prior={'x_account':{'history':{'old':{'id':'old'}}}}
+        s=collect(prior,NOW,'secret',enabled=True,reader=reader,history_enabled=False)
+        self.assertEqual(reader.call_count,1)
+        self.assertEqual(s['profile']['metrics']['followers_count'],3000)
+        self.assertEqual(s['history'],prior['x_account']['history'])
+        self.assertNotIn('history_attempt',s)
     def test_wrong_author_is_rejected(self):
         bad=timeline(NOW);bad['data'][0]['author_id']='999'
         with self.assertRaises(ValueError): historical_records(bad,'123',NOW,10,NOW-timedelta(days=2))

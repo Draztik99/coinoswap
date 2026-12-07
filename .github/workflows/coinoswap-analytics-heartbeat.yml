@@ -55,6 +55,7 @@ jobs:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
           COINOSWAP_X_BEARER_TOKEN: ${{ secrets.COINOSWAP_X_BEARER_TOKEN }}
           COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
+          COINOSWAP_X_PRIVATE_PILOT_MODE: ${{ vars.COINOSWAP_X_PRIVATE_PILOT_MODE }}
           RECENT: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run' || (github.event_name == 'schedule' && github.event.schedule == '5,35 * * * *')) && 'true' || 'false' }}
         run: |
           args=()

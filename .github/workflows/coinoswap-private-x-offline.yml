@@ -1,0 +1,31 @@
+name: CoinoSwap Private X Analytics — Offline Validation (NO DEPLOY / NO POST)
+on:
+  push:
+    branches: ["feature/private-x-analytics"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Offline checks only
+        run: |
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_x_owner*.py' -v
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_cloudflare_build.py' -v
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_x_public_metrics.py' -v
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_x_account_metrics.py' -v
+          python -m unittest discover -s social-publisher/insights/tests -p 'test_heartbeat.py' -v
+          node --test social-publisher/insights/tests/test_private_x.mjs
+          node --check social-publisher/insights/private-x/dashboard.js
+          node --test social-publisher/insights/tests/test_header_heartbeat.cjs

@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {classify,observations,parseGrant,PrivateXStore} from "../private-x/worker.mjs";
+const source=await readFile(new URL("../../../functions/api/private-x.js",import.meta.url),"utf8");
+const {verifyAccess,onRequest}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const now=Date.parse("2026-12-07T12:00:00Z"),owner="1534920623335555073";
+const post=()=>({id:"123",author_id:owner,created_at:"2026-12-07T11:00:00Z",entities:{urls:[{expanded_url:"https://www.coinoswap.com/"}]},non_public_metrics:{url_link_clicks:0},public_metrics:{impression_count:100}});
+test("measured zero and same-observation impressions",()=>{
+ const [row]=observations({data:[post()]},now);
+ assert.equal(row.all_url_clicks,0);assert.equal(row.website_link_clicks,0);assert.equal(row.impressions,100);
+});
+test("other or ambiguous URLs never attributed",()=>{
+ const p=post();p.entities.urls.push({expanded_url:"https://x.com/CoinoSwap/status/123/photo/1"});
+ assert.equal(classify(p),false);assert.equal(observations({data:[p]},now)[0].website_link_clicks,null);
+ p.entities.urls=[{expanded_url:"https://coinoswap.com",unwound_url:"https://example.com"}];assert.equal(classify(p),false);
+});
+test("wrong identity, duplicates and expired rows",()=>{
+ const p=post();assert.throws(()=>observations({data:[p,p]},now));p.author_id="wrong";assert.throws(()=>observations({data:[p]},now));
+ p.author_id=owner;p.created_at="2026-10-01T00:00:00Z";assert.deepEqual(observations({data:[p]},now),[]);
+});
+test("refresh rotation only exact read scopes",()=>{
+ const payload={access_token:"fake-access",refresh_token:"fake-refresh",scope:"tweet.read users.read offline.access",token_type:"bearer",expires_in:7200};
+ assert.equal(parseGrant(payload,now).expires_at,now+7200000);
+ assert.throws(()=>parseGrant({...payload,scope:payload.scope+" tweet.write"},now));
+ assert.throws(()=>parseGrant({...payload,refresh_token:null},now));
+});
+test("disabled collector has no storage or network dependency",async()=>{
+ const obj=new PrivateXStore({storage:null},{});
+ const r=await obj.fetch(new Request("https://internal/collect",{method:"POST"}));assert.deepEqual(await r.json(),{state:"disabled"});
+});
+test("unauthenticated requests never touch binding",async()=>{
+ const env={PRIVATE_X_REPORT_ENABLED:"true",PRIVATE_X_STORE:{get(){throw Error("must not be reached");}}};
+ assert.equal((await onRequest({request:new Request("https://coinoswap-analytics-team.pages.dev/api/private-x"),env})).status,403);
+ assert.equal((await onRequest({request:new Request("https://preview.coinoswap-analytics-team.pages.dev/api/private-x"),env})).status,403);
+});
+test("Access JWT signature, issuer, audience and lifetime",async()=>{
+ const keys=await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["sign","verify"]);
+ const jwk=await crypto.subtle.exportKey("jwk",keys.publicKey);jwk.kid="fixture";
+ const env={PRIVATE_X_ACCESS_ISSUER:"https://test.cloudflareaccess.com",PRIVATE_X_ACCESS_AUD:"fixture-aud"};
+ const opts={now:1000,fetchKeys:async()=>Response.json({keys:[jwk]})};
+ const encode=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
+ async function token(changes={}){
+  const h=encode({alg:"RS256",kid:"fixture"}),p=encode({iss:env.PRIVATE_X_ACCESS_ISSUER,aud:[env.PRIVATE_X_ACCESS_AUD],exp:1100,email:"fixture@example.test",...changes});
+  const sig=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",keys.privateKey,new TextEncoder().encode(h+"."+p));return h+"."+p+"."+Buffer.from(sig).toString("base64url");
+ }
+ const valid=await token();assert.equal(await verifyAccess(valid,env,opts),true);
+ assert.equal(await verifyAccess(await token({aud:["other"]}),env,opts),false);
+ assert.equal(await verifyAccess(await token({iss:"https://wrong.cloudflareaccess.com"}),env,opts),false);
+ assert.equal(await verifyAccess(await token({exp:1000}),env,opts),false);
+ assert.equal(await verifyAccess(await token({nbf:1001}),env,opts),false);
+ assert.equal(await verifyAccess(valid.split(".").slice(0,2).join(".")+".AAAA",env,opts),false);
+});

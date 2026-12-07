@@ -88,6 +88,25 @@ class CloudflareDeployTests(unittest.TestCase):
         self.assertEqual(r["status"],"LOCKED_PLACEHOLDER")
         self.assertFalse((self.out/"reports").exists())
 
+    def test_private_ui_is_opt_in_and_has_no_private_values_in_build(self):
+        env={"CF_PAGES_BRANCH":"main","COINOSWAP_TEAM_ACCESS_VERIFIED":"true"}
+        build(root=self.root,output=self.out,environ=env,at=self.now)
+        self.assertFalse((self.out/"assets/private-x.js").exists())
+        self.assertNotIn('id="private-x-clicks"',(self.out/"index.html").read_text())
+        env["COINOSWAP_PRIVATE_X_UI"]="true"
+        r=build(root=self.root,output=self.out,environ=env,at=self.now)
+        self.assertEqual(len(r["files"]),7)
+        self.assertTrue((self.out/"assets/private-x.js").is_file())
+        html=(self.out/"index.html").read_text()
+        self.assertIn('id="private-x-clicks"',html)
+        self.assertIn('id="px-site">N/A',html)
+        self.assertIn("connect-src 'self'",(self.out/"_headers").read_text())
+        self.assertNotIn("private-x",(self.out/"reports/post-performance.csv").read_text())
+        env["CF_PAGES_BRANCH"]="feature/foo"
+        r=build(root=self.root,output=self.out,environ=env,at=self.now)
+        self.assertEqual(r["status"],"LOCKED_PLACEHOLDER")
+        self.assertFalse((self.out/"assets/private-x.js").exists())
+
     def test_formula_injection_is_escaped(self):
         for formula in ("=1+1","+SUM(1,2)","-5","@cmd","   =2+2"):
             self.assertTrue(_safe_csv(formula).startswith("'"))
