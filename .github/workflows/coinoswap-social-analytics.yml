@@ -27,8 +27,6 @@ jobs:
         run: |
           python -m compileall -q social-publisher/insights
           python -m unittest discover -s social-publisher/insights/tests -v
-      - name: Import authenticated Metricool connector inbox (OFFLINE only)
-        run: python social-publisher/insights/instagram_inbox.py
       - name: Collect aggregate Facebook post metrics by GET only
         id: facebook_collect
         # Preserve existing historical reports if Meta credentials expire.
