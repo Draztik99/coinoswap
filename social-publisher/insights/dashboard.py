@@ -123,7 +123,12 @@ def select_latest_snapshots(root: Path) -> dict:
             else:
                 prev_collected=datetime.fromisoformat(previous["collected_at_sast"])
                 prev_fetched=datetime.fromisoformat(previous.get("fetched_at_sast") or previous["collected_at_sast"])
-                if order>(prev_collected,prev_fetched):
+                # Keep measured snapshots ahead of empty observations. Empty
+                # provider responses cannot erase verified historical data.
+                previous_measured=_has_metric_values(previous)
+                current_measured=_has_metric_values(record)
+                if (current_measured and not previous_measured) or (
+                        current_measured==previous_measured and order>(prev_collected,prev_fetched)):
                     result[key]=record
     return result
 
