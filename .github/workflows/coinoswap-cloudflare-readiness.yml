@@ -19,6 +19,7 @@ on:
       - feature/x-budget-health
       - fix/analytics-live-feed-cache
       - feature/cloudflare-heartbeat-clock
+      - fix/heartbeat-worker-network
       - main
     paths:
       - "infra/cloudflare-analytics-heartbeat/**"
