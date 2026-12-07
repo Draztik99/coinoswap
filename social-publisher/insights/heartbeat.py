@@ -196,6 +196,19 @@ def main():
     data['telegram_account']={'subscribers':latest.get('count'),'at':latest.get('at'),
         'status':tg['status'],'source':'Telegram public channel preview'}
     data['buffer_summaries']=buffer_summaries(Path('docs/social-analytics'),now)
+    # Export numeric quota observations only, never raw provider headers or keys.
+    try:
+        usage=json.loads(Path('docs/social-analytics/buffer-api-usage.json').read_text())
+        windows={}
+        for key in ('900','86400','2592000'):
+            w=usage.get('windows',{}).get(key,{})
+            q,r,t=(w.get(k) for k in ('quota','remaining','reset_seconds'))
+            if all(type(v) is int for v in (q,r,t)) and 0<=r<=q<=1000000 and 0<=t<=int(key):
+                windows[key]={'quota':q,'remaining':r,'reset_seconds':t}
+        status=usage.get('status')
+        data['buffer_usage']={'observed_at':stamp(usage.get('observed_at')),'attempted_at':stamp(usage.get('attempted_at')),'windows':windows,'requests':usage['requests'] if type(usage.get('requests')) is int and 0<=usage['requests']<=6 else None,'run_limit':6,'status':status if status in ('attempted','ok','partial','publishing_reserve','quota_headers_unavailable','rate_limited') else 'unknown'}
+    except (OSError,ValueError,TypeError,AttributeError,KeyError):
+        data['buffer_usage']=previous.get('buffer_usage',{})
     a.output.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
     print('Public aggregate export:',len(data['posts']),'verified posts')
 if __name__=='__main__':main()
