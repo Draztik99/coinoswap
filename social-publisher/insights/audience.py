@@ -11,6 +11,16 @@ from urllib.error import HTTPError
 from facebook_collector import CollectorUnavailable
 
 IG_READBACK_VERSION=2
+DAYTIME_AUDIENCE={"facebook","telegram"}
+AUDIENCE_MIN_INTERVAL=timedelta(hours=2)
+
+def audience_slot(now):
+    minute=now.hour*60+now.minute
+    if 600<=minute<1080: return str(10+2*((minute-600)//120))
+    # Allow the final 18:00 slot to execute on the next normal heartbeat.
+    if 1080<=minute<1115: return "18"
+    return None
+
 
 class InstagramUnavailable(ValueError):
     def __init__(self,reason):
@@ -84,6 +94,14 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
         status=old.get('status','awaiting_initial_sync')
         retry_ig=p=='instagram' and not last and old.get('readback_version')!=IG_READBACK_VERSION
         reason=old.get('reason') if p=='instagram' else None
+        attempts={}
+        blocked=False
+        attempt_at=None
+        if p in DAYTIME_AUDIENCE and checked==day:
+            attempts=dict(old.get('daytime_attempts',{})) if isinstance(old.get('daytime_attempts'),dict) else {}
+            blocked=bool(old.get('daytime_blocked')) or status in ('http_401','http_402','http_403','http_429')
+            attempt_at=observation({'count':0,'at':old.get('last_attempt_at')},now)
+            attempt_at=attempt_at['at'] if attempt_at else None
         if p=='linkedin':
             status='not_supported'
         elif p=='x':
@@ -103,8 +121,17 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
                     last=fresh
                     if datetime.fromisoformat(fresh['at']).date().isoformat()==day:
                         checked=day;status='ok'
-            if allow_reads and (checked!=day or retry_ig):
+            slot=audience_slot(now) if p in DAYTIME_AUDIENCE else None
+            # Keep the daily baseline and add at most one daytime read per
+            # slot. The last observation/attempt also enforces real spacing.
+            stamps=[datetime.fromisoformat(v) for v in (attempt_at,last['at'] if last else None) if v]
+            due=bool(slot and slot not in attempts and not blocked and
+                     (not stamps or now-max(stamps)>=AUDIENCE_MIN_INTERVAL))
+            if allow_reads and ((checked!=day or retry_ig) or due) and not blocked:
                 checked=day
+                if p in DAYTIME_AUDIENCE:
+                    attempt_at=now.isoformat(timespec='seconds')
+                    if slot: attempts[slot]=attempt_at
                 try:
                     if p=='telegram':
                         t=telegram(now);raw={'count':t['subscribers'],'at':t['at']}
@@ -115,11 +142,14 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
                 except InstagramUnavailable as exc:status='unavailable';reason=exc.reason
                 except HTTPError as exc:status='http_'+str(exc.code);reason='provider_access' if p=='instagram' else None
                 except Exception:status='unavailable';reason='readback_unavailable' if p=='instagram' else None
+                if p in DAYTIME_AUDIENCE and status!='ok': blocked=True
         if last:
             key=datetime.fromisoformat(last['at']).date().isoformat()
             if key not in daily or last['at']>=daily[key]['at']:daily[key]=last
         daily=dict(sorted(daily.items())[-180:])
         entry={'source':source,'status':status if status in ('ok','unavailable','not_supported','awaiting_initial_sync','disabled','not_configured','blocked','error') or status in ('http_400','http_401','http_403','http_429','http_402') else 'unavailable','checked_day':checked if checked==day else None,'latest':last,'daily':daily}
+        if p in DAYTIME_AUDIENCE:
+            entry.update(daytime_attempts=attempts,daytime_blocked=blocked,last_attempt_at=attempt_at)
         if p=='instagram':
             if allow_reads and (old.get('checked_day')!=day or retry_ig):entry['readback_version']=IG_READBACK_VERSION
             elif old.get('readback_version')==IG_READBACK_VERSION:entry['readback_version']=IG_READBACK_VERSION

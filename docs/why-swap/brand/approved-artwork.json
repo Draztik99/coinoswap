@@ -58,15 +58,10 @@
       }
     },
     "06-TON": {
-      "sha256": "cbe3963adf999ecff88b4384324164713c9e6ea40ea39b4bb819036b12c34e62",
+      "sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
-      "render": {
-        "type": "master_template_v1",
-        "ticker": "TON",
-        "descriptor": "DIGITAL ASSET NETWORK"
-      }
+      "visual_review": "APPROVED"
     },
     "07-DGB": {
       "sha256": "a9b298868ab12f339088749dcb93fa48db8b0f4be21f17a1172fa3d679fbe2e2",

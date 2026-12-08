@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-08",
+  "checked_at_sast": "2026-12-08T13:28:29+02:00",
+  "target_sast": "2026-12-08T13:30:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47851.8,
+      "coinmarketcap": {
+        "usd": 47851.80268631175,
+        "updated_sast": "2026-12-08T13:27:05+02:00",
+        "age_seconds": 78.2
+      },
+      "kraken": {
+        "usd": 47860.1,
+        "updated_sast": "2026-12-08T13:28:21+02:00",
+        "age_seconds": 1.7
+      },
+      "deviation_pct": 0.01734,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1460.79,
+      "coinmarketcap": {
+        "usd": 1460.7935159178203,
+        "updated_sast": "2026-12-08T13:27:05+02:00",
+        "age_seconds": 78.2
+      },
+      "kraken": {
+        "usd": 1461.31,
+        "updated_sast": "2026-12-08T13:28:21+02:00",
+        "age_seconds": 1.7
+      },
+      "deviation_pct": 0.03536,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 342.29,
+      "coinmarketcap": {
+        "usd": 342.29142594441936,
+        "updated_sast": "2026-12-08T13:27:05+02:00",
+        "age_seconds": 78.2
+      },
+      "kraken": {
+        "usd": 343.2,
+        "updated_sast": "2026-12-08T13:28:11+02:00",
+        "age_seconds": 12.2
+      },
+      "deviation_pct": 0.26544,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "13:30",
+    "week_start_sast": "2026-12-07",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-08.png",
+    "sha256": "3a80eab24a0e8e04bccb3260de5a3beb5138d1b9a6bc2e046225f7f940c53a91",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$47,851.80",
+    "ETH": "$1,460.79",
+    "XMR": "$342.29"
+  },
+  "caption": "Your 8 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nSee your swap options together in one place.\n\nCompare multiple exchanges and find competitive rates on one platform.\nNo account needed when swapping on CoinoSwap.\n\n👉 coinoswap.com\n\n",
+  "caption_format_version": 2,
+  "cta_text": "Compare multiple exchanges and find competitive rates on one platform.\nNo account needed when swapping on CoinoSwap."
+}

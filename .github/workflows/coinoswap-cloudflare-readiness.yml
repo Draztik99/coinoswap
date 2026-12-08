@@ -24,6 +24,10 @@ on:
       - fix/x-sampling-facebook-engagement
       - fix/instagram-audience-readback
       - fix/analytics-refresh-lifecycle
+      - fix/dashboard-exposure-consolidation
+      - fix/x-intraday-metrics-refresh
+      - fix/x-half-hourly-budget-guard
+      - fix/daytime-audience-refresh
       - fix/heartbeat-worker-network
       - main
     paths:
@@ -33,7 +37,7 @@ on:
       - "social-publisher/insights/heartbeat.js"
       - "social-publisher/insights/heartbeat.py"
       - "social-publisher/insights/audience.py"
-      - "social-publisher/insights/tests/test_audience.py"
+      - "social-publisher/insights/tests/**"
       - "social-publisher/insights/x_public_metrics.py"
       - "social-publisher/insights/tests/test_x_public_metrics.py"
       - "social-publisher/insights/budgeted_buffer.py"
