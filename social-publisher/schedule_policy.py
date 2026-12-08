@@ -20,7 +20,7 @@ def holiday(day):
 def ticker(key):
     match=re.fullmatch(r"[0-9]{2,}-([A-Z0-9]+)",str(key))
     if not match: raise ValueError("Invalid campaign asset key")
-    return match.group(1)
+    return 'GRAM' if match.group(1)=='TON' else match.group(1)
 
 def repeat_allowed(root, key, day):
     """Same-day cross-channel copies are one campaign, not repeat campaigns.

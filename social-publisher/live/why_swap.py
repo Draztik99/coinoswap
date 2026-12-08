@@ -20,7 +20,8 @@ from schedule_policy import holiday, repeat_allowed
 
 ROOT = Path("docs/why-swap")
 APPROVAL = "I_APPROVE_COINOSWAP_WHY_SWAP_FB"
-ARTWORK_SIZE = (1536, 1024)
+ARTWORK_SIZE = (1536, 1024)  # historical master and immutable historical images
+FULL_NAME_SIZE = (1920, 1080)
 LOGO_SIZE = (2048, 558)
 LOGO_FILENAME = "logos/2025 Color and White CoinoSwap PNG - LOGO_Horizontal - LOGO(2).png"
 QUEUE = (
@@ -29,7 +30,7 @@ QUEUE = (
  ("LYX","LUKSO","Planning your next LYX swap? Discover available routes side by side before choosing."),
  ("ZEC","Zcash","Moving into or out of ZEC? Find your available swap options together in one place."),
  ("XLM","Stellar Lumens","Make your next XLM swap simpler by exploring multiple offers before choosing a route."),
- ("TON","Toncoin","Thinking about swapping TON? See what participating exchanges offer in one place."),
+ ("GRAM","Gram","Formerly Toncoin (TON), Gram is the native asset of The Open Network. Compare available exchange offers."),
  ("DGB","DigiByte","Looking for a DGB swap? Spend less time searching and compare available exchange routes."),
  ("KAS","Kaspa","Ready for your next KAS swap? Put available offers side by side before making your choice."),
  ("BDX","Beldex","Explore BDX swap options from participating exchanges without hopping between platforms."),
@@ -47,7 +48,7 @@ QUEUE = (
 class Block(RuntimeError): pass
 
 def coin_key(index):
-    return f"{index+1:02}-{QUEUE[index][0]}"
+    return f"{index+1:02}-{'TON' if index==5 else QUEUE[index][0]}"  # Preserve the existing campaign identity across the rebrand
 
 def _historical_caption(index, day=None, platform="facebook"):
     ticker, name, hook = QUEUE[index]
@@ -224,6 +225,18 @@ def approved_artwork(root,index):
     for other,record in entries.items():
         if other!=key and isinstance(record,dict) and record.get("sha256")==digest:
             raise Block("same artwork assigned to different coins")
+    if index>=5:
+        # New campaigns must use the pinned full-name batch, never ticker fallback.
+        if (entry.get("format")!="full_name_v2" or entry.get("name")!=QUEUE[index][1]
+            or (entry.get("width"),entry.get("height"))!=FULL_NAME_SIZE):
+            raise Block("full-name artwork required for "+key)
+        reference=brand/"06-TON.png"
+        _brand_png(reference,entry.get("reference_sha256"),ARTWORK_SIZE,"full-name visual reference")
+        icon=brand/"v2"/(key+"-logo.png")
+        if not icon.is_file() or icon.is_symlink() or icon.stat().st_size>1_000_000 or hashlib.sha256(icon.read_bytes()).hexdigest()!=entry.get("asset_logo_sha256"):
+            raise Block("asset logo missing or changed for "+key)
+        png=_brand_png(brand/"v2"/(key+".png"),digest,FULL_NAME_SIZE,"approved "+key+" full-name artwork")
+        return png,{"master_sha256":master_sha,"artwork_sha256":digest,"logo_sha256":logo_sha,"logo_variant":"horizontal_white","coin_key":key}
     png_path=brand/(key+".png")
     if png_path.is_file():
         png=_brand_png(png_path,digest,ARTWORK_SIZE,"approved "+key+" artwork")
@@ -265,11 +278,12 @@ def prepare(root, now, manual=False):
             raise Block("existing source belongs to a different publishing mode")
         return existing
     approved,brand=approved_artwork(root,index)
+    size=FULL_NAME_SIZE if index>=5 else ARTWORK_SIZE
     png.parent.mkdir(parents=True,exist_ok=True)
     with png.open('xb') as out: out.write(approved)
     digest=hashlib.sha256(approved).hexdigest()
     data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index, day),"caption_format_version":CAPTION_FORMAT_VERSION,"cta_text":select_cta(day,"facebook","why-swap"),"brand":brand,
-          "image":{"filename":png.name,"sha256":digest,"width":ARTWORK_SIZE[0],"height":ARTWORK_SIZE[1]}}
+          "image":{"filename":png.name,"sha256":digest,"width":size[0],"height":size[1]}}
     data["mode"] = "MANUAL" if manual else "SCHEDULED"
     data["target_sast"] = None if manual else now.replace(hour=10,minute=30,second=0,microsecond=0).isoformat()
     manifest.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
@@ -280,16 +294,17 @@ def checked_asset(data, png, index, day, *, root):
     approved,brand=approved_artwork(root,index)
     if png!=approved or data.get('brand')!=brand:
         raise Block('publication image does not match approved brand artwork')
+    size=FULL_NAME_SIZE if index>=5 else ARTWORK_SIZE
     expected=day+"-"+coin_key(index)+".png"
     meta=data.get("image",{})
     if (data.get("status")!="VALIDATED" or data.get("date_sast")!=day or data.get("coin_key")!=coin_key(index)
         or data.get("caption")!=pinned_caption(data, index, day) or meta.get("filename")!=expected
         or meta.get("sha256")!=hashlib.sha256(png).hexdigest()
-        or meta.get("width")!=ARTWORK_SIZE[0] or meta.get("height")!=ARTWORK_SIZE[1]
+        or meta.get("width")!=size[0] or meta.get("height")!=size[1]
         or len(png)>10_000_000):
         raise Block("invalid pinned series source")
     with Image.open(io.BytesIO(png)) as im:
-        if im.format!="PNG" or im.size!=ARTWORK_SIZE: raise Block("invalid image dimensions")
+        if im.format!="PNG" or im.size!=size: raise Block("invalid image dimensions")
         im.verify()
     return meta["sha256"]
 

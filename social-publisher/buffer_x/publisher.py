@@ -117,11 +117,13 @@ def x_caption(series,audit,context,now):
         link=audit['related_post_url']
         if not re.fullmatch(r'https://x\.com/CoinoSwap/status/[0-9]{1,25}',link):
             raise Block('Invalid related X post URL')
-        related='\n\n'+link
+        # Keep the related URL in the audit record, not the public caption.
+        # A single website destination is necessary for native click attribution.
+        related=''
     footer='\n\n'+cta+'\n\nhttps://www.coinoswap.com/\n\n#CoinoSwap'
     text=body+footer+related
     if weighted_length(text)>280 and series=='why-swap':
-        # Retain all four selected features, website and related post; optional CTA goes first.
+        # Retain all four selected features and single website URL; optional CTA goes first.
         text=body+'\n\nhttps://www.coinoswap.com/\n#CoinoSwap'+related
         if weighted_length(text)>280:
             text=body+'\n\nhttps://www.coinoswap.com/'+related
