@@ -54,7 +54,7 @@ class XTests(unittest.TestCase):
             self.assertEqual(result['attempted_ids'],['1','3'])
             result=collect({'x_direct':result},NOW+timedelta(minutes=15),'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(reader.call_count,1)
-            self.assertEqual(result['status'],'budget_limited')
+            self.assertEqual(result['status'],'partial')
     def test_yesterday_missing_is_recovered_before_new_posts(self):
         reader=Mock(return_value={})
         old=receipt(3)
