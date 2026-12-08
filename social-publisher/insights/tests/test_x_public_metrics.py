@@ -81,7 +81,7 @@ class XTests(unittest.TestCase):
         self.assertEqual(len(state['attempted_ids']),2)
     def test_spare_capacity_refreshes_oldest_observation_after_20(self):
         reader=Mock(return_value={})
-        rows=[receipt(1),receipt(2)]
+        rows=[{**receipt(1),'published_at_sast':(NOW-timedelta(days=3)).isoformat()},receipt(2)]
         previous={'x_direct':{'utc_day':'2026-12-07','attempted_ids':[], 'measurements':{'1':{'at':(NOW-timedelta(hours=30)).isoformat(),'values':{'impressions':4}},'2':{'at':NOW.isoformat(),'values':{'impressions':5}}}}}
         with patch('x_public_metrics.verified_receipts',return_value=rows):
             collect(previous,NOW,'secret',reader=reader,enabled=True)
@@ -111,4 +111,44 @@ class XTests(unittest.TestCase):
         self.assertIsNone(p['metrics']['link_clicks'])
         self.assertEqual(p['impressions'],42)
         self.assertEqual(p['collected_at_sast'],NOW.isoformat(timespec='seconds'))
+    def test_dec7_early_sample_recovers_automatically_with_spare_slot(self):
+        now=datetime.fromisoformat('2026-12-08T11:48:00+02:00')
+        why={**receipt(1),'published_at_sast':'2026-12-07T11:18:13+02:00'}
+        daily={**receipt(2),'published_at_sast':'2026-12-07T13:48:25+02:00'}
+        previous={'x_direct':{'utc_day':'2026-12-08','attempted_ids':['2'],'last_attempt':'2026-12-08T10:20:16+02:00','measurements':{
+            '1':{'at':'2026-12-07T12:48:24+02:00','values':{'impressions':57}},
+            '2':{'at':'2026-12-08T10:20:16+02:00','values':{'impressions':70}}}}}
+        reader=Mock(return_value={'1':{'at':now.isoformat(),'values':{'impressions':100}}})
+        with patch('x_public_metrics.verified_receipts',return_value=[why,daily]):
+            result=collect(previous,now,'secret',reader=reader,enabled=True)
+            reader.assert_called_once_with(['1'],'secret',now)
+            self.assertEqual(result['measurements']['1']['values']['impressions'],100)
+            self.assertEqual(result['attempted_ids'],['2','1'])
+            collect({'x_direct':result},now+timedelta(hours=1),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_count,1)
+    def test_weekly_reserved_refresh_even_with_initial_backlog(self):
+        now=datetime.fromisoformat('2026-12-13T12:00:00+02:00')
+        rows=[{**receipt(i),'published_at_sast':(now-timedelta(days=2+i)).isoformat()} for i in (1,2,3)]
+        old={'x_direct':{'measurements':{'1':{'at':(now-timedelta(days=1, hours=1)).isoformat(),'values':{'impressions':12}}}}}
+        reader=Mock(return_value={})
+        with patch('x_public_metrics.verified_receipts',return_value=rows):
+            state=collect(old,now,'secret',reader=reader,enabled=True)
+        self.assertEqual(reader.call_args.args[0],['1','3'])
+        self.assertEqual(len(state['attempted_ids']),2)
+    def test_partial_without_impressions_does_not_erase_verified_count(self):
+        now=NOW.replace(hour=20)
+        old_at=(NOW-timedelta(hours=30)).isoformat()
+        prior={'x_direct':{'measurements':{'1':{'at':old_at,'values':{'impressions':4,'likes':2}}}}}
+        reader=Mock(return_value={'1':{'at':now.isoformat(),'values':{'likes':3,'impressions':None}}})
+        with patch('x_public_metrics.verified_receipts',return_value=[{**receipt(1),'published_at_sast':(NOW-timedelta(days=3)).isoformat()}]):
+            state=collect(prior,now,'secret',reader=reader,enabled=True)
+        self.assertEqual(state['measurements']['1']['values']['impressions'],4)
+        self.assertEqual(state['measurements']['1']['values']['likes'],3)
+        self.assertEqual(state['measurements']['1']['at'],old_at)
+    def test_partial_initial_without_impressions_is_retried(self):
+        prior={'x_direct':{'measurements':{'1':{'at':NOW.isoformat(),'values':{'likes':2}}}}}
+        reader=Mock(return_value={})
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):
+            collect(prior,NOW,'secret',reader=reader,enabled=True)
+        self.assertEqual(reader.call_args.args[0],['1'])
 if __name__=='__main__':unittest.main()

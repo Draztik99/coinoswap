@@ -10,8 +10,11 @@ from x_buffer import verified_receipts
 
 MAX_DAILY_IDS=2
 FIRST_SAMPLE_AGE=timedelta(hours=18)
-RECOVERY_WINDOW=timedelta(days=7)
+RECOVERY_WINDOW=timedelta(days=30)
 REFRESH_AGE=timedelta(hours=24)
+REFRESH_WINDOW=timedelta(days=30)
+EARLY_REFRESH_AGE=timedelta(hours=18)
+
 MAX_RESPONSE=256000
 FIELD_MAP={'impression_count':'impressions','like_count':'likes','retweet_count':'reposts',
            'reply_count':'comments','quote_count':'quotes','bookmark_count':'saves'}
@@ -73,27 +76,46 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         if now-datetime.fromisoformat(state['last_attempt'])<timedelta(minutes=25):
             result['status']=state.get('status','waiting')
             return result
-    # Prefer the oldest missing observations. Sampling after 18 hours gives
-    # the post time to accumulate views, and avoids spending both slots early.
-    # Seven days allows Friday overflow to recover over the weekend.
-    eligible=[r for r in receipts if now-RECOVERY_WINDOW<=datetime.fromisoformat(r['published_at_sast'])<=now]
+    # A sample taken shortly after publication is provisional. Revisit it
+    # once mature, and reserve one weekly refresh slot for aging measurements.
+    # Never exceed the existing two distinct IDs per UTC day.
     local=now.astimezone(SAST)
-    missing=[r for r in eligible if post_id(r) not in retained]
-    due=[r for r in missing if now-datetime.fromisoformat(r['published_at_sast'])>=FIRST_SAMPLE_AGE]
-    due.sort(key=lambda r:(datetime.fromisoformat(r['published_at_sast']),post_id(r)))
-    # Only use genuinely spare capacity for remeasurement late in the local
-    # day. Reserve capacity for any prior-day post that still lacks a sample.
-    prior_missing=any(datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()<local.date() for r in missing)
-    refresh=[]
-    if not prior_missing and local.hour>=20:
-        for r in eligible:
-            m=retained.get(post_id(r))
-            if not m:continue
-            try:age=now-datetime.fromisoformat(m['at'])
-            except (KeyError,TypeError,ValueError):continue
-            if age>=REFRESH_AGE:refresh.append(r)
-        refresh.sort(key=lambda r:(datetime.fromisoformat(retained[post_id(r)]['at']),post_id(r)))
-    eligible=due+refresh
+    recent=[r for r in receipts if now-REFRESH_WINDOW<=datetime.fromisoformat(r['published_at_sast'])<=now]
+    missing=[]; early=[]; refresh=[]
+    for r in recent:
+        i=post_id(r);published=datetime.fromisoformat(r['published_at_sast'])
+        m=retained.get(i)
+        if not m or count(m.get('values',{}).get('impressions')) is None:
+            if now-published<=RECOVERY_WINDOW:missing.append(r)
+            continue
+        try:
+            observed=datetime.fromisoformat(m['at'])
+            if observed.tzinfo is None or observed>now:continue
+        except (KeyError,TypeError,ValueError):continue
+        if observed-published<FIRST_SAMPLE_AGE and now-published>=timedelta(hours=24) and now-observed>=EARLY_REFRESH_AGE:
+            early.append(r)
+        elif now-observed>=REFRESH_AGE and now-published>=timedelta(hours=24):
+            refresh.append(r)
+    due=sorted((r for r in missing if now-datetime.fromisoformat(r['published_at_sast'])>=FIRST_SAMPLE_AGE),key=lambda r:(datetime.fromisoformat(r['published_at_sast']),post_id(r)))
+    # Only unattempted candidates compete for remaining slots.
+    due=[r for r in due if post_id(r) not in attempted]
+    def refresh_order(r):
+        return (datetime.fromisoformat(retained[post_id(r)]['at']),post_id(r))
+    early=sorted((r for r in early if post_id(r) not in attempted),key=refresh_order)
+    refresh=sorted((r for r in refresh if post_id(r) not in attempted),key=refresh_order)
+    # Sunday UTC reserves one slot for a historical refresh. Other days
+    # prioritize first impressions, then repair premature measurements.
+    # Ordinary refreshes use spare capacity late in SAST, after first reads.
+    weekly_reserved=now.astimezone(timezone.utc).weekday()==6 and not attempted
+    candidates=early+refresh
+    if weekly_reserved and candidates:
+        eligible=candidates[:1]+due+early+refresh
+    else:
+        eligible=due+early
+        if local.hour>=20:
+            eligible+=refresh
+    result['pending_initial']=len(due)
+    result['pending_refresh']=len(early)+len(refresh)
     ids=[]
     for r in eligible:
         i=post_id(r)
@@ -102,13 +124,26 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         attempted.append(i)
         ids.append(i)
     if not ids:
-        result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'no_recent_posts'
+        result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'waiting_for_refresh_window' if refresh else 'no_recent_posts'
         return result
     result['last_attempt']=now.isoformat(timespec='seconds')
     try:
         data=reader(ids,token,now)
-        retained.update(data)
-        result['status']='ok' if len(data)==len(ids) else 'partial'
+        for pid,new in data.items():
+            if pid not in ids:continue
+            old=retained.get(pid,{})
+            old_values=old.get('values',{})
+            values={k:count(new.get('values',{}).get(k)) for k in FIELD_MAP.values()}
+            # A partial response must not erase an official measured value.
+            values={k:v if v is not None else count(old_values.get(k)) for k,v in values.items()}
+            at=new['at'] if count(new.get('values',{}).get('impressions')) is not None or count(old_values.get('impressions')) is None else old['at']
+            times={}
+            for k,v in values.items():
+                if v is None:continue
+                if count(new.get('values',{}).get(k)) is not None:times[k]=new['at']
+                else:times[k]=old.get('metric_observed_at',{}).get(k) or old.get('at')
+            retained[pid]={'values':values,'at':at,'metric_observed_at':times}
+        result['status']='ok' if all(pid in data and count(data[pid].get('values',{}).get('impressions')) is not None for pid in ids) else 'partial'
     except HTTPError as e:
         result['status']='http_'+str(e.code)
         result['blocked']=e.code in (401,402,403,429)
@@ -137,3 +172,4 @@ def apply(rows,state,receipts):
         p['clicks']=None
         p['collected_at_sast']=at.isoformat(timespec='seconds')
         p['metrics_source']='X API v2 public metrics'
+        p['metric_observed_at']={k:m.get('metric_observed_at',{}).get(k) or m['at'] for k in FIELD_MAP.values() if count(v.get(k)) is not None}
