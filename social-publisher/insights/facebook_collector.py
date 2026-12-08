@@ -109,15 +109,19 @@ def website_only_message(message):
     except ValueError:
         return False
 
-def link_click_count(response):
+def lifetime_insight_value(response,metric):
     rows=response.get('data') if isinstance(response,dict) else None
     if not isinstance(rows,list):
         return None
-    rows=[r for r in rows if isinstance(r,dict) and r.get('name')=='post_clicks_by_type' and r.get('period')=='lifetime']
+    rows=[r for r in rows if isinstance(r,dict) and r.get('name')==metric and r.get('period')=='lifetime']
     if len(rows)!=1:return None
     values=rows[0].get('values')
     if not isinstance(values,list) or len(values)!=1 or not isinstance(values[0],dict):return None
-    breakdown=values[0].get('value')
+    return values[0].get('value')
+
+
+def link_click_count(response):
+    breakdown=lifetime_insight_value(response,'post_clicks_by_type')
     if not isinstance(breakdown,dict):return None
     keys=[k for k in breakdown if isinstance(k,str) and k.lower().strip()=='link clicks']
     if len(keys)!=1:return None
@@ -132,8 +136,18 @@ def read_link_clicks(opener,post,receipt,token):
         return None,'identity_not_verified'
     url=f'https://graph.facebook.com/{META_API_VERSION}/{pid}/insights?'+urlencode({'metric':'post_clicks_by_type','period':'lifetime'})
     try:
-        value=link_click_count(graph_get(opener,url=url,token=token,allowlist={url}))
-        return value,'available' if value is not None else 'link_click_bucket_not_returned'
+        response=graph_get(opener,url=url,token=token,allowlist={url})
+        value=link_click_count(response)
+        if value is not None:return value,'available'
+        # Meta sometimes returns an explicit empty lifetime breakdown when
+        # the lifetime total is zero. Confirm the total independently for
+        # the exact verified Page post. Never infer zero from an absent
+        # bucket, malformed response, nonempty breakdown or positive total.
+        if lifetime_insight_value(response,'post_clicks_by_type')=={}:
+            total_url=f'https://graph.facebook.com/{META_API_VERSION}/{pid}/insights/post_clicks?period=lifetime'
+            total=lifetime_insight_value(graph_get(opener,url=total_url,token=token,allowlist={total_url}),'post_clicks')
+            if type(total) is int and total==0:return 0,'verified_zero_total_post_clicks'
+        return None,'link_click_bucket_not_returned'
     except HTTPError as e:
         return None,'http_'+str(e.code)
     except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
@@ -310,7 +324,7 @@ def _collect_post(opener, receipt, token, now):
         snap["metrics"]["link_clicks"]=value
         snap["metric_availability"]["link_clicks"]=status
         if value is not None:
-            snap["link_click_scope"]="Meta lifetime link clicks on a verified single-CoinoSwap-link message; not landing-page visits"
+            snap["link_click_scope"]=("Meta lifetime total post clicks explicitly zero; empty breakdown; verified single-CoinoSwap-link message; not landing-page visits" if status=="verified_zero_total_post_clicks" else "Meta lifetime link clicks on a verified single-CoinoSwap-link message; not landing-page visits")
     except AnalyticsError:
         raise CollectorUnavailable("provider metrics failed provenance validation") from None
     return snap
