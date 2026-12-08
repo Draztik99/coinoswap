@@ -52,4 +52,15 @@ class BufferReadbackTests(unittest.TestCase):
         result,failed,deferred=exact_posts(api,[('a',row('post001')),('b',row('post002'))],NOW,batch_size=1)
         self.assertEqual(set(result),{'post002'})
         self.assertEqual((failed,deferred),(1,0))
+    def test_recent_posts_always_selected_before_rotating_history(self):
+        api=Mock()
+        api.graphql.side_effect=lambda q,v:{k:{'id':x['id'],'metrics':[]} for k,x in v.items()}
+        records=[('new',row('new001')),('new2',row('new002',days=1))]+[(str(i),row('old%03d'%i,days=3+i%20)) for i in range(30)]
+        for n in range(6):
+            result,failed,deferred=exact_posts(api,records,NOW+timedelta(minutes=5*n),max_batches=1,batch_size=3)
+            self.assertIn('new001',result)
+            self.assertIn('new002',result)
+            self.assertEqual(len(result),3)
+        self.assertEqual(api.graphql.call_count,6)
+        api.post.assert_not_called()
 if __name__=='__main__':unittest.main()

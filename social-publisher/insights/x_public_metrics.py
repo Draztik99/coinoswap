@@ -9,19 +9,33 @@ from model import SAST
 from x_buffer import verified_receipts
 
 MAX_DAILY_IDS=2
-FIRST_SAMPLE_AGE=timedelta(hours=18)
+FIRST_SAMPLE_AGE=timedelta(minutes=30)
+MATURE_SAMPLE_AGE=timedelta(hours=18)
 RECOVERY_WINDOW=timedelta(days=30)
 REFRESH_AGE=timedelta(hours=24)
 REFRESH_WINDOW=timedelta(days=30)
 EARLY_REFRESH_AGE=timedelta(hours=18)
-# Two additional bounded reads of the SAME already-attempted post IDs.
-# X normally deduplicates resource billing within a UTC day.
-INTRADAY_WINDOWS=((13,16),(16,18))
-INTRADAY_MIN_AGE=timedelta(minutes=60)
-
+# At most one batch per half-hour SAST opportunity; never add billable IDs.
+INTRADAY_MIN_AGE=timedelta(minutes=30)
+MAX_INTRADAY_BATCHES=17
 def intraday_slot(now):
     local=now.astimezone(SAST)
-    return next((str(start) for start,end in INTRADAY_WINDOWS if start<=local.hour<end),None)
+    minute=local.hour*60+local.minute
+    if not 600<=minute<=1080: return None
+    return f'{local.hour:02d}:{(local.minute//30)*30:02d}'
+
+def prior_slots(state,utc_day):
+    # Migrate the previous 13/16 window keys using actual attempt timestamps.
+    slots={}
+    raw=state.get('intraday_attempts',{})
+    if not isinstance(raw,dict): raise ValueError('Invalid repeat ledger')
+    for at in raw.values():
+        stamp=datetime.fromisoformat(at)
+        if stamp.tzinfo is None or stamp.astimezone(timezone.utc).date().isoformat()!=utc_day:
+            raise ValueError('Invalid repeat ledger timestamp')
+        slot=intraday_slot(stamp)
+        if slot: slots[slot]=at
+    return slots
 
 
 MAX_RESPONSE=256000
@@ -71,9 +85,11 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     receipts=verified_receipts(docs)
     known={post_id(r):r for r in receipts}
     retained={i:m for i,m in state.get('measurements',{}).items() if i in known and isinstance(m,dict)}
-    refresh_slots={k:v for k,v in state.get('intraday_attempts',{}).items() if k in ('13','16') and isinstance(v,str)} if same and isinstance(state.get('intraday_attempts'),dict) else {}
+    refresh_slots=prior_slots(state,utc_day) if same else {}
     result=dict(utc_day=utc_day,attempted_ids=attempted,measurements=retained,intraday_attempts=refresh_slots,
-                status='disabled',last_attempt=state.get('last_attempt'),blocked=bool(same and state.get('blocked')))
+                status='disabled',last_attempt=state.get('last_attempt'),blocked=bool(same and state.get('blocked')),
+                intraday_blocked=bool(same and state.get('intraday_blocked')))
+    # An absent or malformed ledger must never authorize a speculative repeat.
     if not enabled or not token:
         result['status']='not_configured' if enabled else 'disabled'
         return result
@@ -83,7 +99,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         result['status']=state.get('status','blocked')
         return result
     if same and state.get('last_attempt'):
-        if now-datetime.fromisoformat(state['last_attempt'])<timedelta(minutes=25):
+        if now-datetime.fromisoformat(state['last_attempt'])<timedelta(minutes=30):
             result['status']=state.get('status','waiting')
             return result
     # A sample taken shortly after publication is provisional. Revisit it
@@ -102,7 +118,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             observed=datetime.fromisoformat(m['at'])
             if observed.tzinfo is None or observed>now:continue
         except (KeyError,TypeError,ValueError):continue
-        if observed-published<FIRST_SAMPLE_AGE and now-published>=timedelta(hours=24) and now-observed>=EARLY_REFRESH_AGE:
+        if observed-published<MATURE_SAMPLE_AGE and now-published>=timedelta(hours=24) and now-observed>=EARLY_REFRESH_AGE:
             early.append(r)
         elif now-observed>=REFRESH_AGE and now-published>=timedelta(hours=24):
             refresh.append(r)
@@ -113,17 +129,18 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         return (datetime.fromisoformat(retained[post_id(r)]['at']),post_id(r))
     early=sorted((r for r in early if post_id(r) not in attempted),key=refresh_order)
     refresh=sorted((r for r in refresh if post_id(r) not in attempted),key=refresh_order)
-    # Sunday UTC reserves one slot for a historical refresh. Other days
-    # prioritize first impressions, then repair premature measurements.
-    # Ordinary refreshes use spare capacity late in SAST, after first reads.
-    weekly_reserved=now.astimezone(timezone.utc).weekday()==6 and not attempted
-    candidates=early+refresh
-    if weekly_reserved and candidates:
-        eligible=candidates[:1]+due+early+refresh
-    else:
-        eligible=due+early
-        if local.hour>=20:
-            eligible+=refresh
+    # Preserve today's two post slots until the publishing day is over.
+    # Unused IDs may recover missed history after 18:00 SAST, but never
+    # consume tomorrow's allowance during the overnight UTC reset.
+    today=[r for r in due if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
+    eligible=today
+    if local.hour>=18 and intraday_slot(now) is None:
+        older=[r for r in due if r not in today]
+        candidates=early+refresh
+        if local.weekday()==6 and not attempted and candidates:
+            eligible=today+candidates[:1]+older+early+refresh
+        else:
+            eligible=today+older+early+refresh
     result['pending_initial']=len(due)
     result['pending_refresh']=len(early)+len(refresh)
     ids=[]
@@ -137,7 +154,10 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     # reuse only verified IDs already attempted TODAY. A failed attempt consumes
     # the window too; never spin, add new IDs, or cross the UTC billing boundary.
     slot=intraday_slot(now)
-    if not ids and slot and slot not in refresh_slots and same:
+    if slot and slot not in refresh_slots and same and not result['intraday_blocked'] and len(refresh_slots)<MAX_INTRADAY_BATCHES:
+        if state.get('last_attempt') and now-datetime.fromisoformat(state['last_attempt'])<INTRADAY_MIN_AGE:
+            result['status']=state.get('status','waiting')
+            return result
         eligible_repeat=[]
         for pid in dict.fromkeys(attempted):
             if pid not in known: continue
@@ -148,11 +168,13 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             if count(retained[pid].get('values',{}).get('impressions')) is not None:
                 eligible_repeat.append(pid)
         if eligible_repeat:
-            ids=eligible_repeat[:daily_limit]
+            ids=list(dict.fromkeys(ids+eligible_repeat))[:daily_limit]
             refresh_slots[slot]=now.isoformat(timespec='seconds')
     if not ids:
         result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'waiting_for_refresh_window' if refresh else 'no_recent_posts'
         return result
+    repeating=bool(slot and refresh_slots.get(slot)==now.isoformat(timespec='seconds'))
+    if slot: refresh_slots[slot]=now.isoformat(timespec='seconds')
     result['last_attempt']=now.isoformat(timespec='seconds')
     try:
         data=reader(ids,token,now)
@@ -171,10 +193,13 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
                 else:times[k]=old.get('metric_observed_at',{}).get(k) or old.get('at')
             retained[pid]={'values':values,'at':at,'metric_observed_at':times}
         result['status']='ok' if all(pid in data and count(data[pid].get('values',{}).get('impressions')) is not None for pid in ids) else 'partial'
+        if repeating and result['status']!='ok': result['intraday_blocked']=True
     except HTTPError as e:
+        if repeating: result['intraday_blocked']=True
         result['status']='http_'+str(e.code)
         result['blocked']=e.code in (401,402,403,429)
     except Exception:
+        if repeating: result['intraday_blocked']=True
         result['status']='unavailable'
     return result
 def apply(rows,state,receipts):
