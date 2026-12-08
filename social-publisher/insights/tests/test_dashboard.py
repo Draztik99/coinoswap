@@ -267,7 +267,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('Views</span><strong>30',markup)
         self.assertIn('Avg. views / post</span><strong>30.0',markup)
         self.assertNotIn('Unique viewers</span><strong>12',markup)
-        self.assertIn('>12</td><td>30</td>',markup)
+        self.assertIn('>12</td><td class="exposure-cell">30 views</td>',markup)
         self.assertNotIn('>99</td>',markup)
         import csv, io
         report=list(csv.DictReader(io.StringIO(csv_report(posts))))[0]
@@ -281,7 +281,7 @@ class DashboardTests(unittest.TestCase):
         posts[0]['collected_at_sast']='2026-11-25T18:30:00+02:00'
         markup=render(posts=posts,now=NOW)
         self.assertIn('AUDIENCE CHECK',markup)
-        self.assertIn('>0*</td><td>4</td>',markup)
+        self.assertIn('>0*</td><td class="exposure-cell">4 views</td>',markup)
         self.assertIn('do not interpret this as nobody seeing the posts',markup)
         import csv, io
         report=list(csv.DictReader(io.StringIO(csv_report(posts))))[0]
