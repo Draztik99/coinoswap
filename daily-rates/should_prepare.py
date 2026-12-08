@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from posting_slots import expected_prepare_time, slot_for_date
+from posting_slots import expected_prepare_time, slot_for_date, holiday
 
 # Start a selected runner early enough to install dependencies BEFORE quote collection.
 # Quotes are still retrieved only during the original 4-minute freshness window.
@@ -37,6 +37,7 @@ def seconds_until_fresh_window(now: datetime) -> int:
     now = now.astimezone(ZoneInfo("Africa/Johannesburg"))
     hour, minute = slot_for_date(now.date())
     target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if holiday(now): raise PreparationBlocked('holiday blackout')
     earliest = target - timedelta(minutes=PREWARM_MINUTES)
     cutoff = target - timedelta(minutes=GENERATION_CUTOFF_MINUTES)
     if not earliest <= now < cutoff:
@@ -59,6 +60,7 @@ def decide_preparation(
     prep = expected_prepare_time(now.date())
     target_minutes = chosen[0] * 60 + chosen[1]
     now_minutes = now.hour * 60 + now.minute
+    if holiday(now): return False, 'holiday blackout'
     selected = emergency or (target_minutes - PREWARM_MINUTES <= now_minutes < target_minutes - GENERATION_CUTOFF_MINUTES)
     if not selected:
         return False, "outside selected preparation window"
@@ -95,6 +97,7 @@ def decide_preparation(
 
 
 def resumable(now, assets_dir=Path("docs/daily-rates")):
+    if holiday(now): return False
     day = now.date().isoformat()
     h, m = slot_for_date(now.date())
     target = now.replace(hour=h, minute=m, second=0, microsecond=0)
