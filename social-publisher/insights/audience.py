@@ -6,7 +6,8 @@ from model import SAST,PAGE_ID
 from x_public_metrics import count
 from telegram_collector import channel_observation
 from facebook_collector import graph_get,_safe_token,_RejectRedirects,META_API_VERSION
-from urllib.request import build_opener
+from urllib.request import build_opener,Request
+import json
 from urllib.error import HTTPError
 from facebook_collector import CollectorUnavailable
 
@@ -28,7 +29,7 @@ class InstagramUnavailable(ValueError):
         self.reason=reason
 
 SOURCES={'facebook':'Meta Graph API Page followers','instagram':'Meta Graph API connected Instagram',
-         'telegram':'Telegram public channel preview','linkedin':'No supported audience endpoint',
+         'telegram':'Telegram public channel preview','linkedin':'LinkedIn native company follower count',
          'x':'X API v2 public account metrics'}
 
 def meta_count(token,platform,now,opener=None):
@@ -87,6 +88,20 @@ def instagram_public_count(token,now,reader=None):
     if value is None:raise InstagramUnavailable('count_not_returned')
     return {'count':value,'at':now.isoformat(timespec='seconds')}
 
+LINKEDIN_ORG_ID="104669673"  # Existing identity-pinned production Buffer company page.
+LINKEDIN_COUNT_URL="https://api.linkedin.com/v2/networkSizes/urn:li:organization:"+LINKEDIN_ORG_ID+"?edgeType=CompanyFollowedByMember"
+def linkedin_public_count(token,now,opener=None):
+    """Read the exact organization's public follower count. No member data."""
+    if not _safe_token(token):raise ValueError("LinkedIn authorization required")
+    request=Request(LINKEDIN_COUNT_URL,headers={"Authorization":"Bearer "+token,"Accept":"application/json","X-Restli-Protocol-Version":"2.0.0","LinkedIn-Version":"202609"},method="GET")
+    with (opener or build_opener(_RejectRedirects())).open(request,timeout=12) as response:
+        raw=response.read(64001)
+    if len(raw)>64000:raise ValueError("Oversized LinkedIn response")
+    data=json.loads(raw)
+    value=count(data.get("firstDegreeSize")) if isinstance(data,dict) else None
+    if value is None:raise ValueError("LinkedIn count unavailable")
+    return {"count":value,"at":now.isoformat(timespec="seconds")}
+
 def observation(raw,now):
     if not isinstance(raw,dict):return None
     v=count(raw.get('count'))
@@ -95,7 +110,7 @@ def observation(raw,now):
     if v is None or at.utcoffset() is None or at>now:return None
     return {'count':v,'at':at.astimezone(SAST).isoformat(timespec='seconds')}
 
-def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None,instagram_token='',instagram=instagram_public_count):
+def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None,instagram_token='',instagram=instagram_public_count,linkedin_token='',linkedin=linkedin_public_count):
     now=now.astimezone(SAST);day=now.date().isoformat()
     result={}
     for p,source in SOURCES.items():
@@ -108,7 +123,7 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
         last=observation(old.get('latest'),now)
         checked=old.get('checked_day')
         status=old.get('status','awaiting_initial_sync')
-        retry_ig=p=='instagram' and not last and old.get('readback_version')!=IG_READBACK_VERSION
+        retry_ig=p=='instagram' and not last and (old.get('readback_version')!=IG_READBACK_VERSION or (instagram_token and old.get('source')!=source))
         reason=old.get('reason') if p=='instagram' else None
         attempts={}
         blocked=False
@@ -118,8 +133,9 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
             blocked=bool(old.get('daytime_blocked')) or status in ('http_401','http_402','http_403','http_429')
             attempt_at=observation({'count':0,'at':old.get('last_attempt_at')},now)
             attempt_at=attempt_at['at'] if attempt_at else None
-        if p=='linkedin':
-            status='not_supported'
+        if p=='linkedin' and not linkedin_token:
+            status='not_configured'
+            checked=None
         elif p=='x':
             profile=(x_account or {}).get('profile') or {}
             raw={'count':profile.get('metrics',{}).get('followers_count'),'at':profile.get('at')}
@@ -152,6 +168,7 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
                     if p=='telegram':
                         t=telegram(now);raw={'count':t['subscribers'],'at':t['at']}
                     elif p=='instagram' and instagram_token:raw=instagram(instagram_token,now)
+                    elif p=='linkedin':raw=linkedin(linkedin_token,now)
                     else:raw=meta(token,p,now)
                     fresh=observation(raw,now)
                     if not fresh:raise ValueError('invalid observation')

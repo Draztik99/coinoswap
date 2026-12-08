@@ -314,6 +314,27 @@ class FacebookCollectorTests(unittest.TestCase):
         snap=json.loads(next(self.out.glob("**/*.json")).read_text())
         self.assertEqual(snap["metrics"]["unique_viewers"],7)
         self.assertEqual(snap["metric_availability"]["unique_viewers"],"verified_page_story_alternate")
+    def test_photo_caption_fallback_permits_verified_website_click_count(self):
+        PHOTO="1137307215861046"
+        class Recovery(FakeGraph):
+            def open(self,req,timeout):
+                from urllib.parse import parse_qs,urlsplit
+                path=urlsplit(req.full_url).path
+                if path.endswith("/"+PHOTO):
+                    return Response({"id":PHOTO,"page_story_id":PID,"from":{"id":PAGE_ID},"link":"https://www.facebook.com/photo.php?fbid="+PHOTO,"name":"Compare offers https://www.coinoswap.com/"})
+                if path.endswith("/"+PHOTO+"/reactions") or path.endswith("/"+PHOTO+"/comments"):
+                    return Response({"summary":{"total_count":0}})
+                if path.endswith("/insights"):
+                    metric=parse_qs(urlsplit(req.full_url).query)["metric"][0]
+                    if metric=="post_clicks_by_type":
+                        return Response({"data":[{"name":metric,"period":"lifetime","values":[{"value":{"link clicks":3,"other clicks":9}}]}]})
+                    return Response({"data":[{"name":metric,"values":[{"value":5}]}]})
+                if path.endswith("/"+PID):raise HTTPError(req.full_url,400,"post inaccessible",{},None)
+                return super().open(req,timeout)
+        collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=Recovery())
+        snap=json.loads(next(self.out.glob("**/*.json")).read_text())
+        self.assertEqual(snap["metrics"]["link_clicks"],3)
+        self.assertEqual(snap["metric_availability"]["link_clicks"],"available")
     def test_photo_readback_fallback_rejects_wrong_page_story(self):
         PHOTO="1137307215861046"
         class WrongStory(FakeGraph):

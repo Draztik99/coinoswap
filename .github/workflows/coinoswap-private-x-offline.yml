@@ -1,7 +1,7 @@
 name: CoinoSwap Private X Analytics — Offline Validation (NO DEPLOY / NO POST)
 on:
   push:
-    branches: ["main", "feature/private-x-analytics", "feature/consolidated-analytics-audit", "fix/private-x-access-runtime", "fix/audit-operational-verification"]
+    branches: ["main", "feature/private-x-analytics", "feature/consolidated-analytics-audit", "fix/private-x-access-runtime", "fix/audit-operational-verification", "fix/native-audience-and-click-readback"]
     paths:
       - "functions/api/private-x.js"
       - "social-publisher/insights/private-x/**"

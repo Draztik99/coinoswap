@@ -257,7 +257,7 @@ function renderAudience(d){
    siText("audience-status-"+p,(a&&a.status!=="ok"||Date.now()-at>36*3600000?"Retained · ":"Observed · ")+date(v.at));
   }else if(!audienceSeen[p]){
    el.textContent="N/A";siText("audience-growth-"+p,"30-day growth: unavailable");
-   siText("audience-status-"+p,a?.reason==="account_link_unavailable"?"Instagram account link unavailable":a?.reason==="identity_mismatch"?"Instagram identity not verified":a?.status==="not_supported"?"Provider does not expose count":a?.status?.startsWith("http_")?"Provider access unavailable":a?.status==="unavailable"?"Count not returned":"Awaiting daily observation");
+   siText("audience-status-"+p,a?.reason==="account_link_unavailable"?"Instagram account link unavailable":a?.reason==="identity_mismatch"?"Instagram identity not verified":a?.status==="not_configured"?"Native account authorization required":a?.status==="not_supported"?"Provider does not expose count":a?.status?.startsWith("http_")?"Provider access unavailable":a?.status==="unavailable"?"Count not returned":"Awaiting daily observation");
   }
  }
 }

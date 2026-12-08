@@ -60,6 +60,7 @@ jobs:
           fi
       - name: Export aggregates (bounded free refresh and scheduled public X checks)
         env:
+          COINOSWAP_LINKEDIN_INSIGHTS_TOKEN: ${{ secrets.COINOSWAP_LINKEDIN_INSIGHTS_TOKEN }}
           COINOSWAP_IG_INSIGHTS_TOKEN: ${{ secrets.COINOSWAP_IG_INSIGHTS_TOKEN }}
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
           COINOSWAP_X_BEARER_TOKEN: ${{ secrets.COINOSWAP_X_BEARER_TOKEN }}
