@@ -28,6 +28,7 @@ from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
 from facebook_once import _get_json, MAX_BYTES, PAGE_POST_ENDPOINT, published_posts_date_scoped_url
 from receipts import facebook_verify_spec, verify_facebook_photo
 from tag_ledger import TagReservation
+from schedule_policy import holiday
 
 SAST = ZoneInfo('Africa/Johannesburg')
 ROOT = REPO / 'docs/weekly-gainers'
@@ -154,9 +155,10 @@ def render(coins, now, logos):
 def scheduled_window(now, *, preparation=False):
     target=target_for(now)
     start=target-timedelta(minutes=25) if preparation else target
-    return now.weekday()==4 and start<=now<=target+timedelta(hours=2)
+    return not holiday(now) and now.weekday()==4 and start<=now<=target+timedelta(hours=2)
 
 def prepare(now):
+    if holiday(now): raise Block('holiday blackout')
     records = []
     for page, count in ((1, 250), (2, 250)):
         for attempt in range(3):
@@ -224,7 +226,7 @@ def publish(now, sha, manual=False):
     def in_window():
         current = datetime.now(SAST)
         age = (current-datetime.fromisoformat(data['prepared_at_sast'])).total_seconds()
-        return (current.date().isoformat() == day and 0 <= age <= 900
+        return (not holiday(current) and current.date().isoformat() == day and 0 <= age <= 900
                 and all(-60 <= (current-datetime.fromisoformat(c['quote_updated_at'])).total_seconds() <= 900
                         for c in data['coins'])
                 and (manual or scheduled_window(current)))
@@ -283,6 +285,11 @@ def main():
     args = parser.parse_args()
     now = datetime.now(SAST)
     target = target_for(now)
+    if holiday(now):
+        if args.mode == 'gate':
+            with open(os.environ['GITHUB_OUTPUT'],'a') as handle: handle.write('selected=false\n')
+        print('Holiday blackout; no Weekly Top Gainers publication')
+        return
     if args.mode == 'gate':
         selected = args.manual or scheduled_window(now,preparation=True)
         if (ROOT/'facebook-publications'/(now.date().isoformat()+'.json')).exists():
