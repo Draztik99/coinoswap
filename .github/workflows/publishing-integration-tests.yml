@@ -48,5 +48,6 @@ jobs:
           python -m unittest discover -s social-publisher/live/tests -v
           python -m unittest discover -s social-publisher/integration-tests -v
           python -m unittest discover -s social-publisher/buffer_instagram/tests -v
+          python -m unittest discover -s social-publisher/telegram/tests -v
       - name: Test independent Cloudflare trigger implementation
         run: node --test infra/cloudflare-daily-rates-backup/src/index.test.mjs
