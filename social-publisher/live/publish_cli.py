@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from asset_reader import SAST, AssetRejected, fetch_pinned_pair, validate_asset_pair
 from facebook_once import publish_once, APPROVAL_PHRASE
-from tag_ledger import TagReservation
+from tag_ledger import ReservationBlocked
+from daily_recovery import DailyRateReservation
 from schedule_policy import holiday
 
 TOKEN_ENV = "COINOSWAP_FB_PAGE_ACCESS_TOKEN"
@@ -63,12 +64,20 @@ def main(argv: list[str] | None = None, *, env=None) -> int:
         asset = validate_asset_pair(manifest, image, now=datetime.now(SAST))
     except (AssetRejected, OSError):
         return _result("BLOCKED", "official current-day image validation failed")
+    reservation=DailyRateReservation(Path.cwd(), allow_retry=args.recovery and env.get('COINOSWAP_FB_AUTO_RECOVERY')=='true')
     result = publish_once(
         asset, pinned_commit=args.commit_sha, token=token, environ=env,
         approval_phrase=env["APPROVAL_PHRASE"],
-        reservation=TagReservation(Path.cwd()),
+        reservation=reservation,
         recovery=args.recovery,
     )
+    if result.status == 'RESERVED_NO_POST':
+        # Only the publisher's explicit pre-send outcome can authorize a new
+        # attempt. UNKNOWN or a crashed runner never acquires this marker.
+        try:
+            reservation.record_no_send()
+        except ReservationBlocked:
+            print('No-send proof could not be persisted; reservation remains held',file=sys.stderr)
     print(json.dumps(asdict(result), sort_keys=True))
     if result.status == "PUBLISHED":
         return 0

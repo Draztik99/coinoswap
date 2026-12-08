@@ -126,9 +126,34 @@ def scheduled_quotes(key, target):
             time.sleep(15)
 
 
+def emergency_quotes(key, *, wait=None):
+    """Try fresh dual-source reads; never reuse earlier or single-source prices."""
+    wait = wait or time.sleep
+    for attempt in range(3):
+        try:
+            primary, secondary = cmc(key), kraken()
+            now = datetime.now(SAST)
+            target = (now+timedelta(minutes=2,seconds=59)).replace(second=0,microsecond=0)
+            for sym,(_,_,limit) in COINS.items():
+                a,b=primary[sym],secondary[sym]
+                if 100*abs(a['usd']-b['usd'])/a['usd']>limit:
+                    raise Block(sym+' source deviation exceeds limit')
+                for quote in (a,b):
+                    age=(target+timedelta(seconds=60)-datetime.fromisoformat(quote['updated_sast'])).total_seconds()
+                    if not 0<=age<=300:
+                        raise Block(sym+' quote cannot survive fresh recovery target')
+            return primary,secondary
+        except Block:
+            if attempt==2: raise
+            wait((10,20)[attempt])
+
+
 def main():
     now=datetime.now(SAST)
     emergency=os.environ.get('EMERGENCY_RATES','').lower()=='true'
+    auto_recovery=os.environ.get('COINOSWAP_RATES_AUTO_RECOVERY')=='true'
+    if auto_recovery and (not emergency or os.environ.get('COINOSWAP_RATES_RECOVERY')!='true'):
+        raise Block('Automatic recovery requires dedicated fresh recovery mode')
     target_hour,target_minute=slot_for_date(now.date())
     prepare_hour,prepare_minute=expected_prepare_time(now.date())
     if emergency:
@@ -143,7 +168,7 @@ def main():
     key=os.environ.get('CMC_API_KEY','').strip()
     if not key: raise Block('CMC_API_KEY Actions secret missing')
     if emergency:
-        primary, secondary = cmc(key), kraken()
+        primary, secondary = emergency_quotes(key) if auto_recovery else (cmc(key), kraken())
     else:
         primary, secondary = scheduled_quotes(key, nominal)
     # Scheduled experiment targets are immutable; manual recovery is distinct.
@@ -176,7 +201,7 @@ def main():
     if recovery and not emergency: raise Block('Recovery requires explicit emergency mode')
     base=Path('docs/daily-rates')
     if recovery:
-        if not (base/(date+'.png')).is_file() or not (base/(date+'.json')).is_file():
+        if not auto_recovery and (not (base/(date+'.png')).is_file() or not (base/(date+'.json')).is_file()):
             raise Block('Recovery requires the earlier intact source pair')
         if (base/'facebook-publications'/(date+'.json')).exists():
             raise Block('Facebook publication receipt already exists: no recovery')
@@ -184,7 +209,9 @@ def main():
     out.mkdir(parents=True,exist_ok=True)
     img=out/(date+'.png')
     audit=out/(date+'.json')
-    if img.exists() or audit.exists(): raise Block('Duplicate daily asset')
+    if not auto_recovery and (img.exists() or audit.exists()): raise Block('Duplicate daily asset')
+    # Automatic recovery may replace an UNSENT recovery candidate, never the
+    # normal daily source. Each previous candidate remains in its pinned commit.
     prior=base/((now.date()-timedelta(days=1)).isoformat()+'.json')
     if prior.exists():
         old=json.loads(prior.read_text(encoding='utf-8'))
@@ -207,7 +234,9 @@ def main():
                 'image':{'filename':img.name,'sha256':image_hash,'width':OUTPUT_SIZE[0],'height':OUTPUT_SIZE[1]},
                 'display_prices':strings,'caption':text,'caption_format_version':2,
                 'cta_text':select_cta(now.date(),'facebook','daily-rates')}
-        temp.rename(img)
+        if auto_recovery:
+            record['recovery_trigger']='AUTOMATIC_FRESH_RETRY'
+        temp.replace(img)
         audit.write_text(json.dumps(record,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
         print('VALIDATED assets:',img,audit)
     finally:
