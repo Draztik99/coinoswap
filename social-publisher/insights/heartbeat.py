@@ -2,7 +2,7 @@
 import argparse,json,os,math
 from pathlib import Path
 from datetime import datetime,timedelta,timezone
-from dashboard import load_posts,load_delivery_states,upcoming_slots,scheduled_publication,_timestamp,_has_metric_values,PLATFORM_NAMES,_slot_label
+from dashboard import load_posts,load_delivery_states,upcoming_slots,elapsed_unverified_slots,scheduled_publication,_timestamp,_has_metric_values,PLATFORM_NAMES,_slot_label
 from model import SAST,FIELDS
 from post_catalog import campaign_key,post_name,POST_NAMES
 
@@ -154,7 +154,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
             last_metrics=max(stamps,key=datetime.fromisoformat) if stamps else None,measured=sum(_has_metric_values(p) for p in group))
     return dict(schema=1,generated_at=now.isoformat(timespec='seconds'),kpis=kpis,platforms=platforms,
         content=[sum(p['campaign_key']==k for p in rows) for k in list(POST_NAMES)+['other']],
-        coverage=[measured,len(rows)-measured],delivery=[len(current),failed,pending],link_clicks=metrics(rows,'link_clicks'),
+        coverage=[measured,len(rows)-measured],delivery=[len(current),failed,pending],elapsed_unverified=elapsed_unverified_slots(now,past),link_clicks=metrics(rows,'link_clicks'),
         checks={**previous.get('checks',{}),**checks},posts=rows,x_direct=x_direct if x_direct is not None else previous.get('x_direct',{}),x_account=x_account if x_account is not None else previous.get('x_account',{}))
 
 def exhausted_x_budget(state,now):
@@ -199,7 +199,7 @@ def main():
     try:
         x_receipts=verified_receipts(Path('docs'))
         if recent:
-            x_state=x_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',daily_limit=2)
+            x_state=x_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',daily_limit=2,allow_history=os.getenv('COINOSWAP_X_PRIVATE_PILOT_MODE')!='true')
             checks['x']=dict(at=now.isoformat(timespec='seconds'),status=x_state['status'])
     except Exception:
         checks['x']=dict(at=now.isoformat(timespec='seconds'),status='error')

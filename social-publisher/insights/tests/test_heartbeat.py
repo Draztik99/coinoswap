@@ -84,6 +84,11 @@ class HeartbeatTests(unittest.TestCase):
         result=export([old,new,missing],[],now,checks={'facebook':{'at':now.isoformat(),'status':'ok'}})
         self.assertEqual(result['platforms']['facebook']['freshness'],{'primary':'views','active':3,'missing':1,'stale':1,'threshold_hours':30})
         self.assertEqual(result['platforms']['facebook']['last_metrics'],now.isoformat())
+    def test_elapsed_unverified_not_reported_as_provider_failure(self):
+        now=datetime.fromisoformat('2026-12-11T20:00:00+02:00')
+        result=export([],[],now)
+        self.assertEqual(result['delivery'],[0,0,0])
+        self.assertEqual(len(result['elapsed_unverified']),15)
     def test_empty(self):
         self.assertEqual(export([],[],NOW)['coverage'],[0,0])
 class TelegramSubscribersTests(unittest.TestCase):

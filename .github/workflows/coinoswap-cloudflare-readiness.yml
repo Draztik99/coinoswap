@@ -25,6 +25,7 @@ on:
       - fix/instagram-audience-readback
       - fix/analytics-refresh-lifecycle
       - fix/dashboard-exposure-consolidation
+      - fix/audit-operational-verification
       - fix/x-intraday-metrics-refresh
       - fix/x-half-hourly-budget-guard
       - fix/daytime-audience-refresh

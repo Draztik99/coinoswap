@@ -62,8 +62,11 @@ def exposure_value(post):
 
 def exposure_label(post,now):
     value=exposure_value(post)
-    if value is not None: return f"{value:,} "+EXPOSURE_FIELDS[post["platform"]]
-    return "Pending" if (now-_timestamp(post)).total_seconds()<86400 else "Unavailable"
+    if value is not None:
+        unit=EXPOSURE_FIELDS[post["platform"]]
+        return f"{value:,} "+(unit[:-1] if value==1 else unit)
+    grace=timedelta(hours=48 if post["platform"]=="linkedin" else 24)
+    return "Pending" if now-_timestamp(post)<grace else "Unavailable"
 
 def _metric(value):
     if value is None:
@@ -381,6 +384,23 @@ def upcoming_slots(now,posts):
             if channels: result.append((target,key,channels))
     return sorted(result)
 
+def elapsed_unverified_slots(now,posts):
+    """Elapsed recurring opportunities, not proven failed attempts.
+    No provider requests; pauses and exhausted queues may explain absence.
+    Telegram daily has a later recovery deadline than other routes.
+    """
+    now=now.astimezone(SAST)
+    midnight=now.replace(hour=0,minute=0,second=0,microsecond=0)
+    rows=[]
+    for target,key,channels in upcoming_slots(midnight,posts):
+        if target.date()!=now.date(): continue
+        for channel in channels:
+            deadline=target+timedelta(hours=2)
+            if key=="daily_rates" and channel=="telegram":
+                deadline=max(deadline,now.replace(hour=17,minute=30,second=0,microsecond=0))
+            if now>deadline: rows.append(dict(platform=channel,campaign=key,target_sast=target.isoformat()))
+    return rows
+
 def donut(title,items,center_label):
     """CSS donut and text legend from count data, without scripts."""
     total=sum(n for _,n,_ in items)
@@ -425,6 +445,8 @@ def operations(posts,now,delivery_states):
     schedule=('<ul class="schedule-list">'+rows+'</ul>' if rows else '<p class="empty">No upcoming opportunities in this window.</p>')
     # Success and failures are not a complete attempt denominator across platforms.
     health='<div class="delivery-stats"><div><span>Recorded failures</span><b class="bad">'+_esc(_metric(failed))+'</b></div><div><span>Accepted / pending</span><b>'+_esc(_metric(pending))+'</b></div></div><p class="note">Failure and pending counts cover stored Buffer receipts only; Facebook and Telegram failure telemetry is not complete. No overall success rate is inferred.</p>'
+    missing=elapsed_unverified_slots(now,past)
+    health+='<p class="note" id="elapsed-unverified">'+_esc(str(len(missing))+" elapsed planned deliveries without a verified receipt today (may include pauses or exhausted queues).")+'</p>'
     return cards,schedule,health
 
 def sunrise_background():

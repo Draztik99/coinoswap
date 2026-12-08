@@ -3,7 +3,7 @@ import sys,unittest
 from pathlib import Path
 from datetime import datetime,timedelta
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from dashboard import operations,upcoming_slots,scheduled_publication,donut,render
+from dashboard import operations,upcoming_slots,elapsed_unverified_slots,scheduled_publication,donut,render,exposure_label
 from model import FIELDS
 NOW=datetime.fromisoformat("2026-12-06T19:00:00+02:00")
 def post(mode="MANUAL",platform="facebook",at=NOW):
@@ -35,6 +35,19 @@ class CorporateDashboardTests(unittest.TestCase):
         self.assertNotIn("Scheduled published today</div>",html)
         self.assertNotIn("<script>",html)
         self.assertNotIn("__SUNRISE__",html)
+    def test_elapsed_slots_distinguish_missing_receipt_from_failure_and_holidays(self):
+        now=datetime.fromisoformat("2026-12-11T20:00:00+02:00")
+        rows=elapsed_unverified_slots(now,[])
+        self.assertEqual(len(rows),15)
+        verified={**post(platform="facebook",at=now), "campaign_key":"weekly_gainers"}
+        self.assertEqual(len(elapsed_unverified_slots(now,[verified])),14)
+        self.assertEqual(elapsed_unverified_slots(datetime.fromisoformat("2026-12-25T20:00:00+02:00"),[]),[])
+    def test_exposure_grace_matches_linkedin_and_zero_is_real(self):
+        p=post(platform="linkedin",at=NOW-timedelta(hours=30))
+        self.assertEqual(exposure_label(p,NOW),"Pending")
+        self.assertEqual(exposure_label(p,NOW+timedelta(hours=19)),"Unavailable")
+        p["impressions"]=1
+        self.assertEqual(exposure_label(p,NOW),"1 impression")
     def test_empty_donut(self):
         self.assertIn("0%",donut("Empty",[("Facebook",0,"#123456")],"Posts"))
 if __name__=="__main__":unittest.main()

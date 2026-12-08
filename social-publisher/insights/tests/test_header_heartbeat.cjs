@@ -114,6 +114,8 @@ test('exposure display keeps views and impressions separate and supports real ze
  assert.equal(ctx.exposureSummary(rows,'all').value,'9 views · 279 impressions');
  assert.equal(ctx.exposureSummary(rows.filter(r=>r.platform==='facebook'),'facebook').value,'5');
  assert.equal(ctx.exposureLabel(rows[4]),'0 views');
+ assert.equal(ctx.exposureLabel({...rows[3],impressions:1}),'1 impression');
+ assert.equal(ctx.exposureLabel({...rows[3],impressions:null,published_at_sast:new Date(Date.now()-30*3600000).toISOString()}),'Pending');
  assert.equal(ctx.exposureLabel({...rows[2],impressions:null,published_at_sast:new Date().toISOString()}),'Pending');
  assert.equal(ctx.exposureLabel({...rows[2],impressions:null,published_at_sast:'2026-01-01T10:00:00+02:00'}),'Unavailable');
 });

@@ -211,4 +211,10 @@ class XTests(unittest.TestCase):
             reader.assert_not_called()
             self.assertEqual(state['intraday_attempts'],{})
             self.assertEqual(state['attempted_ids'],[])
+    def test_private_pilot_disables_historical_allocations(self):
+        reader=Mock()
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1),receipt(2)]):
+            state=collect({},EVENING,'secret',reader=reader,enabled=True,allow_history=False)
+            self.assertEqual(state['attempted_ids'],[])
+            reader.assert_not_called()
 if __name__=='__main__':unittest.main()
