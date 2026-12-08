@@ -24,6 +24,7 @@ on:
       - fix/x-sampling-facebook-engagement
       - fix/instagram-audience-readback
       - fix/analytics-refresh-lifecycle
+      - fix/x-intraday-metrics-refresh
       - fix/heartbeat-worker-network
       - main
     paths:
