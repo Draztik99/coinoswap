@@ -191,7 +191,7 @@ function refreshMergedPlatformCards(rows){
  document.querySelectorAll(".platform-card").forEach((card,i)=>{
   const platform=platforms[i];if(!platform)return;
   const group=rows.filter(p=>p.platform===platform);
-  const metric=(p,k)=>["impressions","reposts","clicks","quotes"].includes(k)?p[k]:p.metrics?.[k];
+  const metric=(p,k)=>k==="unique_viewers"&&p.platform==="facebook"&&p.metrics?.unique_viewers===0&&p.metrics?.views>0?null:["impressions","reposts","clicks","quotes"].includes(k)?p[k]:p.metrics?.[k];
   card.querySelectorAll(".platform-grid>div").forEach((tile,j)=>{
    if(tile.dataset?.metric==="average-views"){
     const vals=group.map(p=>p.metrics?.views).filter(integer),sum=vals.reduce((a,b)=>a+b,0);
