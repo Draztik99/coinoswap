@@ -12,6 +12,7 @@ from publisher import jpeg_derivative, duplicate, validate_post, persist
 from client import Buffer, Block, POST_FIELDS
 from tag_ledger import TagReservation
 from cta import select_cta
+from schedule_policy import holiday, repeat_allowed
 
 CHANNEL_ID='6b154be75ead0a865d310410'
 ORG_ID='6b154a0d1b96fdd2e6ef9435'
@@ -58,6 +59,7 @@ def why_source(now, folder):
     seen={json.loads(p.read_text()).get('coin_key') for p in (base/'linkedin-publications').glob('*.json')}
     while index<len(QUEUE) and coin_key(index) in seen: index+=1
     if index==len(QUEUE): return None
+    if not repeat_allowed(base,coin_key(index),day): return None
     png,brand=approved_artwork(base,index)
     return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day,platform='linkedin')),png,None
 
@@ -129,6 +131,7 @@ def promote(record,post,channel):
     else: raise Block('Unexpected LinkedIn delivery state')
 
 def publish(series,now,api,channel,prepared,*,authorized_test_date=None):
+    if holiday(now): raise Block('holiday blackout')
     day=now.date().isoformat()
     output=ROOT/f'docs/{series}/linkedin-publications/{day}.json'
     tag=f'coinoswap-linkedin-buffer-{series}-{day}'
