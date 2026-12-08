@@ -11,6 +11,11 @@ on:
       - 'ops/weekly-gainers-recovery.json'
       - 'ops/daily-rates-recovery.json'
       - '.github/workflows/x-buffer-publish.yml'
+  workflow_run:
+    # Independent clock wakeup; never depend on Facebook publication success.
+    workflows: ['CoinoSwap Why Swap independent clock', 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   x:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_X_BUFFER_PAUSED != 'true'
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_X_BUFFER_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && ((github.event.workflow_run.name == 'CoinoSwap Why Swap independent clock' && github.event.workflow_run.event == 'push') || (github.event.workflow_run.name == 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,14 +67,14 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
           PY
       - name: Install existing approved rendering dependencies
-        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        if: (github.event_name != 'schedule' && github.event_name != 'workflow_run') || steps.due.outputs.due == 'true'
         run: |
           if [ ! -f /usr/share/fonts/truetype/lato/Lato-Black.ttf ]; then
             sudo apt-get update -qq && sudo apt-get install -y fonts-lato
           fi
           pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
       - name: Verify code and publishing safeguards offline
-        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        if: (github.event_name != 'schedule' && github.event_name != 'workflow_run') || steps.due.outputs.due == 'true'
         run: |
           python -m py_compile social-publisher/buffer_x/publisher.py
           python -m unittest discover -s social-publisher/buffer_instagram/tests -v
@@ -120,7 +125,7 @@ jobs:
               assert not inp['saveToDraft'] and inp['mode']=='shareNow' and inp['schedulingType']=='automatic'
           PY
       - name: Verify channel and private unscheduled image draft (NO LIVE POST)
-        if: github.event_name != 'schedule' && steps.recovery.outputs.active != 'true'
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_run' && steps.recovery.outputs.active != 'true'
         env:
           COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
         run: |
@@ -163,7 +168,7 @@ jobs:
           done
           exit 1
       - name: Deliver fresh scheduled X posts
-        if: (github.event_name == 'schedule' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
         env:
           COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
           CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
@@ -172,7 +177,7 @@ jobs:
           git config user.email 'coinoswap-x@users.noreply.github.com'
           python social-publisher/buffer_x/publisher.py
       - name: Persist accepted or confirmed X receipts (NO RESEND)
-        if: always() && (github.event_name == 'schedule' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
         run: |
           git add --all -- 'docs/*/x-publications/*.json' || true
           if git diff --cached --quiet; then exit 0; fi
@@ -186,7 +191,7 @@ jobs:
           done
           exit 1
       - name: Retain X delivery receipts
-        if: always() && (github.event_name == 'schedule' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: x-buffer-receipts
