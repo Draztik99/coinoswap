@@ -1,0 +1,42 @@
+"""Shared SAST campaign calendar and receipt-backed Why Swap cooldown."""
+from datetime import date, datetime, timedelta
+from pathlib import Path
+import json
+import re
+from zoneinfo import ZoneInfo
+
+SAST=ZoneInfo("Africa/Johannesburg")
+BLACKOUT={(12,25),(1,1)}
+MIN_REPEAT_DAYS=14
+CHANNELS=("facebook","instagram","telegram","linkedin","x")
+
+def holiday(day):
+    if isinstance(day,datetime):
+        if day.tzinfo is not None: day=day.astimezone(SAST)
+        day=day.date()
+    if isinstance(day,str): day=date.fromisoformat(day)
+    return (day.month,day.day) in BLACKOUT
+
+def ticker(key):
+    match=re.fullmatch(r"[0-9]{2,}-([A-Z0-9]+)",str(key))
+    if not match: raise ValueError("Invalid campaign asset key")
+    return match.group(1)
+
+def repeat_allowed(root, key, day):
+    """Same-day cross-channel copies are one campaign, not repeat campaigns.
+    An earlier publication or uncertain accepted/failed send blocks the ticker
+    for at least 14 calendar days. Historical receipts are never rewritten.
+    """
+    if isinstance(day,str): day=date.fromisoformat(day)
+    if holiday(day): return False
+    asset=ticker(key)
+    for channel in CHANNELS:
+        for path in (Path(root)/(channel+"-publications")).glob("*.json"):
+            row=json.loads(path.read_text())
+            prior=row.get("coin_key")
+            if not prior or ticker(prior)!=asset: continue
+            if row.get("status") not in ("PUBLISHED","ACCEPTED","FAILED"): continue
+            previous=date.fromisoformat(row["date_sast"])
+            if previous==day and prior==key: continue
+            if previous>day or (day-previous).days<MIN_REPEAT_DAYS: return False
+    return True
