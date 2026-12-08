@@ -12,6 +12,7 @@ import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from posting_slots import holiday
 
 
 class SourceMissing(RuntimeError):
@@ -78,6 +79,7 @@ def latest_due_day(now, hour, minute):
     day = local.date()
     if (local.hour, local.minute) < (hour, minute):
         day -= timedelta(days=1)
+    while holiday(day): day -= timedelta(days=1)
     return day.isoformat()
 
 
