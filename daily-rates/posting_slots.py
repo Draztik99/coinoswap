@@ -2,6 +2,10 @@
 import hashlib
 import random
 from datetime import timedelta
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'social-publisher'))
+from schedule_policy import holiday
 
 SLOTS=((11,30),(12,0),(12,30),(13,0),(13,30),(14,0),(14,30))
 
