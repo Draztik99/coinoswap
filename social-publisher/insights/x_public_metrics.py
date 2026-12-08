@@ -10,7 +10,7 @@ from x_buffer import verified_receipts
 
 MAX_DAILY_IDS=2
 FIRST_SAMPLE_AGE=timedelta(hours=18)
-RECOVERY_WINDOW=timedelta(days=7)
+RECOVERY_WINDOW=timedelta(days=30)
 REFRESH_AGE=timedelta(hours=24)
 REFRESH_WINDOW=timedelta(days=30)
 EARLY_REFRESH_AGE=timedelta(hours=18)
@@ -124,7 +124,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         attempted.append(i)
         ids.append(i)
     if not ids:
-        result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'no_recent_posts'
+        result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'waiting_for_refresh_window' if refresh else 'no_recent_posts'
         return result
     result['last_attempt']=now.isoformat(timespec='seconds')
     try:
@@ -137,8 +137,13 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             # A partial response must not erase an official measured value.
             values={k:v if v is not None else count(old_values.get(k)) for k,v in values.items()}
             at=new['at'] if count(new.get('values',{}).get('impressions')) is not None or count(old_values.get('impressions')) is None else old['at']
-            retained[pid]={'values':values,'at':at}
-        result['status']='ok' if len(data)==len(ids) else 'partial'
+            times={}
+            for k,v in values.items():
+                if v is None:continue
+                if count(new.get('values',{}).get(k)) is not None:times[k]=new['at']
+                else:times[k]=old.get('metric_observed_at',{}).get(k) or old.get('at')
+            retained[pid]={'values':values,'at':at,'metric_observed_at':times}
+        result['status']='ok' if all(pid in data and count(data[pid].get('values',{}).get('impressions')) is not None for pid in ids) else 'partial'
     except HTTPError as e:
         result['status']='http_'+str(e.code)
         result['blocked']=e.code in (401,402,403,429)
@@ -167,3 +172,4 @@ def apply(rows,state,receipts):
         p['clicks']=None
         p['collected_at_sast']=at.isoformat(timespec='seconds')
         p['metrics_source']='X API v2 public metrics'
+        p['metric_observed_at']={k:m.get('metric_observed_at',{}).get(k) or m['at'] for k in FIELD_MAP.values() if count(v.get(k)) is not None}
