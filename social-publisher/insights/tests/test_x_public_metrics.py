@@ -43,7 +43,7 @@ class XTests(unittest.TestCase):
             state=collect({'x_direct':state},NOW+timedelta(minutes=30),'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(len(state['attempted_ids']),2)
             self.assertLessEqual(len(reader.call_args.args[0]),2)
-    def test_unmeasured_post_first_and_no_same_day_rereads(self):
+    def test_unmeasured_post_first_and_no_unscheduled_rereads(self):
         reader=Mock(return_value={})
         state={'utc_day':'2026-12-07','attempted_ids':['1'],
                'measurements':{'1':{'values':{'impressions':12},'at':NOW.isoformat()}},
@@ -52,7 +52,7 @@ class XTests(unittest.TestCase):
             result=collect({'x_direct':state},NOW,'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(reader.call_args.args[0],['3'])
             self.assertEqual(result['attempted_ids'],['1','3'])
-            result=collect({'x_direct':result},NOW+timedelta(hours=1),'secret',reader=reader,enabled=True,daily_limit=2)
+            result=collect({'x_direct':result},NOW+timedelta(minutes=45),'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(reader.call_count,1)
             self.assertEqual(result['status'],'budget_limited')
     def test_yesterday_missing_is_recovered_before_new_posts(self):
