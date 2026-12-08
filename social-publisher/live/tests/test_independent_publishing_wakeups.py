@@ -1,0 +1,38 @@
+"""Offline contract tests for backup wakeups and duplicate-safe publishing gates."""
+import unittest
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[3]
+ROUTES=('instagram-buffer-publish','linkedin-buffer-publish','x-buffer-publish','telegram-campaign-independent','telegram-daily-independent')
+
+class IndependentWakeupTests(unittest.TestCase):
+    def test_only_trusted_clock_events_wake_main_publishers(self):
+        for name in ROUTES:
+            with self.subTest(route=name):
+                source=(ROOT/'.github/workflows'/(name+'.yml')).read_text()
+                self.assertIn('workflow_run:',source)
+                self.assertIn("workflows: ['CoinoSwap Why Swap independent clock', 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']",source)
+                self.assertIn('types: [completed]',source)
+                self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository",source)
+                self.assertIn("github.event.workflow_run.head_branch == 'main'",source)
+                self.assertIn("github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'",source)
+                self.assertIn("github.ref == 'refs/heads/main'",source)
+                self.assertIn("PAUSED != 'true'",source)
+                self.assertIn('cancel-in-progress: false',source)
+                self.assertIn("steps.due.outputs.due == 'true'",source)
+                self.assertIn('git push origin HEAD:main',source)
+                self.assertIn('ref: main',source)
+    def test_clock_does_not_enable_manual_preflight_or_bypass_due_guard(self):
+        for name in ROUTES[:-1]:
+            with self.subTest(route=name):
+                source=(ROOT/'.github/workflows'/(name+'.yml')).read_text()
+                self.assertIn("github.event_name != 'schedule' && github.event_name != 'workflow_run' && steps.recovery.outputs.active != 'true'",source)
+                self.assertIn("(github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'",source)
+                self.assertIn('receipt',source.lower())
+    def test_telegram_daily_retains_strict_existing_slot(self):
+        source=(ROOT/'.github/workflows/telegram-daily-independent.yml').read_text()
+        self.assertIn('target <= now <= now.replace(hour=17,minute=30',source)
+        self.assertIn('not receipt.exists()',source)
+        self.assertIn('daily_independent.py',source)
+
+if __name__=='__main__':unittest.main()
