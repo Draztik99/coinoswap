@@ -1,15 +1,15 @@
 {
   "collected_at": "2026-12-08T12:54:25+02:00",
-  "end": "2026-12-08",
+  "end": "2026-12-09",
   "metrics": {
     "comments": 0,
-    "engagementRate": 3.45,
-    "impressions": 29,
-    "postCount": 4,
-    "reach": 12,
+    "engagementRate": 5.41,
+    "impressions": 37,
+    "postCount": 5,
+    "reach": 13,
     "reactions": 0,
     "views": 0
   },
   "platform": "linkedin",
-  "start": "2026-11-09"
+  "start": "2026-11-10"
 }
