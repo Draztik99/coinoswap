@@ -34,7 +34,36 @@ jobs:
           opener=build_opener(ProxyHandler({}),HTTPSHandler(context=ssl.create_default_context()),f._RejectRedirects())
           f.confirm_page_token_identity(f.graph_get(opener,url=f.GRAPH_ME_URL,token=token,allowlist={f.GRAPH_ME_URL}))
           receipts=f.load_receipts(f.receipt_sources(f.RECEIPT_DIR))
-          receipt=max(receipts,key=lambda r:datetime.fromisoformat(r['published_at_sast']))
-          snap=f._collect_post(opener,receipt,token,datetime.now(f.SAST))
-          print(json.dumps({'platform':'facebook','published_at':receipt['published_at_sast'],'link_click_status':snap['metric_availability']['link_clicks'],'link_clicks':snap['metrics']['link_clicks']}))
+          # Bounded diagnostics: two verified Page posts, two documented GET
+          # forms plus lifetime aggregate clicks. No raw responses or captions.
+          from urllib.parse import urlencode
+          from urllib.error import HTTPError
+          allowed_buckets={'link clicks','other clicks','photo view','photo views','video play','video plays'}
+          for receipt in sorted(receipts,key=lambda r:datetime.fromisoformat(r['published_at_sast']),reverse=True)[:2]:
+              pid=receipt['provider_post_id']
+              snap=f._collect_post(opener,receipt,token,datetime.now(f.SAST))
+              print(json.dumps({'platform':'facebook','published_at':receipt['published_at_sast'],'link_click_status':snap['metric_availability']['link_clicks'],'link_clicks':snap['metrics']['link_clicks']}))
+              for metric,form in [('post_clicks_by_type','query'),('post_clicks_by_type','path'),('post_clicks','path')]:
+                  base=f'https://graph.facebook.com/{f.META_API_VERSION}/{pid}/insights'
+                  url=base+'?'+urlencode({'metric':metric,'period':'lifetime'}) if form=='query' else base+'/'+metric+'?period=lifetime'
+                  result={'metric':metric,'form':form}
+                  try:
+                      response=f.graph_get(opener,url=url,token=token,allowlist={url})
+                      rows=response.get('data')
+                      result['row_count']=len(rows) if isinstance(rows,list) else None
+                      matches=[row for row in rows if isinstance(row,dict) and row.get('name')==metric and row.get('period')=='lifetime'] if isinstance(rows,list) else []
+                      result['matching_rows']=len(matches)
+                      vals=matches[0].get('values') if len(matches)==1 else None
+                      result['value_count']=len(vals) if isinstance(vals,list) else None
+                      val=vals[0].get('value') if isinstance(vals,list) and len(vals)==1 and isinstance(vals[0],dict) else None
+                      result['value_type']=type(val).__name__
+                      if isinstance(val,dict):
+                          result['known_buckets']={k.lower():v for k,v in val.items() if isinstance(k,str) and k.lower() in allowed_buckets and type(v) is int and 0<=v<=10**12}
+                          result['unknown_bucket_count']=len(val)-len(result['known_buckets'])
+                      elif type(val) is int and 0<=val<=10**12:result['total_post_clicks']=val
+                  except HTTPError as exc:
+                      result['http_status']=exc.code
+                  except Exception as exc:
+                      result['error_type']=type(exc).__name__
+                  print(json.dumps(result))
           PY
