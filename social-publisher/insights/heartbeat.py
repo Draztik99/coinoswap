@@ -94,7 +94,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
         apply(rows,x_direct,x_receipts)
         for row in rows:
             if row['platform']=='x' and row.get('metrics_source')=='X API v2 public metrics':
-                row['metric_observed_at']={k:row['collected_at_sast'] for k in (*FIELDS,'impressions','reposts','clicks') if count(row['metrics'].get(k) if k in FIELDS else row.get(k)) is not None}
+                row['metric_observed_at']={k:stamp(v) for k,v in row.get('metric_observed_at',{}).items() if k in (*FIELDS,'impressions','reposts','clicks','quotes') and stamp(v)}
     from x_public_metrics import post_id
     native={r['provider_post_id']:post_id(r) for r in x_receipts}
     for row in rows:
@@ -148,7 +148,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
             v=p.get(primary) if primary=='impressions' else p['metrics'].get(primary)
             at=stamp(p.get('metric_observed_at',{}).get(primary))
             if count(v) is None:missing_primary+=1
-            elif not at or now-datetime.fromisoformat(at)>threshold:stale_primary+=1
+            elif not at or now-datetime.fromisoformat(at)>threshold or (name=='x' and datetime.fromisoformat(at)-_timestamp(p)<timedelta(hours=18)):stale_primary+=1
         platforms[name]=dict(posts=len(group),metrics=[metrics(group,k) for k in fields[name]],
             freshness=dict(primary=primary,active=len(active),missing=missing_primary,stale=stale_primary,threshold_hours=int(threshold.total_seconds()/3600)),
             last_metrics=max(stamps,key=datetime.fromisoformat) if stamps else None,measured=sum(_has_metric_values(p) for p in group))
