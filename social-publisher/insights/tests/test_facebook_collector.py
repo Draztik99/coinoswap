@@ -9,7 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from facebook_collector import collect, CollectorUnavailable, PAGE_ID, GRAPH_ME_URL, snapshot_filename, website_only_message, link_click_count
+from facebook_collector import collect, CollectorUnavailable, PAGE_ID, GRAPH_ME_URL, snapshot_filename, website_only_message, link_click_count, read_link_clicks
 
 NOW=datetime.fromisoformat("2026-11-25T18:30:00+02:00")
 PID=PAGE_ID+"_1137307232527711"
@@ -70,6 +70,36 @@ class FacebookCollectorTests(unittest.TestCase):
         self.assertEqual(link_click_count(data({"link clicks":7,"other clicks":99})),7)
         self.assertIsNone(link_click_count(data({"other clicks":10})))
         self.assertIsNone(link_click_count(data({"link clicks":True})))
+    def test_empty_breakdown_requires_independent_explicit_zero_total(self):
+        class ClickGraph(FakeGraph):
+            def __init__(self,breakdown,total,period="lifetime"):
+                super().__init__()
+                self.breakdown=breakdown
+                self.total=total
+                self.period=period
+            def open(self,req,timeout):
+                self.requests.append(req)
+                if "/insights/post_clicks?" in req.full_url:
+                    return Response({"data":[{"name":"post_clicks","period":self.period,"values":[{"value":self.total}]}]})
+                return Response({"data":[{"name":"post_clicks_by_type","period":"lifetime","values":[{"value":self.breakdown}]}]})
+        post={"id":PID,"from":{"id":PAGE_ID},"message":"https://www.coinoswap.com/"}
+        graph=ClickGraph({},0)
+        self.assertEqual(read_link_clicks(graph,post,RECEIPT,SECRET),(0,"verified_zero_total_post_clicks"))
+        self.assertEqual(len(graph.requests),2)
+        self.assertTrue(all(req.get_method()=="GET" for req in graph.requests))
+        for total in (1,12,None,False,"0"):
+            self.assertIsNone(read_link_clicks(ClickGraph({},total),post,RECEIPT,SECRET)[0])
+        self.assertIsNone(read_link_clicks(ClickGraph({},0,"day"),post,RECEIPT,SECRET)[0])
+        for breakdown in (None,[],{"other clicks":2},{"link clicks":False}):
+            graph=ClickGraph(breakdown,0)
+            self.assertIsNone(read_link_clicks(graph,post,RECEIPT,SECRET)[0])
+            self.assertEqual(len(graph.requests),1)
+        graph=ClickGraph({},0)
+        self.assertIsNone(read_link_clicks(graph,{**post,"message":"https://coinOSwap.com/ https://example.com"},RECEIPT,SECRET)[0])
+        self.assertEqual(graph.requests,[])
+        graph=ClickGraph({"link clicks":4},0)
+        self.assertEqual(read_link_clicks(graph,post,RECEIPT,SECRET),(4,"available"))
+        self.assertEqual(len(graph.requests),1)
     def test_real_collection_uses_explicit_link_breakdown(self):
         class LinkGraph(FakeGraph):
             def open(self,req,timeout):

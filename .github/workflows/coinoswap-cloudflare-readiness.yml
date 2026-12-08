@@ -29,6 +29,7 @@ on:
       - fix/remaining-analytics-recovery
       - fix/native-audience-and-click-readback
       - fix/private-x-pilot-cost-coordination
+      - fix/facebook-verified-zero-link-clicks
       - fix/x-intraday-metrics-refresh
       - fix/x-half-hourly-budget-guard
       - fix/daytime-audience-refresh

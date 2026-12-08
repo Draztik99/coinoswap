@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/coinoswap-facebook-link-probe.yml'
+      - 'social-publisher/insights/facebook_collector.py'
   workflow_dispatch:
 permissions:
   contents: read
