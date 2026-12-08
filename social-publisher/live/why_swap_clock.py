@@ -6,6 +6,10 @@ from datetime import datetime, time as local_time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from schedule_policy import holiday
+
 SAST = ZoneInfo("Africa/Johannesburg")
 
 
@@ -24,6 +28,9 @@ def delay_for(request, now):
 
 def main():
     request = json.loads(Path("ops/why-swap-clock.json").read_text())
+    if request.get('mode')=='scheduled' and holiday(datetime.now(SAST)):
+        print('Holiday blackout; no publisher wakeup')
+        return
     delay = delay_for(request, datetime.now(SAST))
     if delay is None:
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
