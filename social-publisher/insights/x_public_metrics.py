@@ -14,6 +14,15 @@ RECOVERY_WINDOW=timedelta(days=30)
 REFRESH_AGE=timedelta(hours=24)
 REFRESH_WINDOW=timedelta(days=30)
 EARLY_REFRESH_AGE=timedelta(hours=18)
+# Two additional bounded reads of the SAME already-attempted post IDs.
+# X normally deduplicates resource billing within a UTC day.
+INTRADAY_WINDOWS=((13,16),(16,18))
+INTRADAY_MIN_AGE=timedelta(minutes=60)
+
+def intraday_slot(now):
+    local=now.astimezone(SAST)
+    return next((str(start) for start,end in INTRADAY_WINDOWS if start<=local.hour<end),None)
+
 
 MAX_RESPONSE=256000
 FIELD_MAP={'impression_count':'impressions','like_count':'likes','retweet_count':'reposts',
@@ -62,7 +71,8 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     receipts=verified_receipts(docs)
     known={post_id(r):r for r in receipts}
     retained={i:m for i,m in state.get('measurements',{}).items() if i in known and isinstance(m,dict)}
-    result=dict(utc_day=utc_day,attempted_ids=attempted,measurements=retained,
+    refresh_slots={k:v for k,v in state.get('intraday_attempts',{}).items() if k in ('13','16') and isinstance(v,str)} if same and isinstance(state.get('intraday_attempts'),dict) else {}
+    result=dict(utc_day=utc_day,attempted_ids=attempted,measurements=retained,intraday_attempts=refresh_slots,
                 status='disabled',last_attempt=state.get('last_attempt'),blocked=bool(same and state.get('blocked')))
     if not enabled or not token:
         result['status']='not_configured' if enabled else 'disabled'
@@ -123,6 +133,23 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         if len(attempted)>=daily_limit: break
         attempted.append(i)
         ids.append(i)
+    # Prefer initial/recovery allocations. Once a daytime refresh window opens,
+    # reuse only verified IDs already attempted TODAY. A failed attempt consumes
+    # the window too; never spin, add new IDs, or cross the UTC billing boundary.
+    slot=intraday_slot(now)
+    if not ids and slot and slot not in refresh_slots and same:
+        eligible_repeat=[]
+        for pid in dict.fromkeys(attempted):
+            if pid not in known: continue
+            try:
+                stamp=datetime.fromisoformat(retained[pid]['at'])
+                if stamp.tzinfo is None or stamp.astimezone(timezone.utc).date().isoformat()!=utc_day or now-stamp<INTRADAY_MIN_AGE: continue
+            except (KeyError,TypeError,ValueError): continue
+            if count(retained[pid].get('values',{}).get('impressions')) is not None:
+                eligible_repeat.append(pid)
+        if eligible_repeat:
+            ids=eligible_repeat[:daily_limit]
+            refresh_slots[slot]=now.isoformat(timespec='seconds')
     if not ids:
         result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'waiting_for_refresh_window' if refresh else 'no_recent_posts'
         return result
