@@ -61,6 +61,29 @@ class HeartbeatTests(unittest.TestCase):
         self.assertFalse(exhausted_x_budget({**state,'blocked':True},NOW))
         self.assertFalse(exhausted_x_budget({**state,'status':'http_403'},NOW))
         self.assertFalse(exhausted_x_budget({**state,'attempted_ids':['1','1']},NOW))
+    def test_partial_refresh_keeps_independent_fields_with_original_timestamp(self):
+        initial=post(NOW)
+        initial['metrics']['reactions']=3
+        old=export([initial],[],NOW)
+        next_at=NOW+timedelta(hours=2)
+        current=post(next_at)
+        current['metrics']['views']=9
+        result=export([current],[],next_at,old)
+        row=result['posts'][0]
+        self.assertEqual(row['metrics']['reactions'],3)
+        self.assertEqual(row['metric_observed_at']['reactions'],NOW.isoformat())
+        self.assertEqual(row['metric_observed_at']['views'],next_at.isoformat())
+    def test_fresh_platform_check_does_not_hide_old_individual_posts(self):
+        now=NOW+timedelta(days=3)
+        old=post(NOW)
+        new=post(now)
+        new['provider_post_id']='456'
+        missing=post(now)
+        missing['provider_post_id']='789'
+        missing['metrics']=dict.fromkeys(FIELDS)
+        result=export([old,new,missing],[],now,checks={'facebook':{'at':now.isoformat(),'status':'ok'}})
+        self.assertEqual(result['platforms']['facebook']['freshness'],{'primary':'views','active':3,'missing':1,'stale':1,'threshold_hours':30})
+        self.assertEqual(result['platforms']['facebook']['last_metrics'],now.isoformat())
     def test_empty(self):
         self.assertEqual(export([],[],NOW)['coverage'],[0,0])
 class TelegramSubscribersTests(unittest.TestCase):
