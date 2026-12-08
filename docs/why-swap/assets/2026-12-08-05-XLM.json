@@ -1,0 +1,23 @@
+{
+  "status": "VALIDATED",
+  "date_sast": "2026-12-08",
+  "coin_key": "05-XLM",
+  "caption": "Why swap Stellar Lumens ($XLM) on CoinoSwap? ⚡\n\nMake your next XLM swap simpler by exploring multiple offers before choosing a route.\n\n✅ Compare available exchange offers in one place\n✅ No CoinoSwap account needed\n✅ Fixed and floating rate options\n✅ Privacy swap routes available\n\nSkip the exchange hopping.\nFind your swap options together on CoinoSwap.\n\n👉 https://www.coinoswap.com/\n\n#XLM #CoinoSwap #CryptoSwap",
+  "caption_format_version": 4,
+  "cta_text": "Skip the exchange hopping.\nFind your swap options together on CoinoSwap.",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "b3faafe0345ae55868bdc0b373eaa58a85900b1ed209e6a6f110236da329e8cd",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "05-XLM"
+  },
+  "image": {
+    "filename": "2026-12-08-05-XLM.png",
+    "sha256": "b3faafe0345ae55868bdc0b373eaa58a85900b1ed209e6a6f110236da329e8cd",
+    "width": 1536,
+    "height": 1024
+  },
+  "mode": "SCHEDULED",
+  "target_sast": "2026-12-08T10:30:00+02:00"
+}
