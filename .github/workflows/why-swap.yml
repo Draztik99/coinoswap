@@ -86,14 +86,23 @@ jobs:
         if: github.event_name == 'workflow_run'
         run: |
           python - <<'PY'
-          import os, sys
+          import json, os, re
           from datetime import datetime, time
           from pathlib import Path
           from zoneinfo import ZoneInfo
-          sys.path.insert(0,'social-publisher/live')
-          from why_swap import next_coin
           now=datetime.now(ZoneInfo('Africa/Johannesburg'))
-          due=now.weekday()<5 and time(10,10)<=now.time()<time(12,30) and next_coin(Path.cwd(),now.date().isoformat()) is not None
+          due=now.weekday()<5 and time(10,10)<=now.time()<time(12,30)
+          if due:
+              for path in Path('docs/why-swap/facebook-publications').glob('*.json'):
+                  receipt=json.loads(path.read_text())
+                  if (receipt.get('date_sast')==now.date().isoformat()
+                      and receipt.get('status')=='PUBLISHED'
+                      and receipt.get('verification')=='META_PAGE_PHOTO_READBACK'
+                      and receipt.get('page_id')=='108130358772133'
+                      and receipt.get('coin_key')==path.stem
+                      and re.fullmatch(r'108130358772133_[0-9]+',str(receipt.get('provider_post_id')))):
+                      due=False
+                      break
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
           print('Independent Facebook Why Swap wakeup due:',due)
           PY
