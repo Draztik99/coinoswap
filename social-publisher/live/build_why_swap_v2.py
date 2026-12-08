@@ -11,7 +11,7 @@ FONT="/usr/share/fonts/truetype/lato/Lato-Black.ttf"
 SEMI="/usr/share/fonts/truetype/lato/Lato-Semibold.ttf"
 LOGO="logos/2025 Color and White CoinoSwap PNG - LOGO_Horizontal - LOGO(2).png"
 ASSETS=[
- ("06-TON","Toncoin","the-open-network","THE OPEN NETWORK"),
+ ("06-TON","Gram","the-open-network","THE OPEN NETWORK"),
  ("07-DGB","DigiByte","digibyte","PROOF-OF-WORK BLOCKCHAIN"),
  ("08-KAS","Kaspa","kaspa","PROOF-OF-WORK BLOCKDAG"),
  ("09-BDX","Beldex","beldex","PRIVACY-FOCUSED NETWORK"),
@@ -98,7 +98,8 @@ def main():
     entries={};sheet=Image.new("RGB",(960,270*((len(ASSETS)+1)//2)),(16,16,16))
     for i,(key,name,asset_id,descriptor) in enumerate(ASSETS):
         r=byid[asset_id]
-        if str(r["symbol"]).upper()!=key.split("-",1)[1]:raise ValueError("Coin identity mismatch "+key)
+        expected="GRAM" if key=="06-TON" else key.split("-",1)[1]
+        if str(r["symbol"]).upper()!=expected:raise ValueError("Coin identity mismatch "+key+" expected "+expected+" received "+str(r["symbol"]))
         url=r["image"];u=urlsplit(url)
         if u.scheme!="https" or u.hostname not in ("assets.coingecko.com","coin-images.coingecko.com") or u.username or u.password or u.port:raise ValueError("Untrusted icon host")
         raw=get(url,limit=500000);icon=Image.open(io.BytesIO(raw))
