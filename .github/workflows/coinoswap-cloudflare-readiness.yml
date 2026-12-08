@@ -32,6 +32,7 @@ on:
       - fix/facebook-verified-zero-link-clicks
       - fix/facebook-click-refresh-on-upgrade
       - fix/buffer-follower-observation-fallback
+      - fix/manual-follower-same-day-update
       - fix/x-intraday-metrics-refresh
       - fix/x-half-hourly-budget-guard
       - fix/daytime-audience-refresh
