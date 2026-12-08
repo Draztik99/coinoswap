@@ -157,39 +157,94 @@ def scheduled_window(now, *, preparation=False):
     start=target-timedelta(minutes=25) if preparation else target
     return not holiday(now) and now.weekday()==4 and start<=now<=target+timedelta(hours=2)
 
-def prepare(now):
-    if holiday(now): raise Block('holiday blackout')
-    records = []
-    for page, count in ((1, 250), (2, 250)):
-        for attempt in range(3):
-            response = requests.get('https://api.coingecko.com/api/v3/coins/markets',
-                params={'vs_currency': 'usd', 'order': 'market_cap_desc', 'per_page': count,
-                        'page': page, 'price_change_percentage': '7d'}, timeout=25)
-            if response.status_code != 429 or attempt == 2:
-                break
-            time.sleep(20)
-        response.raise_for_status()
-        page_rows = response.json()
-        if not isinstance(page_rows, list):
-            raise Block('CoinGecko market listing missing')
-        records.extend(page_rows)
-    normalized = {'status': {'error_code': 0}, 'data': [dict(
-        id=row['id'], name=row['name'], symbol=row['symbol'].upper(), image=row['image'],
-        cmc_rank=row.get('market_cap_rank'), quote={'USD': dict(last_updated=row['last_updated'],
-        percent_change_7d=row.get('price_change_percentage_7d_in_currency'))}) for row in records]}
-    coins = select_coins(normalized, datetime.now(SAST))
-    logos = {}
-    for coin in coins:
-        from urllib.parse import urlsplit
-        location = urlsplit(coin['logo_url'])
-        if location.scheme != 'https' or location.hostname not in {'coin-images.coingecko.com', 'assets.coingecko.com'}:
-            raise Block('unrecognized provider logo host')
-        response = requests.get(coin['logo_url'], timeout=15)
+def retry_read(operation, *, wait=None, label='market data'):
+    """Bounded retries of reads only; never retry social publication mutations."""
+    wait = wait or time.sleep
+    for attempt in range(3):
+        try:
+            return operation()
+        except (requests.RequestException, Block, ValueError, TypeError, KeyError, OSError, AttributeError) as exc:
+            response = getattr(exc, 'response', None)
+            status = getattr(response, 'status_code', None)
+            if isinstance(status, int) and 400 <= status < 500 and status != 429:
+                raise Block(label + ' rejected (HTTP ' + str(status) + ')') from None
+            delay = (3, 8, 0)[attempt]
+            if status == 429:
+                try:
+                    retry_after = int(response.headers.get('Retry-After', '20'))
+                except (TypeError, ValueError):
+                    retry_after = 20
+                if retry_after > 30:
+                    raise Block(label + ' rate limited; defer to next scheduled trigger') from None
+                delay = max(20, retry_after)
+            if attempt == 2:
+                reason = str(exc) if isinstance(exc, Block) else type(exc).__name__
+                raise Block(label + ' unavailable after 3 bounded attempts: ' + reason) from None
+            wait(delay)
+
+
+def ranked_snapshot(*, get=None, now=None, wait=None):
+    """Read overlapping pages; select by explicit rank, not page offsets.
+
+    CoinGecko is a moving listing. Independent pages can repeat coins at the
+    boundary. Cover the first 250 ranks with page 1 and obtain ranks 251–300
+    from a second page that deliberately overlaps (nominally ranks 201–400).
+    Exact duplicates are harmless; conflicting ranks/IDs or gaps still fail
+    the strict selection contract. Re-fetch BOTH pages if the snapshot fails.
+    """
+    get = get or requests.get
+    now = now or (lambda: datetime.now(SAST))
+    def read():
+        records = []
+        seen = {}
+        for page, size, low, high in ((1, 250, 1, 250), (2, 200, 251, 300)):
+            response = get('https://api.coingecko.com/api/v3/coins/markets',
+                params={'vs_currency':'usd','order':'market_cap_desc',
+                        'per_page':size,'page':page,'price_change_percentage':'7d'}, timeout=25)
+            response.raise_for_status()
+            rows = response.json()
+            if not isinstance(rows, list):
+                raise Block('CoinGecko market listing missing')
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise Block('invalid market record')
+                rank = row.get('market_cap_rank')
+                if type(rank) is not int or not low <= rank <= high:
+                    continue
+                key = (rank, row['id'])
+                if key in seen:
+                    if seen[key] == row:
+                        continue
+                    raise Block('conflicting duplicate market record')
+                seen[key] = row
+                records.append(dict(id=row['id'], name=row['name'],
+                    symbol=row['symbol'].upper(), image=row['image'], cmc_rank=rank,
+                    quote={'USD':dict(last_updated=row['last_updated'],
+                        percent_change_7d=row.get('price_change_percentage_7d_in_currency'))}))
+        return select_coins({'status':{'error_code':0},'data':records}, now())
+    return retry_read(read, wait=wait, label='weekly market snapshot')
+
+
+def provider_logo(coin, *, get=None, wait=None):
+    from urllib.parse import urlsplit
+    get = get or requests.get
+    location = urlsplit(coin['logo_url'])
+    if location.scheme != 'https' or location.hostname not in {'coin-images.coingecko.com', 'assets.coingecko.com'}:
+        raise Block('unrecognized provider logo host')
+    def read():
+        response = get(coin['logo_url'], timeout=15)
         response.raise_for_status()
         if len(response.content) > 1_000_000:
             raise Block('coin logo response too large')
         with Image.open(io.BytesIO(response.content)) as icon:
-            logos[coin['id']] = icon.convert('RGBA')
+            return icon.convert('RGBA')
+    return retry_read(read, wait=wait, label='official coin logo')
+
+
+def prepare(now):
+    if holiday(now): raise Block('holiday blackout')
+    coins = ranked_snapshot()
+    logos = {coin['id']: provider_logo(coin) for coin in coins}
     png = render(coins, now, logos)
     data = dict(status='VALIDATED', date_sast=now.date().isoformat(),
         target_sast=target_for(now).isoformat(), prepared_at_sast=datetime.now(SAST).isoformat(),
