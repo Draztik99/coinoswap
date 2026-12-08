@@ -53,6 +53,14 @@ class HeartbeatTests(unittest.TestCase):
         self.assertEqual(later['posts'][0]['fetched_at_sast'],NOW.isoformat())
         self.assertEqual(later['posts'][0]['metrics']['views'],7)
         self.assertNotIn('NEVER EXPORT SECRET',str(later))
+    def test_historical_paid_sampling_defaults_to_off(self):
+        from heartbeat import historical_x_sampling_allowed
+        for env in ({},{'COINOSWAP_X_PRIVATE_PILOT_MODE':''},{'COINOSWAP_X_PRIVATE_PILOT_MODE':'true'},{'COINOSWAP_X_PRIVATE_PILOT_MODE':'typo'}):
+            self.assertFalse(historical_x_sampling_allowed(env))
+        self.assertTrue(historical_x_sampling_allowed({'COINOSWAP_X_PRIVATE_PILOT_MODE':'false'}))
+    def test_production_heartbeat_reserves_private_pilot_capacity(self):
+        workflow=(Path(__file__).resolve().parents[3]/'.github/workflows/coinoswap-analytics-heartbeat.yml').read_text()
+        self.assertIn("COINOSWAP_X_PRIVATE_PILOT_MODE: 'true'",workflow)
     def test_budget_state_is_day_bound_and_does_not_mask_failure(self):
         from heartbeat import exhausted_x_budget
         state={'utc_day':'2026-12-07','attempted_ids':['1','2'],'status':'ok'}

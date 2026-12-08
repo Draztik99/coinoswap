@@ -157,6 +157,10 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
         coverage=[measured,len(rows)-measured],delivery=[len(current),failed,pending],elapsed_unverified=elapsed_unverified_slots(now,past),link_clicks=metrics(rows,'link_clicks'),
         checks={**previous.get('checks',{}),**checks},posts=rows,x_direct=x_direct if x_direct is not None else previous.get('x_direct',{}),x_account=x_account if x_account is not None else previous.get('x_account',{}))
 
+def historical_x_sampling_allowed(environ):
+    # Missing/mistyped settings must never silently allocate historical paid reads.
+    return environ.get('COINOSWAP_X_PRIVATE_PILOT_MODE') == 'false'
+
 def exhausted_x_budget(state,now):
     """Local budget evaluation only; never represents a provider request."""
     ids=state.get('attempted_ids')
@@ -199,7 +203,7 @@ def main():
     try:
         x_receipts=verified_receipts(Path('docs'))
         if recent:
-            x_state=x_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',daily_limit=2,allow_history=os.getenv('COINOSWAP_X_PRIVATE_PILOT_MODE')!='true')
+            x_state=x_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',daily_limit=2,allow_history=historical_x_sampling_allowed(os.environ))
             checks['x']=dict(at=now.isoformat(timespec='seconds'),status=x_state['status'])
     except Exception:
         checks['x']=dict(at=now.isoformat(timespec='seconds'),status='error')
@@ -210,7 +214,7 @@ def main():
             account=account_collect(previous,now,os.getenv('COINOSWAP_X_BEARER_TOKEN',''),enabled=os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true',blocked=x_state.get('blocked',False),history_enabled=False)
         except Exception:
             account={**account,'status':'error'}
-    x_state={**x_state,'daily_limit':2}
+    x_state={**x_state,'daily_limit':2,'historical_sampling_enabled':historical_x_sampling_allowed(os.environ)}
     if (exhausted_x_budget(x_state,now) and
             os.getenv('COINOSWAP_X_DIRECT_METRICS_ENABLED')=='true' and
             os.getenv('COINOSWAP_X_BEARER_TOKEN') and

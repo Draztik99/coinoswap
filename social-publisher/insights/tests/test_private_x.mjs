@@ -78,3 +78,18 @@ test("safe failure codes and missing-session rejection",async()=>{
  assert.equal(await accessResult("bad-token",env),"session_invalid");
  assert.equal(await accessResult(null,{}),"access_configuration");
 });
+
+// Browser polling must be authenticated GET-only, never an X collection trigger.
+test("private report refreshes while visible without requesting provider collection",async()=>{
+ const {runInNewContext}=await import("node:vm");
+ const script=await readFile(new URL("../private-x/dashboard.js",import.meta.url),"utf8");
+ const ids={"private-x-clicks":{},"si-period":{value:"30",addEventListener(){}}, "si-channel":{value:"all",addEventListener(){}},"px-status":{}};
+ const calls=[];let timer;
+ const document={hidden:false,getElementById:id=>ids[id]??null,addEventListener(){}};
+ runInNewContext(script,{document,Date,Intl,AbortSignal,setInterval(fn,delay){assert.equal(delay,300000);timer=fn;},fetch:async(url,options)=>{calls.push({url,options});return Response.json({schema:1,status:{state:"not_collected"},rows:[]});}});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(calls.length,1);assert.equal(ids["px-status"].textContent,"No private sample collected yet");
+ await timer();assert.equal(calls.length,2);
+ document.hidden=true;await timer();assert.equal(calls.length,2);
+ assert.ok(calls.every(({url,options})=>url==="/api/private-x"&&options.credentials==="same-origin"&&!options.method));
+});
