@@ -81,7 +81,7 @@ class XTests(unittest.TestCase):
         self.assertEqual(len(state['attempted_ids']),2)
     def test_spare_capacity_refreshes_oldest_observation_after_20(self):
         reader=Mock(return_value={})
-        rows=[receipt(1),receipt(2)]
+        rows=[{**receipt(1),'published_at_sast':(NOW-timedelta(days=3)).isoformat()},receipt(2)]
         previous={'x_direct':{'utc_day':'2026-12-07','attempted_ids':[], 'measurements':{'1':{'at':(NOW-timedelta(hours=30)).isoformat(),'values':{'impressions':4}},'2':{'at':NOW.isoformat(),'values':{'impressions':5}}}}}
         with patch('x_public_metrics.verified_receipts',return_value=rows):
             collect(previous,NOW,'secret',reader=reader,enabled=True)
