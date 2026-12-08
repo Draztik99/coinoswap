@@ -9,7 +9,8 @@ from model import SAST
 from x_buffer import verified_receipts
 
 MAX_DAILY_IDS=2
-FIRST_SAMPLE_AGE=timedelta(hours=18)
+FIRST_SAMPLE_AGE=timedelta(minutes=30)
+MATURE_SAMPLE_AGE=timedelta(hours=18)
 RECOVERY_WINDOW=timedelta(days=30)
 REFRESH_AGE=timedelta(hours=24)
 REFRESH_WINDOW=timedelta(days=30)
@@ -117,7 +118,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             observed=datetime.fromisoformat(m['at'])
             if observed.tzinfo is None or observed>now:continue
         except (KeyError,TypeError,ValueError):continue
-        if observed-published<FIRST_SAMPLE_AGE and now-published>=timedelta(hours=24) and now-observed>=EARLY_REFRESH_AGE:
+        if observed-published<MATURE_SAMPLE_AGE and now-published>=timedelta(hours=24) and now-observed>=EARLY_REFRESH_AGE:
             early.append(r)
         elif now-observed>=REFRESH_AGE and now-published>=timedelta(hours=24):
             refresh.append(r)
@@ -128,17 +129,18 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         return (datetime.fromisoformat(retained[post_id(r)]['at']),post_id(r))
     early=sorted((r for r in early if post_id(r) not in attempted),key=refresh_order)
     refresh=sorted((r for r in refresh if post_id(r) not in attempted),key=refresh_order)
-    # Sunday UTC reserves one slot for a historical refresh. Other days
-    # prioritize first impressions, then repair premature measurements.
-    # Ordinary refreshes use spare capacity late in SAST, after first reads.
-    weekly_reserved=now.astimezone(timezone.utc).weekday()==6 and not attempted
-    candidates=early+refresh
-    if weekly_reserved and candidates:
-        eligible=candidates[:1]+due+early+refresh
-    else:
-        eligible=due+early
-        if local.hour>=20:
-            eligible+=refresh
+    # Preserve today's two post slots until the publishing day is over.
+    # Unused IDs may recover missed history after 18:00 SAST, but never
+    # consume tomorrow's allowance during the overnight UTC reset.
+    today=[r for r in due if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
+    eligible=today
+    if local.hour>=18 and intraday_slot(now) is None:
+        older=[r for r in due if r not in today]
+        candidates=early+refresh
+        if local.weekday()==6 and not attempted and candidates:
+            eligible=today+candidates[:1]+older+early+refresh
+        else:
+            eligible=today+older+early+refresh
     result['pending_initial']=len(due)
     result['pending_refresh']=len(early)+len(refresh)
     ids=[]
@@ -152,7 +154,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     # reuse only verified IDs already attempted TODAY. A failed attempt consumes
     # the window too; never spin, add new IDs, or cross the UTC billing boundary.
     slot=intraday_slot(now)
-    if not ids and slot and slot not in refresh_slots and same and not result['intraday_blocked'] and len(refresh_slots)<MAX_INTRADAY_BATCHES:
+    if slot and slot not in refresh_slots and same and not result['intraday_blocked'] and len(refresh_slots)<MAX_INTRADAY_BATCHES:
         if state.get('last_attempt') and now-datetime.fromisoformat(state['last_attempt'])<INTRADAY_MIN_AGE:
             result['status']=state.get('status','waiting')
             return result
@@ -166,12 +168,13 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             if count(retained[pid].get('values',{}).get('impressions')) is not None:
                 eligible_repeat.append(pid)
         if eligible_repeat:
-            ids=eligible_repeat[:daily_limit]
+            ids=list(dict.fromkeys(ids+eligible_repeat))[:daily_limit]
             refresh_slots[slot]=now.isoformat(timespec='seconds')
     if not ids:
         result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'waiting_for_refresh_window' if refresh else 'no_recent_posts'
         return result
     repeating=bool(slot and refresh_slots.get(slot)==now.isoformat(timespec='seconds'))
+    if slot: refresh_slots[slot]=now.isoformat(timespec='seconds')
     result['last_attempt']=now.isoformat(timespec='seconds')
     try:
         data=reader(ids,token,now)

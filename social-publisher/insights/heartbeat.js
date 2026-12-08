@@ -55,6 +55,16 @@ function siWindow(){
  if(period?.value==="mtd")start.setUTCDate(1);else start.setUTCDate(start.getUTCDate()-(period?.value==="7"?6:29));
  return [start.toISOString().slice(0,10),today];
 }
+const exposureFields={facebook:"views",instagram:"views",telegram:"views",linkedin:"impressions",x:"impressions"};
+function exposureValue(p){const field=exposureFields[p.platform];return field==="impressions"?p.impressions:p.metrics?.views;}
+function exposureLabel(p){const v=exposureValue(p);return integer(v)?fmt(v)+" "+exposureFields[p.platform]:Date.now()-Date.parse(p.published_at_sast)<86400000?"Pending":"Unavailable";}
+function exposureSummary(rows,selected){
+ const groups=["views","impressions"].filter(k=>selected==="all"||exposureFields[selected]===k).map(k=>[k,siSum(rows.filter(p=>exposureFields[p.platform]===k),k)]);
+ const measured=groups.filter(([k,m])=>m.available);
+ return {label:selected==="all"?"Views / impressions":exposureFields[selected]==="views"?"Post views":"Post impressions",
+ value:measured.length?measured.map(([k,m])=>fmt(m.value)+(selected==="all"?" "+k:"")).join(" · "):"N/A",
+ note:groups.map(([k,m])=>k+": "+siNote(m)).join(" · ")};
+}
 function siMetric(p,key){const n=key==="impressions"?p.impressions:key==="reactions"?(p.metrics?.reactions??p.metrics?.likes):p.metrics?.[key];return integer(n)?n:null;}
 function siSum(rows,key){const nums=rows.map(p=>siMetric(p,key)).filter(integer);return {value:nums.length?nums.reduce((a,b)=>a+b,0):null,available:nums.length,total:rows.length};}
 function siNote(m){return m.available+" / "+m.total+" posts measured";}
@@ -76,11 +86,12 @@ function renderInsights(){
  const priorEnd=new Date(start+"T00:00:00Z");priorEnd.setUTCDate(priorEnd.getUTCDate()-1);
  const priorStart=new Date(priorEnd);priorStart.setUTCDate(priorStart.getUTCDate()-Math.round((Date.parse(end)-Date.parse(start))/86400000));
  const previous=insightRows.filter(p=>p.date_sast>=priorStart.toISOString().slice(0,10)&&p.date_sast<=priorEnd.toISOString().slice(0,10)&&(channel.value==="all"||p.platform===channel.value));
- const followerTile=document.getElementById("si-follower-tile");if(followerTile)followerTile.hidden=channel.value!=="x";
+ 
  siText("si-period-label",start+" – "+end+" · SAST");siText("si-posts",fmt(rows.length));siText("si-posts-note",previous.length?"Previous cohort: "+fmt(previous.length)+" verified posts":"Previous cohort: no verified records");
- for(const k of ["reactions","comments","impressions","link_clicks"]){const m=siSum(rows,k),id="si-"+k.replace("_","-");siText(id,fmt(m.value));siText(id+"-note",siNote(m));}
+ for(const k of ["reactions","comments","link_clicks"]){const m=siSum(rows,k),id="si-"+k.replace("_","-");siText(id,fmt(m.value));siText(id+"-note",siNote(m));}
+ const exposure=exposureSummary(rows,channel.value);siText("si-exposure-label",exposure.label);siText("si-impressions",exposure.value);siText("si-impressions-note",exposure.note);
  const engagement=siRatio(rows,p=>{const r=siMetric(p,"reactions"),c=siMetric(p,"comments");return r===null||c===null?null:r+c;});
- siText("si-engagement",engagement.value===null?"N/A":engagement.value.toFixed(2)+"%");siText("si-engagement-note","(Reactions + comments) / impressions · "+siNote(engagement));
+ siText("si-engagement",engagement.value===null?"N/A":engagement.value.toFixed(2)+"%");siText("si-engagement-note","(Reactions + comments) / impressions · "+siNote(engagement)+(engagement.available?"":" · Comparable impressions unavailable"));
  const linkMeasured=siSum(rows,"link_clicks").available>0,breakdowns=document.getElementById("link-breakdowns"),empty=document.getElementById("link-empty");if(breakdowns)breakdowns.hidden=!linkMeasured;if(empty)empty.hidden=linkMeasured;
  const ctr=siRatio(rows,p=>siMetric(p,"link_clicks"));
  siText("si-ctr",ctr.value===null?"N/A":ctr.value.toFixed(2)+"%");siText("si-ctr-note","Matching link clicks and impressions · "+siNote(ctr));
@@ -203,7 +214,7 @@ function refreshMergedPlatformCards(rows){
 function publicationValues(p){
  const metrics=p.metrics||{},labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"},series={daily_rates:"Daily Rates",why_swap:"Why Swap",weekly_gainers:"Weekly Top Gainers"};
  const published=Date.parse(p.published_at_sast),audience=metrics[p.platform==="facebook"?"unique_viewers":"reach"];
- return [labels[p.platform],p.post_name||series[p.campaign_key]||"Other",date(p.published_at_sast),p.slot_label||"N/A",fmt(audience)+(p.platform==="facebook"&&audience===0&&metrics.views>0?"*":""),fmt(metrics.views),fmt(p.impressions),fmt(metrics.interactions),fmt(metrics.reactions??metrics.likes),fmt(metrics.comments),fmt(metrics.shares),fmt(metrics.saves),fmt(p.reposts),fmt(metrics.link_clicks),Number.isFinite(published)?(Date.now()-published>=86400000?"24h+":"New (<24h)"):"N/A",([...Object.values(metrics),p.impressions,p.reposts,p.clicks].some(integer)?date(p.collected_at_sast):"No usable metrics")];
+ return [labels[p.platform],p.post_name||series[p.campaign_key]||"Other",date(p.published_at_sast),p.slot_label||"N/A",((p.platform==="telegram"||p.platform==="x")&&!integer(audience)?"Not supported":fmt(audience))+(p.platform==="facebook"&&audience===0&&metrics.views>0?"*":""),exposureLabel(p),integer(metrics.views)||["facebook","telegram","instagram"].includes(p.platform)?fmt(metrics.views):"Not supported",integer(p.impressions)||["linkedin","x"].includes(p.platform)?fmt(p.impressions):"Not supported",fmt(metrics.interactions),fmt(metrics.reactions??metrics.likes),fmt(metrics.comments),fmt(metrics.shares),fmt(metrics.saves),fmt(p.reposts),fmt(metrics.link_clicks),Number.isFinite(published)?(Date.now()-published>=86400000?"24h+":"New (<24h)"):"N/A",([...Object.values(metrics),p.impressions,p.reposts,p.clicks].some(integer)?date(p.collected_at_sast):"No usable metrics")];
 }
 function publicPostUrl(p){
  try{const u=new URL(p.public_url),hosts={facebook:["facebook.com","www.facebook.com","m.facebook.com"],instagram:["instagram.com","www.instagram.com"],telegram:["t.me"],linkedin:["linkedin.com","www.linkedin.com"],x:["x.com","www.x.com","twitter.com","www.twitter.com"]};if(u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&hosts[p.platform]?.includes(u.hostname)&&!/(?:access_token|api_key|secret|token)=/i.test(u.search))return u.href;}catch(_){}return null;

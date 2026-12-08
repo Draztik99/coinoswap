@@ -52,9 +52,14 @@ def exact_posts(api, records, now, *, max_batches=2, batch_size=20):
     pending=sorted({r['buffer_post_id'] for r in eligible if r['status']=='ACCEPTED'})
     published=sorted({r['buffer_post_id'] for r in eligible if r['status']=='PUBLISHED'}-set(pending))
     capacity=max_batches*batch_size
-    if len(published)>max(0,capacity-len(pending)) and published:
-        offset=(int(now.timestamp()//14400)*max(1,capacity-len(pending)))%len(published)
-        published=published[offset:]+published[:offset]
+    recent_ids={r['buffer_post_id'] for r in eligible if r['status']=='PUBLISHED' and now-datetime.fromisoformat(r['published_at_sast'])<=timedelta(hours=48)}
+    recent=[i for i in published if i in recent_ids]
+    older=[i for i in published if i not in recent_ids]
+    spare=max(0,capacity-len(pending)-len(recent))
+    if older and len(older)>spare:
+        offset=(int(now.timestamp()//14400)*max(1,spare))%len(older)
+        older=older[offset:]+older[:offset]
+    published=recent+older
     ids=(pending+published)[:capacity]
     by_id={};failed=0
     fields=POST_FIELDS+' metrics { type name value unit } metricsUpdatedAt'

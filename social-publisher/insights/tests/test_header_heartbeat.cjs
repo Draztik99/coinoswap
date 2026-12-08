@@ -103,3 +103,17 @@ test('heartbeat uses a unique request URL and no-store cache mode',async()=>{con
 
 test('collection timestamps use live X measurement separately from collector check',async()=>{const ids=await run({budget:true});assert.match(ids['live-collection-times'].textContent,/X: last measurement .*SAST; last check .*SAST/);assert.doesNotMatch(ids['live-collection-times'].textContent,/X: last measurement N\/A/);});
 test('unavailable feed identifies retained timestamp information',async()=>{const ids=await run({fail:true});assert.match(ids['live-collection-times'].textContent,/^Live feed unavailable/);});
+
+test('exposure display keeps views and impressions separate and supports real zero',()=>{
+ const doc={getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener:()=>{}};
+ // Extract the pure presentation functions from the actual production script.
+ const start=script.indexOf('const exposureFields=');const end=script.indexOf('function siRatio(',start);
+ const ctx={integer:n=>Number.isInteger(n)&&n>=0,fmt:n=>n===null?'N/A':String(n),Date};
+ vm.createContext(ctx);vm.runInContext(script.slice(start,end)+';this.exposureSummary=exposureSummary;this.exposureLabel=exposureLabel;',ctx);
+ const rows=[{platform:'facebook',metrics:{views:5},impressions:999},{platform:'telegram',metrics:{views:4}},{platform:'x',metrics:{views:1000},impressions:270},{platform:'linkedin',metrics:{},impressions:9},{platform:'instagram',metrics:{views:0}}];
+ assert.equal(ctx.exposureSummary(rows,'all').value,'9 views · 279 impressions');
+ assert.equal(ctx.exposureSummary(rows.filter(r=>r.platform==='facebook'),'facebook').value,'5');
+ assert.equal(ctx.exposureLabel(rows[4]),'0 views');
+ assert.equal(ctx.exposureLabel({...rows[2],impressions:null,published_at_sast:new Date().toISOString()}),'Pending');
+ assert.equal(ctx.exposureLabel({...rows[2],impressions:null,published_at_sast:'2026-01-01T10:00:00+02:00'}),'Unavailable');
+});
