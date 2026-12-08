@@ -19,6 +19,10 @@ class SchedulePolicyTests(unittest.TestCase):
                 with self.assertRaises(PreparationBlocked): seconds_until_fresh_window(now)
         self.assertTrue(holiday(datetime.fromisoformat('2026-12-24T22:05:00+00:00')))
         self.assertFalse(holiday('2026-12-26'))
+    def test_holiday_alarm_uses_previous_due_day(self):
+        from check_source import latest_due_day
+        self.assertEqual(latest_due_day(datetime.fromisoformat('2026-12-25T16:00:00+02:00'),14,55),'2026-12-24')
+        self.assertEqual(latest_due_day(datetime.fromisoformat('2027-01-02T08:00:00+02:00'),14,55),'2026-12-31')
     def test_same_campaign_cross_platform_and_repeat_cooldown(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
