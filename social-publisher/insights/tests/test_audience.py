@@ -7,6 +7,25 @@ from audience import collect,observation,meta_count,InstagramUnavailable,instagr
 from model import PAGE_ID
 NOW=datetime.fromisoformat('2026-12-07T18:00:00+02:00')
 class AudienceTests(unittest.TestCase):
+    def test_manual_buffer_baseline_is_dated_and_native_status_remains_separate(self):
+        from audience import manual_observations,MANUAL_SOURCE
+        import tempfile,json
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'observations.json'
+            base=dict(account='CoinoSwap',date_sast=NOW.date().isoformat(),source=MANUAL_SOURCE)
+            path.write_text(json.dumps({'schema':1,'observations':[dict(base,platform='linkedin',count=16),dict(base,platform='instagram',count=25),dict(base,platform='instagram',count=True,date_sast='2026-12-06'),dict(base,platform='facebook',count=999)]}))
+            manual=manual_observations(NOW,path)
+            self.assertEqual(set(manual),{'instagram','linkedin'})
+            self.assertEqual(len(manual['instagram']),1)
+            state=collect({},NOW,'',manual=manual)
+            self.assertEqual(state['linkedin']['latest']['count'],16)
+            self.assertEqual(state['instagram']['latest']['count'],25)
+            self.assertEqual(state['linkedin']['status'],'not_configured')
+            self.assertEqual(state['instagram']['latest']['source'],MANUAL_SOURCE)
+            native=Mock(return_value={'count':26,'at':NOW.isoformat()})
+            later=collect({'audience':state},NOW,'fake',allow_reads=True,instagram_token='fake',instagram=native,meta=Mock(side_effect=ValueError()),telegram=Mock(side_effect=ValueError()),manual=manual)
+            self.assertEqual(later['instagram']['latest']['count'],26)
+            self.assertNotIn('source',later['instagram']['latest'])
     def test_once_daily_and_unknown_not_zero(self):
         meta=Mock(return_value={'count':12,'at':NOW.isoformat()})
         telegram=Mock(return_value={'subscribers':344,'at':NOW.isoformat()})

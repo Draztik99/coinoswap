@@ -31,6 +31,7 @@ on:
       - fix/private-x-pilot-cost-coordination
       - fix/facebook-verified-zero-link-clicks
       - fix/facebook-click-refresh-on-upgrade
+      - fix/buffer-follower-observation-fallback
       - fix/x-intraday-metrics-refresh
       - fix/x-half-hourly-budget-guard
       - fix/daytime-audience-refresh

@@ -254,7 +254,7 @@ function renderAudience(d){
    audienceSeen[p]=at;el.textContent=fmt(v.count);
    const g=a?.growth_30,known=Number.isSafeInteger(g);
    siText("audience-growth-"+p,known?"30-day growth: "+(g>0?"+":"")+g.toLocaleString("en-ZA"):"30-day growth: awaiting history");
-   siText("audience-status-"+p,(a&&a.status!=="ok"||Date.now()-at>36*3600000?"Retained · ":"Observed · ")+date(v.at));
+   siText("audience-status-"+p,v.source==="Buffer Insights owner-supplied observation"?"Manual · Buffer Insights · "+v.at.slice(0,10):(a&&a.status!=="ok"||Date.now()-at>36*3600000?"Retained · ":"Observed · ")+date(v.at));
   }else if(!audienceSeen[p]){
    el.textContent="N/A";siText("audience-growth-"+p,"30-day growth: unavailable");
    siText("audience-status-"+p,a?.reason==="account_link_unavailable"?"Instagram account link unavailable":a?.reason==="identity_mismatch"?"Instagram identity not verified":a?.status==="not_configured"?"Native account authorization required":a?.status==="not_supported"?"Provider does not expose count":a?.status?.startsWith("http_")?"Provider access unavailable":a?.status==="unavailable"?"Count not returned":"Awaiting daily observation");
