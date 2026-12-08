@@ -245,7 +245,7 @@ class FacebookCollectorTests(unittest.TestCase):
                     raise AssertionError("No POST in analytics")
                 if "/"+PID+"?" in req.full_url:
                     raise HTTPError(req.full_url, 400, "post not accessible", {}, None)
-                if any("/"+PHOTO+"/"+edge+"?" in req.full_url for edge in ("reactions","comments")):
+                if any("/"+target+"/"+edge+"?" in req.full_url for target in (PHOTO,PID) for edge in ("reactions","comments")):
                     raise HTTPError(req.full_url, 403, "engagement count unavailable", {}, None)
                 if "/"+PHOTO+"/insights?" in req.full_url or ("/"+PID+"/insights?" in req.full_url and "metric=post_reactions_by_type_total" in req.full_url):
                     raise HTTPError(req.full_url, 403, "metric unsupported", {}, None)
@@ -266,6 +266,33 @@ class FacebookCollectorTests(unittest.TestCase):
         self.assertIsNone(snapshot["metrics"]["views"])
         self.assertIsNone(snapshot["metrics"]["interactions"])
         self.assertTrue(all(r.get_method()=="GET" for r in graph.requests))
+
+    def test_verified_photo_alternate_counts_and_viewer_discrepancy(self):
+        PHOTO="1137307215861046"
+        class AlternateGraph(FakeGraph):
+            def open(self,req,timeout):
+                from urllib.parse import parse_qs,urlsplit
+                if req.full_url==GRAPH_ME_URL:return super().open(req,timeout)
+                self.requests.append(req)
+                self.assert_get(req)
+                path=urlsplit(req.full_url).path
+                if path.endswith("/"+PHOTO):
+                    return Response({"id":PHOTO,"page_story_id":PID,"from":{"id":PAGE_ID},"link":"https://www.facebook.com/photo.php?fbid="+PHOTO})
+                if path.endswith("/"+PHOTO+"/reactions"):return Response({"summary":{"total_count":3}})
+                if path.endswith("/"+PHOTO+"/comments"):return Response({"summary":{"total_count":0}})
+                if path.endswith("/insights"):
+                    metric=parse_qs(urlsplit(req.full_url).query)["metric"][0]
+                    return Response({"data":[{"name":metric,"values":[{"value":0 if metric=="post_total_media_view_unique" else 12}]}]})
+                if path.endswith("/"+PID):return Response({"id":PID,"from":{"id":PAGE_ID}})
+                raise HTTPError(req.full_url,403,"unavailable",{},None)
+            def assert_get(self,req):
+                if req.get_method()!="GET":raise AssertionError("No POST")
+        collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=AlternateGraph())
+        snap=json.loads(next(self.out.glob("**/*.json")).read_text())
+        self.assertEqual(snap["metrics"]["reactions"],3)
+        self.assertEqual(snap["metrics"]["comments"],0)
+        self.assertEqual(snap["metrics"]["views"],12)
+        self.assertEqual(snap["metric_availability"]["unique_viewers"],"provider_zero_with_nonzero_views")
 
     def test_photo_readback_fallback_rejects_wrong_page_story(self):
         PHOTO="1137307215861046"

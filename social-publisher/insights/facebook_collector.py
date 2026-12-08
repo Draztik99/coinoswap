@@ -207,7 +207,7 @@ def _collect_post(opener, receipt, token, now):
                 status = "http_" + str(exc.code)
             except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
                 status = "unavailable"
-        expansion = field if field == "shares" else field+".limit(0).summary(true)"
+        expansion = field if field == "shares" else field+".limit(0).summary("+("total_count" if field=="reactions" else "true")+")"
         counts_url = (f"https://graph.facebook.com/{META_API_VERSION}/{counts_target}?"
                       + urlencode({"fields":"id,"+expansion}))
         try:
@@ -234,6 +234,28 @@ def _collect_post(opener, receipt, token, now):
             availability["reactions"]="http_"+str(exc.code)
         except (URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
             availability["reactions"]="unavailable"
+    # A photo-backed publication has two verified Graph identities. Try
+    # the alternate aggregate edge only when the first identity omitted
+    # a count. Do not sum both objects or fetch individual users/comments.
+    missing=[field for field in ("reactions","comments") if availability.get(field)!="available"]
+    if missing:
+        alternate=pid if fallback else None
+        if not fallback:
+            try:
+                _,alternate=_read_verified_photo(opener,receipt,token)
+            except (HTTPError,URLError,OSError,TimeoutError,ValueError,CollectorUnavailable,ContractRejected):
+                alternate=None
+        if alternate and alternate!=counts_target:
+            for field in missing:
+                url=f"https://graph.facebook.com/{META_API_VERSION}/{alternate}/{field}?"+urlencode({"limit":0,"summary":"true" if field=="comments" else "total_count"})
+                try:
+                    value=graph_get(opener,url=url,token=token,allowlist={url}).get("summary")
+                    n=value.get("total_count") if isinstance(value,dict) else None
+                    if type(n) is int and 0<=n<=10**12:
+                        post[field]={"summary":{"total_count":n}}
+                        availability[field]="available"
+                except (HTTPError,URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
+                    pass
     insights = {"data": []}
     insights_target = photo_id if fallback else pid
     for metric, field in METRICS.items():
@@ -259,6 +281,8 @@ def _collect_post(opener, receipt, token, now):
             field: "available" if snap["metrics"][field] is not None else status
             for field, status in availability.items()
         }
+        if snap["metrics"]["unique_viewers"]==0 and (snap["metrics"]["views"] or 0)>0:
+            snap["metric_availability"]["unique_viewers"]="provider_zero_with_nonzero_views"
         if fallback:
             snap["source"] = "Meta Graph API v27.0 verified photo readback"
         value,status=read_link_clicks(opener,post,receipt,token)

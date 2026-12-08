@@ -21,6 +21,7 @@ on:
       - feature/cloudflare-heartbeat-clock
       - feature/buffer-efficient-insights
       - fix/live-insight-timestamps-buffer-batch
+      - fix/x-sampling-facebook-engagement
       - fix/heartbeat-worker-network
       - main
     paths:
