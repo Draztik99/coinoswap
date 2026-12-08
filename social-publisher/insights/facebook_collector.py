@@ -283,6 +283,18 @@ def _collect_post(opener, receipt, token, now):
         }
         if snap["metrics"]["unique_viewers"]==0 and (snap["metrics"]["views"] or 0)>0:
             snap["metric_availability"]["unique_viewers"]="provider_zero_with_nonzero_views"
+            # When the verified photo is the fallback identity, the actual
+            # Page story can expose a valid count that the photo does not.
+            if fallback:
+                alt_url=f"https://graph.facebook.com/{META_API_VERSION}/{pid}/insights?"+urlencode({"metric":"post_total_media_view_unique"})
+                try:
+                    alternate=graph_get(opener,url=alt_url,token=token,allowlist={alt_url})
+                    candidate=facebook_post_snapshot(post,receipt,collected_at=now,media_insights=alternate)["metrics"]["unique_viewers"]
+                    if type(candidate) is int and 0<candidate<=snap["metrics"]["views"]:
+                        snap["metrics"]["unique_viewers"]=candidate
+                        snap["metric_availability"]["unique_viewers"]="verified_page_story_alternate"
+                except (HTTPError,URLError,OSError,TimeoutError,ValueError,CollectorUnavailable,AnalyticsError):
+                    pass
         if fallback:
             snap["source"] = "Meta Graph API v27.0 verified photo readback"
         value,status=read_link_clicks(opener,post,receipt,token)

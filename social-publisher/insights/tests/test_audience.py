@@ -3,7 +3,7 @@ from datetime import datetime,timedelta
 from pathlib import Path
 from unittest.mock import Mock,patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from audience import collect,observation,meta_count,InstagramUnavailable
+from audience import collect,observation,meta_count,InstagramUnavailable,instagram_public_count,IG_READBACK_VERSION
 from model import PAGE_ID
 NOW=datetime.fromisoformat('2026-12-07T18:00:00+02:00')
 class AudienceTests(unittest.TestCase):
@@ -62,7 +62,7 @@ class AudienceTests(unittest.TestCase):
         a=collect(old,NOW,'fake',allow_reads=True,meta=meta,telegram=Mock(side_effect=ValueError()))
         self.assertEqual(a['instagram']['reason'],'account_link_unavailable')
         self.assertIsNone(a['instagram']['latest'])
-        self.assertEqual(a['instagram']['readback_version'],2)
+        self.assertEqual(a['instagram']['readback_version'],IG_READBACK_VERSION)
         before=meta.call_count
         collect({'audience':a},NOW+timedelta(minutes=30),'fake',allow_reads=True,meta=meta,telegram=Mock())
         self.assertEqual(meta.call_count,before)
@@ -101,4 +101,18 @@ class AudienceTests(unittest.TestCase):
         state=collect({'audience':state},n.replace(hour=14),'fake',allow_reads=True,meta=meta,telegram=tg)
         self.assertEqual(tg.call_count,2)
         self.assertEqual(set(state['telegram']['daytime_attempts']),{'10','14'})
+    def test_direct_instagram_public_count_identity_and_daily_budget(self):
+        reader=Mock(return_value={'user_id':'123','username':'coinoswap','followers_count':42})
+        self.assertEqual(instagram_public_count('fake',NOW,reader)['count'],42)
+        reader.return_value['username']='different'
+        with self.assertRaises(InstagramUnavailable):instagram_public_count('fake',NOW,reader)
+        native=Mock(return_value={'count':42,'at':NOW.isoformat()})
+        meta=Mock(return_value={'count':12,'at':NOW.isoformat()})
+        tg=Mock(return_value={'subscribers':344,'at':NOW.isoformat()})
+        a=collect({},NOW,'fake',allow_reads=True,meta=meta,telegram=tg,instagram_token='fake',instagram=native)
+        self.assertEqual(a['instagram']['latest']['count'],42)
+        self.assertEqual(a['instagram']['source'],'Instagram Login verified public follower count')
+        collect({'audience':a},NOW+timedelta(minutes=15),'fake',allow_reads=True,meta=meta,telegram=tg,instagram_token='fake',instagram=native)
+        native.assert_called_once()
+        self.assertEqual(meta.call_count,1)
 if __name__=='__main__':unittest.main()

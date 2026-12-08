@@ -60,6 +60,16 @@ class Pipeline(unittest.TestCase):
             entries[key]={"sha256":make(key+".png",(10+i,20,30)),
                           "master_sha256":master,"logo_sha256":logo_sha,
                           "visual_review":"APPROVED"}
+        reference=brand/"06-TON.png"
+        reference_sha=hashlib.sha256(reference.read_bytes()).hexdigest()
+        (brand/"v2").mkdir()
+        for i in range(5,len(why.QUEUE)):
+            key=why.coin_key(i)
+            target=brand/"v2"/(key+".png")
+            Image.new("RGB",why.FULL_NAME_SIZE,(30+i,30,40)).save(target,"PNG")
+            icon=brand/"v2"/(key+"-logo.png")
+            Image.new("RGBA",(64,64),(i,12,30,255)).save(icon,"PNG")
+            entries[key].update(sha256=hashlib.sha256(target.read_bytes()).hexdigest(),format="full_name_v2",name=why.QUEUE[i][1],width=1920,height=1080,asset_logo_sha256=hashlib.sha256(icon.read_bytes()).hexdigest(),reference_sha256=reference_sha)
         (brand/"approved-artwork.json").write_text(json.dumps({
             "schema":1,"status":"APPROVED",
             "logo":{"filename":why.LOGO_FILENAME,"variant":"horizontal_white",
@@ -75,7 +85,7 @@ class Pipeline(unittest.TestCase):
                 meta={"status":"VALIDATED","date_sast":DAY,"coin_key":why.coin_key(i),
                       "caption":why.caption(i,DAY),"caption_format_version":why.CAPTION_FORMAT_VERSION,"brand":brand,
                       "image":{"filename":DAY+"-"+why.coin_key(i)+".png","sha256":hashlib.sha256(png).hexdigest(),
-                               "width":why.ARTWORK_SIZE[0],"height":why.ARTWORK_SIZE[1]}}
+                               "width":(why.FULL_NAME_SIZE if i>=5 else why.ARTWORK_SIZE)[0],"height":(why.FULL_NAME_SIZE if i>=5 else why.ARTWORK_SIZE)[1]}}
                 why.checked_asset(meta,png,i,DAY,root=root)
                 with self.assertRaises(why.Block):
                     why.checked_asset(meta,png+b"x",i,DAY,root=root)
@@ -87,7 +97,10 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(len(set(why.caption(i).split("\n\n")[1] for i in range(len(why.QUEUE)))),len(why.QUEUE))
     def test_extended_series_preserves_existing_order_and_unique_keys(self):
         self.assertEqual([row[0] for row in why.QUEUE],
-                         ["SOL","TAO","LYX","ZEC","XLM","TON","DGB","KAS","BDX","TRX","USDC","USDT","DCR","LTC","ARRR","ALGO","DOGE","NEAR","CC"])
+                         ["SOL","TAO","LYX","ZEC","XLM","GRAM","DGB","KAS","BDX","TRX","USDC","USDT","DCR","LTC","ARRR","ALGO","DOGE","NEAR","CC"])
+        self.assertEqual(why.coin_key(5),"06-TON")
+        self.assertIn("Gram ($GRAM)",why.caption(5))
+        self.assertIn("Formerly Toncoin (TON)",why.caption(5))
         self.assertEqual(why.coin_key(12),"13-DCR")
         self.assertEqual(why.coin_key(13),"14-LTC")
         self.assertEqual(len(set(why.coin_key(i) for i in range(len(why.QUEUE)))),len(why.QUEUE))
@@ -142,6 +155,8 @@ class Pipeline(unittest.TestCase):
             pending=registry.get("pending_artwork",{})
             self.assertFalse(set(pending)&set(registry.get("artwork",{})))
             self.assertEqual(set(expected),set(registry.get("artwork",{}))|set(pending))
+            self.assertFalse(pending,"Production must have every queued artwork")
+            self.assertTrue(all(registry["artwork"][why.coin_key(i)].get("format")=="full_name_v2" for i in range(5,len(why.QUEUE))))
             rendered_hashes=set()
             for index,key in enumerate(expected,start=1):
                 if key in pending:
@@ -153,12 +168,12 @@ class Pipeline(unittest.TestCase):
                 self.assertNotIn(registry["artwork"][key]["sha256"],rendered_hashes)
                 rendered_hashes.add(registry["artwork"][key]["sha256"])
                 with Image.open(__import__("io").BytesIO(png)) as im:
-                    self.assertEqual(im.size,(1536,1024))
+                    self.assertEqual(im.size,why.FULL_NAME_SIZE if index>=5 else why.ARTWORK_SIZE)
                     self.assertEqual(im.format,"PNG")
                     # Clear space after the official wordmark must stay dark.
                     # This catches the pale duplicate p edge in the old master.
                     clear_space = Image.open(__import__("io").BytesIO(png)).convert("RGB").crop((454, 785, 465, 825))
-                    self.assertLess(max(clear_space.tobytes()), 64)
+                    if index<5:self.assertLess(max(clear_space.tobytes()), 64)
                     im.verify()
     def test_series_mocked_transport_and_persistent_queue(self):
         class Meta(FakeMeta):

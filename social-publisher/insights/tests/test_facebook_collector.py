@@ -294,6 +294,26 @@ class FacebookCollectorTests(unittest.TestCase):
         self.assertEqual(snap["metrics"]["views"],12)
         self.assertEqual(snap["metric_availability"]["unique_viewers"],"provider_zero_with_nonzero_views")
 
+    def test_page_story_recovers_inconsistent_photo_unique_count(self):
+        PHOTO="1137307215861046"
+        class Recovery(FakeGraph):
+            def open(self,req,timeout):
+                from urllib.parse import parse_qs,urlsplit
+                path=urlsplit(req.full_url).path
+                if path.endswith("/"+PHOTO):
+                    return Response({"id":PHOTO,"page_story_id":PID,"from":{"id":PAGE_ID},"link":"https://www.facebook.com/photo.php?fbid="+PHOTO})
+                if path.endswith("/"+PHOTO+"/reactions") or path.endswith("/"+PHOTO+"/comments"):
+                    return Response({"summary":{"total_count":0}})
+                if path.endswith("/insights"):
+                    metric=parse_qs(urlsplit(req.full_url).query)["metric"][0]
+                    value=(7 if "/"+PID+"/insights" in path else 0) if metric=="post_total_media_view_unique" else 12
+                    return Response({"data":[{"name":metric,"values":[{"value":value}]}]})
+                if path.endswith("/"+PID):raise HTTPError(req.full_url,400,"post inaccessible",{},None)
+                return super().open(req,timeout)
+        collect(token=SECRET,now=NOW,root=self.root,output=self.out,opener=Recovery())
+        snap=json.loads(next(self.out.glob("**/*.json")).read_text())
+        self.assertEqual(snap["metrics"]["unique_viewers"],7)
+        self.assertEqual(snap["metric_availability"]["unique_viewers"],"verified_page_story_alternate")
     def test_photo_readback_fallback_rejects_wrong_page_story(self):
         PHOTO="1137307215861046"
         class WrongStory(FakeGraph):

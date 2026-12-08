@@ -36,4 +36,7 @@ class SchedulePolicyTests(unittest.TestCase):
                 self.assertTrue(repeat_allowed(root,'20-XLM','2026-12-22'))
                 self.assertTrue(repeat_allowed(root,'20-DOGE','2026-12-21'))
                 self.assertFalse(repeat_allowed(root,'20-DOGE','2026-12-25'))
+    def test_gram_and_ton_are_same_asset(self):
+        from schedule_policy import ticker
+        self.assertEqual(ticker('06-TON'),ticker('20-GRAM'))
 if __name__=='__main__': unittest.main()
