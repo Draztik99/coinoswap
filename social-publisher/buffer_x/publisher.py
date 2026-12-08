@@ -197,6 +197,7 @@ def publish(series,now,api,channel,prepared,*,authorized_test_date=None):
     tag=f'coinoswap-x-buffer-{series}-{day}'
     if output.exists() or read_tag(tag): return
     audit,png,sha,path=prepared
+    if series=='why-swap' and not repeat_allowed(ROOT/'docs/why-swap',audit['coin_key'],day): raise Block('Why Swap repeat cooldown')
     caption=audit['caption']
     if not caption or weighted_length(caption)>280: raise Block('X caption length invalid')
     posts=api.posts(channel,statuses=['scheduled','sending','sent','draft','needs_approval'],since=(now-timedelta(days=1)).isoformat())
