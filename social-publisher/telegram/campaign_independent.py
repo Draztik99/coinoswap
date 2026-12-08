@@ -48,6 +48,17 @@ def missing(series, day):
 def why(now, folder):
     from why_swap import QUEUE, approved_artwork, coin_key, caption
     index = campaign_index(now.date(), len(QUEUE))
+    if now.date()>=START and now.weekday()<5 and not holiday(now):
+        # Resume from the last confirmed local campaign rather than consume a
+        # queue entry on a skipped holiday, failed day, or repeat cooldown.
+        history=[]
+        for p in (REPO/'docs/why-swap/telegram-publications').glob('*.json'):
+            r=json.loads(p.read_text())
+            if r.get('status')=='PUBLISHED' and r.get('date_sast','')<now.date().isoformat():
+                history.extend(i for i in range(len(QUEUE)) if coin_key(i)==r.get('coin_key'))
+        if history:
+            index=max(history)+1
+            if index>=len(QUEUE): index=None
     if index is None:
         print('Why Swap campaign ended or outside scheduled dates; no replay.')
         return None
