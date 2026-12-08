@@ -15,3 +15,7 @@ Recent Facebook and Telegram observations remain on the bounded 28-minute heartb
 ### Daytime X remeasurement
 
 Starting with this revision, the existing X heartbeat can reread the same two already-attempted, measured post IDs at most once in each SAST window 13:00–15:59 and 16:00–17:59, provided the observation is at least 60 minutes old. No additional distinct IDs are authorized; first measurements and recovery keep priority. Each repeat attempt is persisted by UTC day and window; no retries within the window even after failure. Existing provider-block and cooldown rules apply. X documents same-resource billing deduplication within the UTC day as a soft guarantee, not an absolute zero-cost promise. Account/follower cadence and publishing are unchanged. The two windows are opportunistic via the existing independent heartbeat, not exact-time guarantees. See https://docs.x.com/x-api/getting-started/pricing.
+
+### Daytime audience counts
+
+Facebook followers and Telegram subscribers retain one daily baseline and gain bounded daytime refresh slots starting 10:00, 12:00, 14:00, 16:00 and 18:00 SAST. Minimum two hours between observations/attempts; delayed heartbeat may skip a slot rather than catch up. The final slot closes at 18:35. Failed reads retain the prior count and stop further audience reads for that platform that day. Instagram and X audience cadence and post-metric collectors are unchanged. No new provider or paid API route is introduced.

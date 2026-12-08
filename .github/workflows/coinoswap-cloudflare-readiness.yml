@@ -25,6 +25,7 @@ on:
       - fix/instagram-audience-readback
       - fix/analytics-refresh-lifecycle
       - fix/x-intraday-metrics-refresh
+      - fix/daytime-audience-refresh
       - fix/heartbeat-worker-network
       - main
     paths:
