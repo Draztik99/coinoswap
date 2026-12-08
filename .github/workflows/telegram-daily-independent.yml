@@ -16,7 +16,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: coinoswap-telegram-direct
+  group: coinoswap-telegram-direct-daily
   cancel-in-progress: false
 jobs:
   telegram-daily:
@@ -40,12 +40,12 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
           sys.path.insert(0, 'daily-rates')
-          from posting_slots import slot_for_date
+          from posting_slots import slot_for_date, holiday
           now = datetime.now(ZoneInfo('Africa/Johannesburg'))
           h,m = slot_for_date(now.date())
           target = now.replace(hour=h,minute=m,second=0,microsecond=0)
           receipt = Path('docs/daily-rates/telegram-publications') / (now.date().isoformat()+'.json')
-          due = target <= now <= now.replace(hour=17,minute=30,second=0,microsecond=0) and not receipt.exists()
+          due = target <= now <= now.replace(hour=17,minute=30,second=0,microsecond=0) and not receipt.exists() and not holiday(now)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               f.write('due='+str(due).lower()+'\n')
           print('Independent Telegram delivery due:',due)

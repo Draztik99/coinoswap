@@ -22,7 +22,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: coinoswap-telegram-direct
+  group: coinoswap-telegram-direct-campaigns
   cancel-in-progress: false
 jobs:
   campaigns:
