@@ -168,6 +168,13 @@ def exhausted_x_budget(state,now):
             and isinstance(ids,list) and len(set(i for i in ids if isinstance(i,str) and i.isdigit()))>=2
             and not state.get('blocked') and state.get('status') in ('ok','partial','budget_limited','already_sampled'))
 
+# One bounded free-provider refresh after a measurement-contract upgrade.
+# Stored in the serialized heartbeat feed; no paid X reads or publishing.
+FACEBOOK_MEASUREMENT_REVISION = "2026-12-08-verified-zero-clicks-v1"
+
+def facebook_upgrade_due(previous, allow_free_reads):
+    return bool(allow_free_reads and previous.get('facebook_measurement_revision')!=FACEBOOK_MEASUREMENT_REVISION)
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--previous',type=Path);p.add_argument('--output',required=True,type=Path)
     p.add_argument('--collect-recent',action='store_true');p.add_argument('--collect-free-recent',action='store_true');a=p.parse_args()
@@ -187,11 +194,13 @@ def main():
     recent=a.collect_recent and (not last_attempt or now-datetime.fromisoformat(last_attempt)>=timedelta(minutes=28))
     last_free=stamp(previous.get('free_attempt_at')) or last_attempt
     free_recent=(recent or a.collect_free_recent) and (not last_free or now-datetime.fromisoformat(last_free)>=timedelta(minutes=28))
-    if free_recent:
+    fb_upgrade=facebook_upgrade_due(previous,a.collect_free_recent or a.collect_recent)
+    if free_recent or fb_upgrade:
         from facebook_collector import collect as fb
         from telegram_collector import collect as tg
-        for name,run in [('facebook',lambda:fb(token=os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),now=now,max_age_days=1)),
-                         ('telegram',lambda:tg(now=now,max_age_days=1))]:
+        collectors=[('facebook',lambda:fb(token=os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),now=now,max_age_days=1))]
+        if free_recent:collectors.append(('telegram',lambda:tg(now=now,max_age_days=1)))
+        for name,run in collectors:
             try:
                 result=run();status='partial' if result.get('unavailable_posts') else 'ok'
             except Exception:status='error'
@@ -225,6 +234,9 @@ def main():
     else:
         x_state.pop('budget_evaluated_at',None)
     data=export(load_posts(),load_delivery_states(Path('docs')),now,previous,checks,x_state,x_receipts,account)
+    # Record the attempt even on provider failure; normal cadence handles
+    # recovery, avoiding an unbounded immediate retry loop.
+    data['facebook_measurement_revision']=FACEBOOK_MEASUREMENT_REVISION if fb_upgrade else previous.get('facebook_measurement_revision')
     data['recent_attempt_at']=now.isoformat(timespec='seconds') if recent else last_attempt
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
     from audience import collect as audience_collect
