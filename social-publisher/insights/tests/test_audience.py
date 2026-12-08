@@ -3,7 +3,7 @@ from datetime import datetime,timedelta
 from pathlib import Path
 from unittest.mock import Mock,patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from audience import collect,observation,meta_count,InstagramUnavailable,instagram_public_count,IG_READBACK_VERSION
+from audience import collect,observation,meta_count,InstagramUnavailable,instagram_public_count,IG_READBACK_VERSION,linkedin_public_count,LINKEDIN_COUNT_URL
 from model import PAGE_ID
 NOW=datetime.fromisoformat('2026-12-07T18:00:00+02:00')
 class AudienceTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class AudienceTests(unittest.TestCase):
         self.assertEqual(a['facebook']['latest']['count'],12)
         self.assertEqual(a['telegram']['latest']['count'],344)
         self.assertIsNone(a['linkedin']['latest'])
-        self.assertEqual(a['linkedin']['status'],'not_supported')
+        self.assertEqual(a['linkedin']['status'],'not_configured')
         self.assertIsNone(a['facebook']['growth_30'])
         collect({'audience':a},NOW+timedelta(minutes=30),'fake',allow_reads=True,meta=meta,telegram=telegram)
         self.assertEqual(meta.call_count,2)
@@ -115,4 +115,23 @@ class AudienceTests(unittest.TestCase):
         collect({'audience':a},NOW+timedelta(minutes=15),'fake',allow_reads=True,meta=meta,telegram=tg,instagram_token='fake',instagram=native)
         native.assert_called_once()
         self.assertEqual(meta.call_count,1)
+    def test_linkedin_native_count_uses_pinned_org_and_one_daily_get(self):
+        import json
+        from unittest.mock import MagicMock
+        opener=Mock()
+        response=MagicMock()
+        response.__enter__.return_value=response
+        response.read.return_value=json.dumps({'firstDegreeSize':17,'private':'NEVER EXPORT'}).encode()
+        opener.open.return_value=response
+        self.assertEqual(linkedin_public_count('fake',NOW,opener),{'count':17,'at':NOW.isoformat()})
+        request=opener.open.call_args.args[0]
+        self.assertEqual(request.full_url,LINKEDIN_COUNT_URL)
+        self.assertEqual(request.get_method(),'GET')
+        native=Mock(return_value={'count':17,'at':NOW.isoformat()})
+        meta=Mock(return_value={'count':12,'at':NOW.isoformat()})
+        tg=Mock(return_value={'subscribers':344,'at':NOW.isoformat()})
+        a=collect({},NOW,'fake',allow_reads=True,meta=meta,telegram=tg,linkedin_token='fake',linkedin=native)
+        self.assertEqual(a['linkedin']['latest']['count'],17)
+        collect({'audience':a},NOW+timedelta(minutes=15),'fake',allow_reads=True,meta=meta,telegram=tg,linkedin_token='fake',linkedin=native)
+        native.assert_called_once()
 if __name__=='__main__':unittest.main()

@@ -177,6 +177,15 @@ def _collect_post(opener, receipt, token, now):
         fallback = True
         # Only construct the Page post identity from a verified photo story.
         post = {"id": photo["page_story_id"], "from": photo["from"]}
+        # Verify the exact published caption, not the local copy.
+        caption_url=f"https://graph.facebook.com/{META_API_VERSION}/{photo_id}?"+urlencode({"fields":"id,from{id},page_story_id,name"})
+        try:
+            caption_data=graph_get(opener,url=caption_url,token=token,allowlist={caption_url})
+            if (caption_data.get("id")==photo_id and caption_data.get("page_story_id")==pid
+                and caption_data.get("from",{}).get("id")==PAGE_ID and isinstance(caption_data.get("name"),str)):
+                post["message"]=caption_data["name"]
+        except (HTTPError,URLError,OSError,TimeoutError,ValueError,CollectorUnavailable):
+            pass
     counts_target = photo_id if fallback else pid
     # Read only aggregate counts. An unsupported field must not suppress
     # independent measurements or be silently interpreted as zero.

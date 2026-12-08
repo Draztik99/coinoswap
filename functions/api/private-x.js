@@ -49,7 +49,7 @@ export async function onRequest({request,env}){
   try{
     const store=env.PRIVATE_X_STORE.get(env.PRIVATE_X_STORE.idFromName("coinoswap-x-owner"));
     const response=await store.fetch("https://internal/report");
-    if(!response.ok)return Response.json({status:"unavailable",reason:"store_not_ready"},{status:503,headers});
+    if(!response.ok){const info=await response.json().catch(()=>null);const reason=info?.status==="disabled"?"store_report_disabled":"store_not_ready";return Response.json({status:"unavailable",reason},{status:503,headers});}
     return new Response(response.body,{status:200,headers:{...headers,"Content-Type":"application/json"}});
   }catch{return Response.json({status:"unavailable",reason:"store_unavailable"},{status:503,headers});}
 }

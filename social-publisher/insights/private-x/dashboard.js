@@ -29,7 +29,7 @@
    if(busy)return;busy=true;
    try{
      const res=await fetch("/api/private-x",{credentials:"same-origin",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
-     if(!res.ok){if(res.status===401||res.status===403){rows=[];state=null;}const error=await res.json().catch(()=>({}));const labels={report_configuration:"Private report configuration unavailable",session_missing:"Access session missing",session_invalid:"Access session invalid",session_application_mismatch:"Access application mismatch",signing_keys_unavailable:"Access verification unavailable",store_not_ready:"Private store not ready",store_unavailable:"Private store unavailable"};problem=labels[error.reason]||"Private report unavailable";render();return;}
+     if(!res.ok){if(res.status===401||res.status===403){rows=[];state=null;}const error=await res.json().catch(()=>({}));const labels={report_configuration:"Private report configuration unavailable",session_missing:"Access session missing",session_invalid:"Access session invalid",session_application_mismatch:"Access application mismatch",signing_keys_unavailable:"Access verification unavailable",signing_key_unavailable:"Access signing key not available",store_report_disabled:"Private Worker report is disabled",store_not_ready:"Private store not ready",store_unavailable:"Private store unavailable"};problem=labels[error.reason]||"Private report unavailable";render();return;}
      const d=await res.json();if(d.schema!==1||!Array.isArray(d.rows)||d.rows.length>2000)throw Error("invalid");
      rows=d.rows.filter(p=>/^\d{1,25}$/.test(p.id)&&Number.isFinite(Date.parse(p.created_at)));
      state=d.status;problem=null;render();

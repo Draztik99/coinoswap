@@ -225,7 +225,7 @@ def main():
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
     from audience import collect as audience_collect
     data['audience']=audience_collect(previous,now,os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),
-        allow_reads=free_recent,x_account=account,telegram_account=previous.get('telegram_account',{}),instagram_token=os.getenv('COINOSWAP_IG_INSIGHTS_TOKEN',''))
+        allow_reads=free_recent,x_account=account,telegram_account=previous.get('telegram_account',{}),instagram_token=os.getenv('COINOSWAP_IG_INSIGHTS_TOKEN',''),linkedin_token=os.getenv('COINOSWAP_LINKEDIN_INSIGHTS_TOKEN',''))
     # Backward compatibility for dashboards deployed before audience cards.
     tg=data['audience']['telegram'];latest=tg['latest'] or {}
     data['telegram_account']={'subscribers':latest.get('count'),'at':latest.get('at'),
