@@ -53,6 +53,20 @@ class HeartbeatTests(unittest.TestCase):
         self.assertEqual(later['posts'][0]['fetched_at_sast'],NOW.isoformat())
         self.assertEqual(later['posts'][0]['metrics']['views'],7)
         self.assertNotIn('NEVER EXPORT SECRET',str(later))
+    def test_facebook_upgrade_bypasses_only_free_cadence_once(self):
+        from heartbeat import FACEBOOK_MEASUREMENT_REVISION,facebook_upgrade_due
+        self.assertTrue(facebook_upgrade_due({'free_attempt_at':NOW.isoformat()},True))
+        self.assertFalse(facebook_upgrade_due({},False))
+        self.assertFalse(facebook_upgrade_due({'facebook_measurement_revision':FACEBOOK_MEASUREMENT_REVISION},True))
+        self.assertTrue(facebook_upgrade_due({'facebook_measurement_revision':'older'},True))
+    def test_verified_zero_link_clicks_reach_export(self):
+        before=export([post()],[],NOW)
+        later=NOW+timedelta(minutes=5)
+        current=post(later)
+        current['metrics']['link_clicks']=0
+        result=export([current],[],later,before)
+        self.assertEqual(result['link_clicks'],{'value':0,'available':1,'total':1})
+        self.assertEqual(result['posts'][0]['metric_observed_at']['link_clicks'],later.isoformat())
     def test_historical_paid_sampling_defaults_to_off(self):
         from heartbeat import historical_x_sampling_allowed
         for env in ({},{'COINOSWAP_X_PRIVATE_PILOT_MODE':''},{'COINOSWAP_X_PRIVATE_PILOT_MODE':'true'},{'COINOSWAP_X_PRIVATE_PILOT_MODE':'typo'}):
