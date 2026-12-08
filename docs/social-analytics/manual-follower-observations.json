@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "observations": [
+    {
+      "platform": "linkedin",
+      "account": "CoinoSwap",
+      "date_sast": "2026-12-08",
+      "count": 16,
+      "source": "Buffer Insights owner-supplied observation"
+    },
+    {
+      "platform": "instagram",
+      "account": "CoinoSwap",
+      "date_sast": "2026-12-08",
+      "count": 25,
+      "source": "Buffer Insights owner-supplied observation"
+    }
+  ]
+}

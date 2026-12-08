@@ -8,6 +8,7 @@ on:
     paths:
       - 'social-publisher/insights/heartbeat.py'
       - 'social-publisher/insights/audience.py'
+      - 'docs/social-analytics/manual-follower-observations.json'
       - 'social-publisher/insights/heartbeat.js'
       - 'social-publisher/insights/x_public_metrics.py'
       - 'social-publisher/insights/x_account_metrics.py'

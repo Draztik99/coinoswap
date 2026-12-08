@@ -8,6 +8,7 @@ from telegram_collector import channel_observation
 from facebook_collector import graph_get,_safe_token,_RejectRedirects,META_API_VERSION
 from urllib.request import build_opener,Request
 import json
+from pathlib import Path
 from urllib.error import HTTPError
 from facebook_collector import CollectorUnavailable
 
@@ -102,17 +103,43 @@ def linkedin_public_count(token,now,opener=None):
     if value is None:raise ValueError("LinkedIn count unavailable")
     return {"count":value,"at":now.isoformat(timespec="seconds")}
 
+MANUAL_SOURCE="Buffer Insights owner-supplied observation"
+MANUAL_PATH=Path("docs/social-analytics/manual-follower-observations.json")
+
+def manual_observations(now,path=MANUAL_PATH):
+    """Exact dated owner-supplied counts, not an automated provider reading."""
+    try:
+        if path.is_symlink() or path.stat().st_size>64000:return {}
+        data=json.loads(path.read_text())
+        if data.get("schema")!=1 or not isinstance(data.get("observations"),list):return {}
+        result={}
+        for row in data["observations"]:
+            if not isinstance(row,dict):continue
+            p=row.get("platform")
+            if p not in ("instagram","linkedin") or row.get("account")!="CoinoSwap" or row.get("source")!=MANUAL_SOURCE:continue
+            day=row.get("date_sast")
+            if not isinstance(day,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",day):continue
+            try:at=datetime.strptime(day,"%Y-%m-%d").replace(tzinfo=SAST)
+            except ValueError:continue
+            obs=observation({"count":row.get("count"),"at":at.isoformat(),"source":MANUAL_SOURCE},now)
+            if obs:result.setdefault(p,{})[day]=obs
+        return result
+    except (OSError,ValueError,TypeError,AttributeError):return {}
+
 def observation(raw,now):
     if not isinstance(raw,dict):return None
     v=count(raw.get('count'))
     try:at=datetime.fromisoformat(raw['at'])
     except (ValueError,TypeError,KeyError):return None
     if v is None or at.utcoffset() is None or at>now:return None
-    return {'count':v,'at':at.astimezone(SAST).isoformat(timespec='seconds')}
+    result={'count':v,'at':at.astimezone(SAST).isoformat(timespec='seconds')}
+    if raw.get('source')==MANUAL_SOURCE:result['source']=MANUAL_SOURCE
+    return result
 
-def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None,instagram_token='',instagram=instagram_public_count,linkedin_token='',linkedin=linkedin_public_count):
+def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None,instagram_token='',instagram=instagram_public_count,linkedin_token='',linkedin=linkedin_public_count,manual=None):
     now=now.astimezone(SAST);day=now.date().isoformat()
     result={}
+    manual=manual_observations(now) if manual is None else manual
     for p,source in SOURCES.items():
         old=previous.get('audience',{}).get(p,{})
         if p=='instagram' and instagram_token: source='Instagram Login verified public follower count'
@@ -177,6 +204,11 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
                 except HTTPError as exc:status='http_'+str(exc.code);reason='provider_access' if p=='instagram' else None
                 except Exception:status='unavailable';reason='readback_unavailable' if p=='instagram' else None
                 if p in DAYTIME_AUDIENCE and status!='ok': blocked=True
+        # Keep native provider status separate; newer native observations win.
+        # The dated manual record uses midnight solely as a date-sort key.
+        for key,obs in manual.get(p,{}).items():
+            if key not in daily or obs['at']>daily[key]['at']:daily[key]=obs
+            if not last or obs['at']>last['at']:last=obs
         if last:
             key=datetime.fromisoformat(last['at']).date().isoformat()
             if key not in daily or last['at']>=daily[key]['at']:daily[key]=last
