@@ -20,7 +20,7 @@ MAX_INTRADAY_BATCHES=17
 def intraday_slot(now):
     local=now.astimezone(SAST)
     minute=local.hour*60+local.minute
-    if not 600<=minute<1085: return None
+    if not 600<=minute<=1080: return None
     return f'{local.hour:02d}:{(local.minute//30)*30:02d}'
 
 def prior_slots(state,utc_day):
@@ -98,7 +98,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         result['status']=state.get('status','blocked')
         return result
     if same and state.get('last_attempt'):
-        if now-datetime.fromisoformat(state['last_attempt'])<timedelta(minutes=25):
+        if now-datetime.fromisoformat(state['last_attempt'])<timedelta(minutes=30):
             result['status']=state.get('status','waiting')
             return result
     # A sample taken shortly after publication is provisional. Revisit it
