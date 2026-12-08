@@ -23,6 +23,7 @@ on:
       - fix/live-insight-timestamps-buffer-batch
       - fix/x-sampling-facebook-engagement
       - fix/instagram-audience-readback
+      - fix/analytics-refresh-lifecycle
       - fix/heartbeat-worker-network
       - main
     paths:
