@@ -246,7 +246,7 @@ function renderAudience(d){
    siText("audience-status-"+p,(a&&a.status!=="ok"||Date.now()-at>36*3600000?"Retained · ":"Observed · ")+date(v.at));
   }else if(!audienceSeen[p]){
    el.textContent="N/A";siText("audience-growth-"+p,"30-day growth: unavailable");
-   siText("audience-status-"+p,a?.status==="not_supported"?"Provider does not expose count":a?.status?.startsWith("http_")?"Provider access unavailable":a?.status==="unavailable"?"Count not returned":"Awaiting daily observation");
+   siText("audience-status-"+p,a?.reason==="account_link_unavailable"?"Instagram account link unavailable":a?.reason==="identity_mismatch"?"Instagram identity not verified":a?.status==="not_supported"?"Provider does not expose count":a?.status?.startsWith("http_")?"Provider access unavailable":a?.status==="unavailable"?"Count not returned":"Awaiting daily observation");
   }
  }
 }
@@ -305,13 +305,15 @@ function renderSystemHealth(d){
   const latest=[...(measured?.map(r=>r.collected_at_sast)||[]),summary?.last_metrics].filter(validAt).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
   const platformName={facebook:'Facebook',instagram:'Instagram',telegram:'Telegram',linkedin:'LinkedIn',x:'X'}[p]||p;
   collectionTimes.push(platformName+': last measurement '+(validAt(latest)?date(latest):'N/A')+'; last check '+(validAt(check?.at)?date(check.at):'N/A'));
-  const limit=p==="instagram"||p==="linkedin"?15*60:75;
+  const bufferPlatform=p==="instagram"||p==="linkedin";
+  const limit=bufferPlatform?(d.buffer_usage?.four_hour_enabled?5*60:15*60):75;
+  const providerLag=bufferPlatform&&validAt(latest)&&now-Date.parse(latest)>26*3600000;
   const age=validAt(check?.at)?(now-Date.parse(check.at))/60000:Infinity;
   const raw=String(check?.status||"unknown");
   const xBudget=p==="x"&&d.x_direct?.utc_day===new Date(now).toISOString().slice(0,10)&&integer(d.x_direct?.daily_limit)&&Array.isArray(d.x_direct?.attempted_ids)&&d.x_direct.attempted_ids.length>=d.x_direct.daily_limit&&count<total&&["ok","partial","budget_limited","already_sampled"].includes(raw);
   const budgetAt=d.x_direct?.budget_evaluated_at, budgetCurrent=xBudget&&validAt(budgetAt)&&(now-Date.parse(budgetAt))/60000<=75;
-  const label=budgetCurrent?"Budget-limited sample":!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"||raw==="not_configured"?"Collection error":(p==="x"&&raw==="budget_limited")||xBudget?"Budget-limited sample":raw==="ok"?(count<total?"Partial coverage":"Checked successfully"):raw==="waiting_for_sample_age"?"Waiting for mature post sample":raw==="waiting_for_new_posts"?"Waiting for new posts":raw==="already_sampled"||raw==="no_recent_posts"?"No new eligible sample":raw==="partial"?"Partial collection":"Check: "+raw.slice(0,32);
-  const good=label==="Checked successfully";if(!good&&label!=="Budget-limited sample"&&label!=="No new eligible sample"&&label!=="Waiting for new posts")attention++;
+  const label=budgetCurrent?"Budget-limited sample":!validAt(check?.at)?"Check not recorded":age>limit?"Collection overdue":raw==="disabled"?"Disabled":raw==="blocked"||raw.startsWith("http_")?"Provider blocked":raw==="error"||raw==="unavailable"||raw==="not_configured"?"Collection error":(p==="x"&&raw==="budget_limited")||xBudget?"Budget-limited sample":raw==="ok"?(providerLag?"Provider measurements delayed":count<total?"Partial coverage":"Checked successfully"):raw==="waiting_for_sample_age"?"Waiting for mature post sample":raw==="waiting_for_new_posts"?"Waiting for new posts":raw==="already_sampled"||raw==="no_recent_posts"?"No new eligible sample":raw==="partial"?"Partial collection":"Check: "+raw.slice(0,32);
+  const good=label==="Checked successfully";if(!good&&label!=="Budget-limited sample"&&label!=="No new eligible sample"&&label!=="Waiting for new posts"&&label!=="Waiting for mature post sample")attention++;
   const el=document.getElementById("health-"+p);if(el){el.textContent=label;el.className="health-label "+(good?"collection-good":"collection-warn");}
   siText("hb-"+p,fmt(count)+"/"+fmt(total)+" measured · "+(budgetCurrent?"Budget checked: "+date(budgetAt)+" · Last collector check: ":"Check: ")+date(check?.at)+" · Latest usable: "+date(latest));
  }

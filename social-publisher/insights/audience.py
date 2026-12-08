@@ -1,5 +1,6 @@
 """Daily public audience observations. No publishing, credentials or private events exported."""
 from datetime import datetime,timedelta
+import re
 from urllib.parse import urlencode
 from model import SAST,PAGE_ID
 from x_public_metrics import count
@@ -7,6 +8,14 @@ from telegram_collector import channel_observation
 from facebook_collector import graph_get,_safe_token,_RejectRedirects,META_API_VERSION
 from urllib.request import build_opener
 from urllib.error import HTTPError
+from facebook_collector import CollectorUnavailable
+
+IG_READBACK_VERSION=2
+
+class InstagramUnavailable(ValueError):
+    def __init__(self,reason):
+        super().__init__(reason)
+        self.reason=reason
 
 SOURCES={'facebook':'Meta Graph API Page followers','instagram':'Meta Graph API connected Instagram',
          'telegram':'Telegram public channel preview','linkedin':'No supported audience endpoint',
@@ -15,14 +24,41 @@ SOURCES={'facebook':'Meta Graph API Page followers','instagram':'Meta Graph API 
 def meta_count(token,platform,now,opener=None):
     if not _safe_token(token):raise ValueError('missing authorization')
     if platform not in ('facebook','instagram'):raise ValueError('unsupported platform')
-    field='followers_count' if platform=='facebook' else 'connected_instagram_account{id,username,followers_count}'
-    url=f'https://graph.facebook.com/{META_API_VERSION}/{PAGE_ID}?'+urlencode({'fields':'id,'+field})
-    data=graph_get(opener or build_opener(_RejectRedirects()),url=url,token=token,allowlist={url})
-    if data.get('id')!=PAGE_ID:raise ValueError('page mismatch')
-    if platform=='instagram':
-        data=data.get('connected_instagram_account')
-        if not isinstance(data,dict) or str(data.get('username','')).lower()!='coinoswap':raise ValueError('Instagram identity unavailable')
-    value=count(data.get('followers_count'))
+    client=opener or build_opener(_RejectRedirects())
+    def get(identity,fields):
+        url=f'https://graph.facebook.com/{META_API_VERSION}/{identity}?'+urlencode({'fields':fields})
+        return graph_get(client,url=url,token=token,allowlist={url})
+    def page(fields):
+        data=get(PAGE_ID,'id,'+fields)
+        if data.get('id')!=PAGE_ID:raise ValueError('page mismatch')
+        return data
+    if platform=='facebook':
+        value=count(page('followers_count').get('followers_count'))
+    else:
+        # The current Page token may expose the linked account ID without
+        # allowing nested profile expansion. Resolve only the verified Page's
+        # connected account; never search or guess another account ID.
+        try:
+            data=page('connected_instagram_account{id,username,followers_count}').get('connected_instagram_account')
+        except HTTPError as exc:
+            if exc.code!=400:raise
+            data=None
+        except CollectorUnavailable:
+            data=None
+        if isinstance(data,dict) and str(data.get('username','')).lower()=='coinoswap' and count(data.get('followers_count')) is not None:
+            value=count(data['followers_count'])
+        else:
+            if isinstance(data,dict) and data.get('username') and str(data['username']).lower()!='coinoswap':
+                raise InstagramUnavailable('identity_mismatch')
+            link=page('connected_instagram_account').get('connected_instagram_account')
+            identity=link.get('id') if isinstance(link,dict) else None
+            if not isinstance(identity,str) or not re.fullmatch(r'[0-9]{1,25}',identity):
+                raise InstagramUnavailable('account_link_unavailable')
+            data=get(identity,'id,username,followers_count')
+            if data.get('id')!=identity or str(data.get('username','')).lower()!='coinoswap':
+                raise InstagramUnavailable('identity_mismatch')
+            value=count(data.get('followers_count'))
+            if value is None:raise InstagramUnavailable('count_not_returned')
     if value is None:raise ValueError('count unavailable')
     return {'count':value,'at':now.isoformat(timespec='seconds')}
 
@@ -46,6 +82,8 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
         last=observation(old.get('latest'),now)
         checked=old.get('checked_day')
         status=old.get('status','awaiting_initial_sync')
+        retry_ig=p=='instagram' and not last and old.get('readback_version')!=IG_READBACK_VERSION
+        reason=old.get('reason') if p=='instagram' else None
         if p=='linkedin':
             status='not_supported'
         elif p=='x':
@@ -65,7 +103,7 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
                     last=fresh
                     if datetime.fromisoformat(fresh['at']).date().isoformat()==day:
                         checked=day;status='ok'
-            if allow_reads and checked!=day:
+            if allow_reads and (checked!=day or retry_ig):
                 checked=day
                 try:
                     if p=='telegram':
@@ -73,14 +111,19 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
                     else:raw=meta(token,p,now)
                     fresh=observation(raw,now)
                     if not fresh:raise ValueError('invalid observation')
-                    last=fresh;status='ok'
-                except HTTPError as exc:status='http_'+str(exc.code)
-                except Exception:status='unavailable'
+                    last=fresh;status='ok';reason=None
+                except InstagramUnavailable as exc:status='unavailable';reason=exc.reason
+                except HTTPError as exc:status='http_'+str(exc.code);reason='provider_access' if p=='instagram' else None
+                except Exception:status='unavailable';reason='readback_unavailable' if p=='instagram' else None
         if last:
             key=datetime.fromisoformat(last['at']).date().isoformat()
             if key not in daily or last['at']>=daily[key]['at']:daily[key]=last
         daily=dict(sorted(daily.items())[-180:])
         entry={'source':source,'status':status if status in ('ok','unavailable','not_supported','awaiting_initial_sync','disabled','not_configured','blocked','error') or status in ('http_400','http_401','http_403','http_429','http_402') else 'unavailable','checked_day':checked if checked==day else None,'latest':last,'daily':daily}
+        if p=='instagram':
+            if allow_reads and (old.get('checked_day')!=day or retry_ig):entry['readback_version']=IG_READBACK_VERSION
+            elif old.get('readback_version')==IG_READBACK_VERSION:entry['readback_version']=IG_READBACK_VERSION
+            if reason in ('identity_mismatch','account_link_unavailable','count_not_returned','provider_access','readback_unavailable'):entry['reason']=reason
         # Exact date baselines: never label partial-history changes as 7/30 days.
         if last:
             latest_day=datetime.fromisoformat(last['at']).date()

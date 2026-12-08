@@ -22,6 +22,7 @@ on:
       - feature/buffer-efficient-insights
       - fix/live-insight-timestamps-buffer-batch
       - fix/x-sampling-facebook-engagement
+      - fix/instagram-audience-readback
       - fix/heartbeat-worker-network
       - main
     paths:
