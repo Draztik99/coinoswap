@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"daily-rates"))
 from model import FIELDS, PAGE_ID, SAST, safe_url, AnalyticsError
-from posting_slots import slot_for_date
+from posting_slots import slot_for_date, holiday
 from telegram_collector import load_telegram_receipts
 from instagram_buffer import verified_receipts as instagram_buffer_receipts, load_records as instagram_records
 from linkedin_buffer import verified_receipts as linkedin_buffer_receipts, load_records as linkedin_records
@@ -355,6 +355,7 @@ def upcoming_slots(now,posts):
     result=[]
     for offset in range(8):
         day=now.date()+timedelta(days=offset)
+        if holiday(day): continue
         h,m=slot_for_date(day)
         events=[("daily_rates",h,m)]
         if day.weekday()<5: events.append(("why_swap",10,30))
