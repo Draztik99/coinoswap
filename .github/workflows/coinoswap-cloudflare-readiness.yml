@@ -26,6 +26,7 @@ on:
       - fix/analytics-refresh-lifecycle
       - fix/dashboard-exposure-consolidation
       - fix/audit-operational-verification
+      - fix/remaining-analytics-recovery
       - fix/x-intraday-metrics-refresh
       - fix/x-half-hourly-budget-guard
       - fix/daytime-audience-refresh

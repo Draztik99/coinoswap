@@ -10,7 +10,7 @@ from urllib.request import build_opener
 from urllib.error import HTTPError
 from facebook_collector import CollectorUnavailable
 
-IG_READBACK_VERSION=2
+IG_READBACK_VERSION=3
 DAYTIME_AUDIENCE={"facebook","telegram"}
 AUDIENCE_MIN_INTERVAL=timedelta(hours=2)
 
@@ -72,6 +72,21 @@ def meta_count(token,platform,now,opener=None):
     if value is None:raise ValueError('count unavailable')
     return {'count':value,'at':now.isoformat(timespec='seconds')}
 
+def instagram_public_count(token,now,reader=None):
+    # Only the public profile count is permitted in the public aggregate feed.
+    # Never export raw profile data, credentials or native private insights.
+    if not _safe_token(token):raise InstagramUnavailable('provider_access')
+    if reader is None:
+        from instagram_direct_probe import get as reader
+    profile=reader('me',{'fields':'user_id,username,followers_count'},token)
+    if not isinstance(profile,dict) or str(profile.get('username','')).lower()!='coinoswap':
+        raise InstagramUnavailable('identity_mismatch')
+    if not re.fullmatch(r'[0-9]{1,30}',str(profile.get('user_id',''))):
+        raise InstagramUnavailable('identity_mismatch')
+    value=count(profile.get('followers_count'))
+    if value is None:raise InstagramUnavailable('count_not_returned')
+    return {'count':value,'at':now.isoformat(timespec='seconds')}
+
 def observation(raw,now):
     if not isinstance(raw,dict):return None
     v=count(raw.get('count'))
@@ -80,11 +95,12 @@ def observation(raw,now):
     if v is None or at.utcoffset() is None or at>now:return None
     return {'count':v,'at':at.astimezone(SAST).isoformat(timespec='seconds')}
 
-def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None):
+def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None,instagram_token='',instagram=instagram_public_count):
     now=now.astimezone(SAST);day=now.date().isoformat()
     result={}
     for p,source in SOURCES.items():
         old=previous.get('audience',{}).get(p,{})
+        if p=='instagram' and instagram_token: source='Instagram Login verified public follower count'
         daily={}
         for k,v in old.get('daily',{}).items():
             obs=observation(v,now)
@@ -135,6 +151,7 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
                 try:
                     if p=='telegram':
                         t=telegram(now);raw={'count':t['subscribers'],'at':t['at']}
+                    elif p=='instagram' and instagram_token:raw=instagram(instagram_token,now)
                     else:raw=meta(token,p,now)
                     fresh=observation(raw,now)
                     if not fresh:raise ValueError('invalid observation')

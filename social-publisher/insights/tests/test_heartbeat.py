@@ -89,6 +89,11 @@ class HeartbeatTests(unittest.TestCase):
         result=export([],[],now)
         self.assertEqual(result['delivery'],[0,0,0])
         self.assertEqual(len(result['elapsed_unverified']),15)
+    def test_contradictory_unique_viewers_excluded_from_totals_but_raw_retained(self):
+        p=post();p['metrics']['unique_viewers']=0
+        result=export([p],[],NOW)
+        self.assertEqual(result['posts'][0]['metrics']['unique_viewers'],0)
+        self.assertEqual(result['platforms']['facebook']['metrics'][0],{'value':None,'available':0,'total':1})
     def test_empty(self):
         self.assertEqual(export([],[],NOW)['coverage'],[0,0])
 class TelegramSubscribersTests(unittest.TestCase):

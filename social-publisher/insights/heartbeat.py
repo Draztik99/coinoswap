@@ -132,7 +132,7 @@ def export(posts, states, now, previous=None, checks=None, x_direct=None, x_rece
     fields={'facebook':['unique_viewers','views','interactions'],'instagram':['reach','views','likes'],
             'telegram':['reach','views','interactions'],'linkedin':['reach','impressions','reactions'],'x':['impressions','likes','reposts']}
     def metrics(group,k):
-        v=[p.get(k) if k in ('impressions','reposts','clicks') else p['metrics'].get(k) for p in group]
+        v=[None if k=='unique_viewers' and p['platform']=='facebook' and p['metrics'].get(k)==0 and (p['metrics'].get('views') or 0)>0 else p.get(k) if k in ('impressions','reposts','clicks') else p['metrics'].get(k) for p in group]
         known=[x for x in v if x is not None]
         return dict(value=sum(known) if known else None,available=len(known),total=len(group))
     platforms={}
@@ -225,7 +225,7 @@ def main():
     data['free_attempt_at']=now.isoformat(timespec='seconds') if free_recent else last_free
     from audience import collect as audience_collect
     data['audience']=audience_collect(previous,now,os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),
-        allow_reads=free_recent,x_account=account,telegram_account=previous.get('telegram_account',{}))
+        allow_reads=free_recent,x_account=account,telegram_account=previous.get('telegram_account',{}),instagram_token=os.getenv('COINOSWAP_IG_INSIGHTS_TOKEN',''))
     # Backward compatibility for dashboards deployed before audience cards.
     tg=data['audience']['telegram'];latest=tg['latest'] or {}
     data['telegram_account']={'subscribers':latest.get('count'),'at':latest.get('at'),

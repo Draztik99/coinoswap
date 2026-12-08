@@ -495,7 +495,7 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
         group=[p for p in posts if p["platform"]==platform]
         measured=[p for p in group if _has_metric_values(p)]
         def total(field):
-            vals=[p.get(field) if field in ("impressions","reposts","clicks") else p["metrics"].get(field) for p in group]
+            vals=[None if field=="unique_viewers" and audience_discrepancy(p) else p.get(field) if field in ("impressions","reposts","clicks") else p["metrics"].get(field) for p in group]
             known=[v for v in vals if v is not None]
             return (f"{sum(known):,}" if known else "N/A",len(known),len(vals))
         if platform=="x":
