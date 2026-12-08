@@ -13,7 +13,9 @@ export function accessToken(request){
   const cookies=(request.headers.get("Cookie")||"").split(";").map(s=>s.trim()).filter(s=>s.startsWith("CF_Authorization="));
   return cookies.length===1?cookies[0].slice("CF_Authorization=".length):null;
 }
-export async function accessResult(token,env,{fetchKeys=fetch,now=Math.floor(Date.now()/1000)}={}){
+// Workers native fetch requires its runtime receiver. Never forward a session token to the signing-key endpoint.
+const runtimeFetch=(url,options)=>globalThis.fetch(url,options);
+export async function accessResult(token,env,{fetchKeys=runtimeFetch,now=Math.floor(Date.now()/1000)}={}){
   const issuer=typeof env.PRIVATE_X_ACCESS_ISSUER==="string"?env.PRIVATE_X_ACCESS_ISSUER.trim():"";
   const aud=typeof env.PRIVATE_X_ACCESS_AUD==="string"?env.PRIVATE_X_ACCESS_AUD.trim():"";
   if(!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)||!aud)return "access_configuration";
@@ -28,7 +30,7 @@ export async function accessResult(token,env,{fetchKeys=fetch,now=Math.floor(Dat
        typeof payload.email!=="string"||!payload.email.includes("@"))return "session_invalid";
     let r,data;
     try{
-      r=await fetchKeys(issuer+"/cdn-cgi/access/certs",{redirect:"error",signal:AbortSignal.timeout(5000)});
+      r=await fetchKeys(issuer+"/cdn-cgi/access/certs",{redirect:"manual",signal:AbortSignal.timeout(5000)});
       if(!r.ok)return "signing_keys_unavailable";
       data=await r.json();
     }catch{return "signing_keys_unavailable";}

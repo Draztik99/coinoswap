@@ -45,6 +45,16 @@ test("Access JWT signature, issuer, audience and lifetime",async()=>{
   const sig=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",keys.privateKey,new TextEncoder().encode(h+"."+p));return h+"."+p+"."+Buffer.from(sig).toString("base64url");
  }
  const valid=await token();assert.equal(await verifyAccess(valid,env,opts),true);
+ // Exercise the actual default production fetch path using the Workers receiver contract.
+ const originalFetch=globalThis.fetch;
+ try{
+  globalThis.fetch=function(url,options){assert.equal(this,globalThis);assert.equal(url,env.PRIVATE_X_ACCESS_ISSUER+"/cdn-cgi/access/certs");assert.equal(options.redirect,"manual");assert.equal(options.headers,undefined);return Promise.resolve(Response.json({keys:[jwk]}));};
+  assert.equal(await accessResult(valid,env,{now:1000}),"ok");
+  globalThis.fetch=function(){assert.equal(this,globalThis);return Promise.resolve(new Response(null,{status:302,headers:{Location:"https://other.example/"}}));};
+  assert.equal(await accessResult(valid,env,{now:1000}),"signing_keys_unavailable");
+  globalThis.fetch=function(){throw Error("network unavailable");};
+  assert.equal(await accessResult(valid,env,{now:1000}),"signing_keys_unavailable");
+ }finally{globalThis.fetch=originalFetch;}
  const request=new Request("https://coinoswap-analytics-team.pages.dev/api/private-x",{headers:{Cookie:"CF_Authorization="+valid}});
  assert.equal(await verifyAccess(accessToken(request),env,opts),true);
  assert.equal(await verifyAccess(accessToken(request),{...env,PRIVATE_X_ACCESS_AUD:"wrong"},opts),false);
