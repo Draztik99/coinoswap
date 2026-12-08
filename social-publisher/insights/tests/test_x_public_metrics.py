@@ -43,7 +43,7 @@ class XTests(unittest.TestCase):
             state=collect({'x_direct':state},NOW+timedelta(minutes=30),'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(len(state['attempted_ids']),2)
             self.assertLessEqual(len(reader.call_args.args[0]),2)
-    def test_unmeasured_post_first_and_no_unscheduled_rereads(self):
+    def test_unmeasured_post_first_and_no_premature_rereads(self):
         reader=Mock(return_value={})
         state={'utc_day':'2026-12-07','attempted_ids':['1'],
                'measurements':{'1':{'values':{'impressions':12},'at':NOW.isoformat()}},
@@ -52,7 +52,7 @@ class XTests(unittest.TestCase):
             result=collect({'x_direct':state},NOW,'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(reader.call_args.args[0],['3'])
             self.assertEqual(result['attempted_ids'],['1','3'])
-            result=collect({'x_direct':result},NOW+timedelta(minutes=45),'secret',reader=reader,enabled=True,daily_limit=2)
+            result=collect({'x_direct':result},NOW+timedelta(minutes=15),'secret',reader=reader,enabled=True,daily_limit=2)
             self.assertEqual(reader.call_count,1)
             self.assertEqual(result['status'],'budget_limited')
     def test_yesterday_missing_is_recovered_before_new_posts(self):
@@ -124,7 +124,7 @@ class XTests(unittest.TestCase):
             reader.assert_called_once_with(['1'],'secret',now)
             self.assertEqual(result['measurements']['1']['values']['impressions'],100)
             self.assertEqual(result['attempted_ids'],['2','1'])
-            collect({'x_direct':result},now+timedelta(hours=1),'secret',reader=reader,enabled=True)
+            collect({'x_direct':result},now+timedelta(minutes=15),'secret',reader=reader,enabled=True)
             self.assertEqual(reader.call_count,1)
     def test_weekly_reserved_refresh_even_with_initial_backlog(self):
         now=datetime.fromisoformat('2026-12-13T12:00:00+02:00')
@@ -151,31 +151,45 @@ class XTests(unittest.TestCase):
         with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):
             collect(prior,NOW,'secret',reader=reader,enabled=True)
         self.assertEqual(reader.call_args.args[0],['1'])
-    def test_two_intraday_rereads_reuse_only_today_ids(self):
-        reader=Mock(side_effect=lambda ids,token,now:{i:dict(at=now.isoformat(),values={'impressions':100+now.hour}) for i in ids})
+    def test_half_hourly_rereads_reuse_only_today_ids(self):
+        reader=Mock(side_effect=lambda ids,token,now:{i:dict(at=now.isoformat(),values={'impressions':100+now.hour*60+now.minute}) for i in ids})
         with patch('x_public_metrics.verified_receipts',return_value=[receipt(1),receipt(2),receipt(3)]):
             state=collect({},NOW,'secret',reader=reader,enabled=True)
             self.assertEqual(state['attempted_ids'],['3','2'])
-            state=collect({'x_direct':state},NOW.replace(hour=13),'secret',reader=reader,enabled=True)
-            self.assertEqual(reader.call_args.args[0],['3','2'])
-            self.assertEqual(state['measurements']['3']['values']['impressions'],113)
-            self.assertEqual(set(state['intraday_attempts']),{'13'})
-            state=collect({'x_direct':state},NOW.replace(hour=14),'secret',reader=reader,enabled=True)
-            self.assertEqual(reader.call_count,2)
-            state=collect({'x_direct':state},NOW.replace(hour=16),'secret',reader=reader,enabled=True)
-            self.assertEqual(reader.call_args.args[0],['3','2'])
-            self.assertEqual(state['measurements']['3']['values']['impressions'],116)
-            self.assertEqual(set(state['intraday_attempts']),{'13','16'})
-            for hour in (17,18,20,23):
-                state=collect({'x_direct':state},NOW.replace(hour=hour),'secret',reader=reader,enabled=True)
-            self.assertEqual(reader.call_count,3)
+            for n in range(1,13):
+                moment=NOW+timedelta(minutes=30*n)
+                state=collect({'x_direct':state},moment,'secret',reader=reader,enabled=True)
+                self.assertEqual(reader.call_args.args[0],['3','2'])
+                self.assertEqual(state['measurements']['3']['values']['impressions'],100+moment.hour*60+moment.minute)
+                self.assertEqual(reader.call_count,n+1)
+                state=collect({'x_direct':state},moment+timedelta(minutes=5),'secret',reader=reader,enabled=True)
+                self.assertEqual(reader.call_count,n+1)
+            self.assertEqual(len(state['intraday_attempts']),12)
+            state=collect({'x_direct':state},NOW.replace(hour=18,minute=30),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_count,13)
             self.assertEqual(state['attempted_ids'],['3','2'])
+    def test_legacy_window_migration_and_no_duplicate_after_deploy(self):
+        from x_public_metrics import prior_slots,intraday_slot
+        self.assertEqual(prior_slots({'intraday_attempts':{'13':'2026-12-07T14:10:00+02:00','16':'2026-12-07T16:30:00+02:00'}},'2026-12-07'),
+                         {'14:00':'2026-12-07T14:10:00+02:00','16:30':'2026-12-07T16:30:00+02:00'})
+        self.assertIsNone(intraday_slot(NOW.replace(hour=9,minute=59)))
+        self.assertEqual(intraday_slot(NOW.replace(hour=10)),'10:00')
+        self.assertIsNone(intraday_slot(NOW.replace(hour=18,minute=1)))
+    def test_partial_repeat_stops_additional_refreshes_for_day(self):
+        reader=Mock(return_value={})
+        prior={'x_direct':{'utc_day':'2026-12-07','attempted_ids':['1','2'],'measurements':{'1':{'at':NOW.isoformat(),'values':{'impressions':9}},'2':{'at':NOW.isoformat(),'values':{'impressions':8}}}}}
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1),receipt(2)]):
+            state=collect(prior,NOW.replace(hour=13),'secret',reader=reader,enabled=True)
+            self.assertTrue(state['intraday_blocked'])
+            self.assertEqual(state['measurements']['1']['values']['impressions'],9)
+            collect({'x_direct':state},NOW.replace(hour=14),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_count,1)
     def test_failed_intraday_window_not_retried_and_credit_error_blocks(self):
         reader=Mock(side_effect=HTTPError('https://api.x.com',402,'credits',{},None))
         prior={'x_direct':{'utc_day':'2026-12-07','attempted_ids':['1','2'],'measurements':{'1':{'at':NOW.isoformat(),'values':{'impressions':9}},'2':{'at':NOW.isoformat(),'values':{'impressions':8}}}}}
         with patch('x_public_metrics.verified_receipts',return_value=[receipt(1),receipt(2)]):
             state=collect(prior,NOW.replace(hour=13),'secret',reader=reader,enabled=True)
-            self.assertEqual(set(state['intraday_attempts']),{'13'})
+            self.assertEqual(set(state['intraday_attempts']),{'13:00'})
             self.assertTrue(state['blocked'])
             self.assertEqual(state['measurements']['1']['values']['impressions'],9)
             state=collect({'x_direct':state},NOW.replace(hour=16),'secret',reader=reader,enabled=True)
