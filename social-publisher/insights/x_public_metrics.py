@@ -143,17 +143,13 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             if pid not in known: continue
             try:
                 stamp=datetime.fromisoformat(retained[pid]['at'])
-                if stamp.tzinfo is None or now-stamp<INTRADAY_MIN_AGE: continue
+                if stamp.tzinfo is None or stamp.astimezone(timezone.utc).date().isoformat()!=utc_day or now-stamp<INTRADAY_MIN_AGE: continue
             except (KeyError,TypeError,ValueError): continue
             if count(retained[pid].get('values',{}).get('impressions')) is not None:
                 eligible_repeat.append(pid)
         if eligible_repeat:
             ids=eligible_repeat[:daily_limit]
             refresh_slots[slot]=now.isoformat(timespec='seconds')
-    elif ids and slot:
-        # A new-ID read in the window does not trigger an additional batch
-        # immediately; the subsequent eligible heartbeat may reuse the IDs.
-        pass
     if not ids:
         result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'waiting_for_refresh_window' if refresh else 'no_recent_posts'
         return result
