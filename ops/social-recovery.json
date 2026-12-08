@@ -1,1 +1,5 @@
-{"date_sast":"2026-12-07","mode":"due-only","reason":"Recover missed Monday scheduled Why Swap deliveries"}
+{
+  "date_sast": "2026-12-08",
+  "mode": "due-only",
+  "reason": "Recover missing Tuesday independent Why Swap deliveries; existing receipts and remote reservations remain authoritative"
+}
