@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from publisher import Telegram, preflight, publish, make_caption, SAST, Block
 from market_context import fetch_context, market_caption
 from prepare_rates import COINS, kraken, checked, render, OUTPUT_SIZE
-from posting_slots import slot_for_date
+from posting_slots import slot_for_date, holiday
 
 REPO = Path(__file__).resolve().parents[2]
 BASE = REPO / 'docs/daily-rates'
@@ -19,6 +19,7 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=REPO, stderr=subprocess.DEVNULL, timeout=25, text=True).strip()
 
 def eligible(now):
+    if holiday(now): return False
     h, m = slot_for_date(now.date())
     target = now.replace(hour=h, minute=m, second=0, microsecond=0)
     return target <= now <= now.replace(hour=17, minute=30, second=0, microsecond=0)
