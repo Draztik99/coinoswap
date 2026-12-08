@@ -104,6 +104,8 @@ def linkedin_public_count(token,now,opener=None):
     return {"count":value,"at":now.isoformat(timespec="seconds")}
 
 MANUAL_SOURCE="Buffer Insights owner-supplied observation"
+MANUAL_LINKEDIN_SOURCE="LinkedIn company page owner-supplied observation"
+MANUAL_SOURCES=(MANUAL_SOURCE,MANUAL_LINKEDIN_SOURCE)
 MANUAL_PATH=Path("docs/social-analytics/manual-follower-observations.json")
 
 def manual_observations(now,path=MANUAL_PATH):
@@ -116,12 +118,13 @@ def manual_observations(now,path=MANUAL_PATH):
         for row in data["observations"]:
             if not isinstance(row,dict):continue
             p=row.get("platform")
-            if p not in ("instagram","linkedin") or row.get("account")!="CoinoSwap" or row.get("source")!=MANUAL_SOURCE:continue
+            if p not in ("instagram","linkedin") or row.get("account")!="CoinoSwap" or row.get("source") not in MANUAL_SOURCES:continue
+            if row.get("source")==MANUAL_LINKEDIN_SOURCE and p!="linkedin":continue
             day=row.get("date_sast")
             if not isinstance(day,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",day):continue
             try:at=datetime.strptime(day,"%Y-%m-%d").replace(tzinfo=SAST)
             except ValueError:continue
-            obs=observation({"count":row.get("count"),"at":at.isoformat(),"source":MANUAL_SOURCE},now)
+            obs=observation({"count":row.get("count"),"at":at.isoformat(),"source":row["source"]},now)
             if obs:result.setdefault(p,{})[day]=obs
         return result
     except (OSError,ValueError,TypeError,AttributeError):return {}
@@ -133,8 +136,13 @@ def observation(raw,now):
     except (ValueError,TypeError,KeyError):return None
     if v is None or at.utcoffset() is None or at>now:return None
     result={'count':v,'at':at.astimezone(SAST).isoformat(timespec='seconds')}
-    if raw.get('source')==MANUAL_SOURCE:result['source']=MANUAL_SOURCE
+    if raw.get('source') in MANUAL_SOURCES:result['source']=raw['source']
     return result
+
+def manual_supersedes(new,old):
+    # The latest committed manual record is authoritative for that date.
+    # Never replace an equally dated native observation with a manual one.
+    return new['at']>old['at'] or (new['at']==old['at'] and old.get('source') in MANUAL_SOURCES)
 
 def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=channel_observation,x_account=None,telegram_account=None,instagram_token='',instagram=instagram_public_count,linkedin_token='',linkedin=linkedin_public_count,manual=None):
     now=now.astimezone(SAST);day=now.date().isoformat()
@@ -207,8 +215,8 @@ def collect(previous,now,token,*,allow_reads=False,meta=meta_count,telegram=chan
         # Keep native provider status separate; newer native observations win.
         # The dated manual record uses midnight solely as a date-sort key.
         for key,obs in manual.get(p,{}).items():
-            if key not in daily or obs['at']>daily[key]['at']:daily[key]=obs
-            if not last or obs['at']>last['at']:last=obs
+            if key not in daily or manual_supersedes(obs,daily[key]):daily[key]=obs
+            if not last or manual_supersedes(obs,last):last=obs
         if last:
             key=datetime.fromisoformat(last['at']).date().isoformat()
             if key not in daily or last['at']>=daily[key]['at']:daily[key]=last

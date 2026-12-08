@@ -26,6 +26,25 @@ class AudienceTests(unittest.TestCase):
             later=collect({'audience':state},NOW,'fake',allow_reads=True,instagram_token='fake',instagram=native,meta=Mock(side_effect=ValueError()),telegram=Mock(side_effect=ValueError()),manual=manual)
             self.assertEqual(later['instagram']['latest']['count'],26)
             self.assertNotIn('source',later['instagram']['latest'])
+    def test_same_day_manual_update_replaces_previous_manual_not_native(self):
+        from audience import MANUAL_SOURCE,MANUAL_LINKEDIN_SOURCE,manual_observations
+        import json,tempfile
+        day=NOW.date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'observations.json'
+            row=dict(platform='linkedin',account='CoinoSwap',date_sast=day,count=16,source=MANUAL_SOURCE)
+            path.write_text(json.dumps({'schema':1,'observations':[row]}))
+            old=collect({},NOW,'',manual=manual_observations(NOW,path))
+            self.assertEqual(old['linkedin']['latest']['count'],16)
+            row.update(count=17,source=MANUAL_LINKEDIN_SOURCE)
+            path.write_text(json.dumps({'schema':1,'observations':[row]}))
+            updated=collect({'audience':old},NOW,'',manual=manual_observations(NOW,path))
+            self.assertEqual(updated['linkedin']['latest']['count'],17)
+            self.assertEqual(updated['linkedin']['daily'][day]['count'],17)
+            self.assertEqual(updated['linkedin']['latest']['source'],MANUAL_LINKEDIN_SOURCE)
+            native={'count':18,'at':NOW.isoformat()}
+            newer=collect({'audience':updated},NOW,'',manual=manual_observations(NOW,path),allow_reads=True,linkedin_token='fake',linkedin=Mock(return_value=native),meta=Mock(side_effect=ValueError()),telegram=Mock(side_effect=ValueError()))
+            self.assertEqual(newer['linkedin']['latest']['count'],18)
     def test_once_daily_and_unknown_not_zero(self):
         meta=Mock(return_value={'count':12,'at':NOW.isoformat()})
         telegram=Mock(return_value={'subscribers':344,'at':NOW.isoformat()})
