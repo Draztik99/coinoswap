@@ -14,14 +14,27 @@ RECOVERY_WINDOW=timedelta(days=30)
 REFRESH_AGE=timedelta(hours=24)
 REFRESH_WINDOW=timedelta(days=30)
 EARLY_REFRESH_AGE=timedelta(hours=18)
-# Two additional bounded reads of the SAME already-attempted post IDs.
-# X normally deduplicates resource billing within a UTC day.
-INTRADAY_WINDOWS=((13,16),(16,18))
-INTRADAY_MIN_AGE=timedelta(minutes=60)
-
+# At most one batch per half-hour SAST opportunity; never add billable IDs.
+INTRADAY_MIN_AGE=timedelta(minutes=30)
+MAX_INTRADAY_BATCHES=17
 def intraday_slot(now):
     local=now.astimezone(SAST)
-    return next((str(start) for start,end in INTRADAY_WINDOWS if start<=local.hour<end),None)
+    minute=local.hour*60+local.minute
+    if not 600<=minute<1085: return None
+    return f'{local.hour:02d}:{(local.minute//30)*30:02d}'
+
+def prior_slots(state,utc_day):
+    # Migrate the previous 13/16 window keys using actual attempt timestamps.
+    slots={}
+    raw=state.get('intraday_attempts',{})
+    if not isinstance(raw,dict): raise ValueError('Invalid repeat ledger')
+    for at in raw.values():
+        stamp=datetime.fromisoformat(at)
+        if stamp.tzinfo is None or stamp.astimezone(timezone.utc).date().isoformat()!=utc_day:
+            raise ValueError('Invalid repeat ledger timestamp')
+        slot=intraday_slot(stamp)
+        if slot: slots[slot]=at
+    return slots
 
 
 MAX_RESPONSE=256000
@@ -71,9 +84,11 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     receipts=verified_receipts(docs)
     known={post_id(r):r for r in receipts}
     retained={i:m for i,m in state.get('measurements',{}).items() if i in known and isinstance(m,dict)}
-    refresh_slots={k:v for k,v in state.get('intraday_attempts',{}).items() if k in ('13','16') and isinstance(v,str)} if same and isinstance(state.get('intraday_attempts'),dict) else {}
+    refresh_slots=prior_slots(state,utc_day) if same else {}
     result=dict(utc_day=utc_day,attempted_ids=attempted,measurements=retained,intraday_attempts=refresh_slots,
-                status='disabled',last_attempt=state.get('last_attempt'),blocked=bool(same and state.get('blocked')))
+                status='disabled',last_attempt=state.get('last_attempt'),blocked=bool(same and state.get('blocked')),
+                intraday_blocked=bool(same and state.get('intraday_blocked')))
+    # An absent or malformed ledger must never authorize a speculative repeat.
     if not enabled or not token:
         result['status']='not_configured' if enabled else 'disabled'
         return result
@@ -137,7 +152,10 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     # reuse only verified IDs already attempted TODAY. A failed attempt consumes
     # the window too; never spin, add new IDs, or cross the UTC billing boundary.
     slot=intraday_slot(now)
-    if not ids and slot and slot not in refresh_slots and same:
+    if not ids and slot and slot not in refresh_slots and same and not result['intraday_blocked'] and len(refresh_slots)<MAX_INTRADAY_BATCHES:
+        if state.get('last_attempt') and now-datetime.fromisoformat(state['last_attempt'])<INTRADAY_MIN_AGE:
+            result['status']=state.get('status','waiting')
+            return result
         eligible_repeat=[]
         for pid in dict.fromkeys(attempted):
             if pid not in known: continue
@@ -153,6 +171,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     if not ids:
         result['status']='budget_limited' if len(attempted)>=daily_limit else 'already_sampled' if eligible else 'waiting_for_sample_age' if missing else 'waiting_for_refresh_window' if refresh else 'no_recent_posts'
         return result
+    repeating=bool(slot and refresh_slots.get(slot)==now.isoformat(timespec='seconds'))
     result['last_attempt']=now.isoformat(timespec='seconds')
     try:
         data=reader(ids,token,now)
@@ -171,10 +190,13 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
                 else:times[k]=old.get('metric_observed_at',{}).get(k) or old.get('at')
             retained[pid]={'values':values,'at':at,'metric_observed_at':times}
         result['status']='ok' if all(pid in data and count(data[pid].get('values',{}).get('impressions')) is not None for pid in ids) else 'partial'
+        if repeating and result['status']!='ok': result['intraday_blocked']=True
     except HTTPError as e:
+        if repeating: result['intraday_blocked']=True
         result['status']='http_'+str(e.code)
         result['blocked']=e.code in (401,402,403,429)
     except Exception:
+        if repeating: result['intraday_blocked']=True
         result['status']='unavailable'
     return result
 def apply(rows,state,receipts):
