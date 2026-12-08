@@ -29,6 +29,18 @@ class IndependentWakeupTests(unittest.TestCase):
                 self.assertIn("github.event_name != 'schedule' && github.event_name != 'workflow_run' && steps.recovery.outputs.active != 'true'",source)
                 self.assertIn("(github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'",source)
                 self.assertIn('receipt',source.lower())
+    def test_facebook_backup_keeps_prewarm_and_receipt_gate(self):
+        source=(ROOT/'.github/workflows/why-swap.yml').read_text()
+        self.assertIn('workflow_run:',source)
+        self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository",source)
+        self.assertIn("github.event.workflow_run.head_branch == 'main'",source)
+        self.assertIn('time(10,10)<=now.time()<time(12,30)',source)
+        self.assertIn("receipt.get('verification')=='META_PAGE_PHOTO_READBACK'",source)
+        self.assertIn("steps.clock_due.outputs.due == 'true'",source)
+        self.assertIn("vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true'",source)
+        self.assertIn('why_swap_reconcile.py',source)
+        self.assertIn('why_swap.py publish --commit-sha',source)
+        self.assertIn('cancel-in-progress: false',source)
     def test_telegram_daily_retains_strict_existing_slot(self):
         source=(ROOT/'.github/workflows/telegram-daily-independent.yml').read_text()
         self.assertIn('target <= now <= now.replace(hour=17,minute=30',source)
