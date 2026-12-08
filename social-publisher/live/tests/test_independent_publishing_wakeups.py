@@ -60,8 +60,7 @@ class IndependentWakeupTests(unittest.TestCase):
         import re
         daily=(ROOT/'.github/workflows/telegram-daily-independent.yml').read_text()
         campaigns=(ROOT/'.github/workflows/telegram-campaign-independent.yml').read_text()
-        group=lambda s:re.search(r'(?m)^  group: (\S+)
-,s).group(1)
+        group=lambda s:re.search(r'(?m)^  group: (\S+)$',s).group(1)
         self.assertNotEqual(group(daily),group(campaigns))
         self.assertIn('and not holiday(now)',daily)
         for path in ('daily_independent.py','campaign_independent.py'):
