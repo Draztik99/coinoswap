@@ -56,4 +56,41 @@ class IndependentWakeupTests(unittest.TestCase):
                      "docs/weekly-gainers/facebook-publications", "steps.clock_due.outputs.due == 'true'",
                      "COINOSWAP_FB_WEEKLY_GAINERS_PAUSED != 'true'", "weekly_gainers.py gate", "weekly_gainers.py publish"):
             self.assertIn(text,source)
+    def test_telegram_daily_and_campaign_pending_runs_cannot_replace_each_other(self):
+        import re
+        daily=(ROOT/'.github/workflows/telegram-daily-independent.yml').read_text()
+        campaigns=(ROOT/'.github/workflows/telegram-campaign-independent.yml').read_text()
+        group=lambda s:re.search(r'(?m)^  group: (\S+)
+,s).group(1)
+        self.assertNotEqual(group(daily),group(campaigns))
+        self.assertIn('and not holiday(now)',daily)
+        for path in ('daily_independent.py','campaign_independent.py'):
+            code=(ROOT/'social-publisher/telegram'/path).read_text()
+            self.assertIn('refs/tags/',code)
+            self.assertIn('ls-remote',code)
+
+    def test_daily_facebook_failed_clock_can_wake_but_not_bypass_fresh_slot(self):
+        s=(ROOT/'.github/workflows/daily-rates.yml').read_text()
+        for marker in ("workflow_run:", "types: [completed]", "github.event.workflow_run.head_repository.full_name == github.repository",
+                       "github.event.workflow_run.head_branch == 'main'", "github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'",
+                       "python daily-rates/should_prepare.py", "python daily-rates/wait_until_prepare.py",
+                       "vars.COINOSWAP_FB_DAILY_PAUSED != 'true'", "steps.slot.outputs.resume == 'true'",
+                       "wait_for_rates_target.py", "publish_cli.py --publish", "facebook-daily-verified-result-"):
+            self.assertIn(marker,s)
+        self.assertNotIn("github.event.workflow_run.conclusion == 'success'",s)
+        self.assertEqual(s.count('publish_cli.py --publish'),1)
+
+    def test_weekly_clock_failure_does_not_disable_backup(self):
+        s=(ROOT/'.github/workflows/weekly-top-gainers.yml').read_text()
+        self.assertNotIn("github.event.workflow_run.conclusion == 'success'",s)
+        self.assertIn("steps.clock_due.outputs.due == 'true'",s)
+
+    def test_recovery_git_retry_is_before_send_and_requires_manual_approval(self):
+        s=(ROOT/'.github/workflows/facebook-same-day-recovery.yml').read_text()
+        self.assertNotIn('\n  schedule:',s)
+        self.assertIn("inputs.approval == 'I_APPROVE_FRESH_COINOSWAP_DAILY_RATES_POST'",s)
+        self.assertLess(s.index('for attempt in 1 2 3'),s.index('publish_cli.py --publish'))
+        self.assertEqual(s.count('publish_cli.py --publish'),1)
+        self.assertNotIn('git push --force',s)
+
 if __name__=='__main__':unittest.main()

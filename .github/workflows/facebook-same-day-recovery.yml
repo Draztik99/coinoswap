@@ -99,10 +99,21 @@ jobs:
             exit 2
           fi
           git commit -m "Fresh same-day Facebook rescue source $day (NO POST)"
-          # If main advanced, fail closed. NEVER overwrite the prior image,
-          # force push or retry Facebook publishing.
-          git push origin HEAD:main
-          echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # Retry only a non-conflicting Git sync before any POST.
+          # A conflict or expired quote remains fail-closed in the existing gates.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo '::error::Recovery source not persisted; no post attempted.'
+          exit 1
       - name: Wait for fresh recovery target (NO POST)
         run: |
           day=$(TZ=Africa/Johannesburg date +%F)

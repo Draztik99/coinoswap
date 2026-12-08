@@ -8,6 +8,11 @@ on:
     # GitHub schedule is best-effort, not guaranteed; fail closed if late.
     - cron: "*/5 9-11 * * *"
     - cron: "0,5,10,15,20,25,30,35 12 * * *"
+  workflow_run:
+    # Clock wakeup is independent of publication; failed heartbeat exports also wake the slot gate.
+    workflows: ['CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       emergency:
@@ -27,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish-facebook:
-    if: github.ref == 'refs/heads/main' && github.repository == 'Draztik99/coinoswap'
+    if: github.ref == 'refs/heads/main' && github.repository == 'Draztik99/coinoswap' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
     environment: facebook-live
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -59,7 +64,7 @@ jobs:
       - name: Hold pre-warmed runner until strict fresh-price window (NO POST)
         # Manual emergency recovery uses a new 3-minute target and must not wait
         # for the randomized scheduled window; generator safety is unchanged.
-        if: steps.slot.outputs.selected == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && inputs.emergency == false))
+        if: steps.slot.outputs.selected == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && inputs.emergency == false))
         run: python daily-rates/wait_until_prepare.py
       - name: Generate validated assets — NEVER publish
         if: steps.slot.outputs.selected == 'true'
@@ -101,7 +106,7 @@ jobs:
 
       - name: Select immutable eligible source for delivery
         id: source
-        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && inputs.emergency == false)) && vars.COINOSWAP_FB_DAILY_PAUSED != 'true' && (steps.save.outputs.asset_generated == 'true' || steps.slot.outputs.resume == 'true')
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.backup_trigger == true && inputs.emergency == false)) && vars.COINOSWAP_FB_DAILY_PAUSED != 'true' && (steps.save.outputs.asset_generated == 'true' || steps.slot.outputs.resume == 'true')
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Wait for the official SAST publication time (NO POST)
         if: steps.source.outputs.sha != ''
@@ -145,3 +150,14 @@ jobs:
           done
           echo "Receipt push unsuccessful; Facebook may ALREADY be live. Do not retry publishing." >&2
           exit 1
+
+      - name: Retain verified result for read-only receipt recovery (NO POST)
+        if: always() && steps.source.outputs.sha != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: facebook-daily-verified-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/coinoswap_fb_verified_result.json
+            docs/daily-rates/facebook-publications/*.json
+          if-no-files-found: ignore
+          retention-days: 14
