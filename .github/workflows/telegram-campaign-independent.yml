@@ -13,6 +13,11 @@ on:
       - '.github/workflows/telegram-campaign-independent.yml'
       - 'social-publisher/telegram/campaign_independent.py'
       - 'social-publisher/telegram/tests/test_campaign_independent.py'
+  workflow_run:
+    # Independent clock wakeup; never depend on Facebook publication success.
+    workflows: ['CoinoSwap Why Swap independent clock', 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   campaigns:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_TELEGRAM_PAUSED != 'true'
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_TELEGRAM_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && ((github.event.workflow_run.name == 'CoinoSwap Why Swap independent clock' && github.event.workflow_run.event == 'push') || (github.event.workflow_run.name == 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,25 +67,25 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
           PY
       - name: Install approved renderer dependencies
-        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        if: (github.event_name != 'schedule' && github.event_name != 'workflow_run') || steps.due.outputs.due == 'true'
         run: |
           if [ ! -f /usr/share/fonts/truetype/lato/Lato-Black.ttf ]; then
             sudo apt-get update -qq && sudo apt-get install -y fonts-lato
           fi
           pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
       - name: Verify independent campaign code and approved artwork (NO POST)
-        if: github.event_name != 'schedule' || steps.due.outputs.due == 'true'
+        if: (github.event_name != 'schedule' && github.event_name != 'workflow_run') || steps.due.outputs.due == 'true'
         run: |
           python -m py_compile social-publisher/telegram/campaign_independent.py
           python -m unittest discover -s social-publisher/telegram/tests -v
       - name: Verify Telegram connection only for deployment or manual runs (NO POST)
-        if: github.event_name != 'schedule' && steps.recovery.outputs.active != 'true'
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_run' && steps.recovery.outputs.active != 'true'
         env:
           COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
           COINOSWAP_TELEGRAM_CHAT_ID: '@coinoswap'
         run: python social-publisher/telegram/publisher.py --preflight
       - name: Generate and deliver Telegram campaigns independently
-        if: (github.event_name == 'schedule' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
         env:
           COINOSWAP_TELEGRAM_BOT_TOKEN: ${{ secrets.COINOSWAP_TELEGRAM_BOT_TOKEN }}
         run: |
@@ -88,7 +93,7 @@ jobs:
           git config user.email 'coinoswap-telegram@users.noreply.github.com'
           python social-publisher/telegram/campaign_independent.py
       - name: Persist verified campaign receipts (NO RESEND)
-        if: always() && (github.event_name == 'schedule' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
         run: |
           set -euo pipefail
           git add --all -- 'docs/*/telegram-publications/*.json' || true
@@ -104,7 +109,7 @@ jobs:
           echo '::error::Receipt persistence failed; inspect channel before any resend.'
           exit 1
       - name: Retain verified receipts
-        if: always() && (github.event_name == 'schedule' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_run' || steps.recovery.outputs.active == 'true') && steps.due.outputs.due == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: telegram-campaign-receipts
