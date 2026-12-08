@@ -1,0 +1,18 @@
+{
+  "coin_key": "05-XLM",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "b3faafe0345ae55868bdc0b373eaa58a85900b1ed209e6a6f110236da329e8cd",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "05-XLM"
+  },
+  "caption": "Why swap Stellar Lumens ($XLM) on CoinoSwap?\n\n✅ We provide No-KYC options\n✅ Compare exchange offers in one place\n✅ No CoinoSwap account needed\n✅ Privacy swap routes available\n\nhttps://www.coinoswap.com/\n#CoinoSwap\n\nhttps://x.com/CoinoSwap/status/2129868067475706206",
+  "ticker": "XLM",
+  "coin_name": "Stellar Lumens",
+  "related_post_url": "https://x.com/CoinoSwap/status/2129868067475706206",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-08",
+  "mode": "INDEPENDENT_X",
+  "image_sha256": "b3faafe0345ae55868bdc0b373eaa58a85900b1ed209e6a6f110236da329e8cd"
+}
