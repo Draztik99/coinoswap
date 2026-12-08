@@ -26,7 +26,7 @@
    put("px-status",problem||(state?.state==="ok"?"Last successful sample: "+stamp(state.collected_at):states[state?.state]||"Private sample unavailable or stale"));
  }
  async function load(){
-   if(busy)return;busy=true;
+   if(busy||document.hidden)return;busy=true;
    try{
      const res=await fetch("/api/private-x",{credentials:"same-origin",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
      if(!res.ok){if(res.status===401||res.status===403){rows=[];state=null;}const error=await res.json().catch(()=>({}));const labels={report_configuration:"Private report configuration unavailable",session_missing:"Access session missing",session_invalid:"Access session invalid",session_application_mismatch:"Access application mismatch",signing_keys_unavailable:"Access verification unavailable",signing_key_unavailable:"Access signing key not available",store_report_disabled:"Private Worker report is disabled",store_not_ready:"Private store not ready",store_unavailable:"Private store unavailable"};problem=labels[error.reason]||"Private report unavailable";render();return;}
@@ -36,5 +36,6 @@
    }catch{problem="Private report unavailable · last authorized observations retained";render();}finally{busy=false;}
  }
  period?.addEventListener("change",render);channel?.addEventListener("change",render);
- load();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
+ // Read only the authenticated stored report; this endpoint cannot invoke collection.
+ load();setInterval(load,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
 })();

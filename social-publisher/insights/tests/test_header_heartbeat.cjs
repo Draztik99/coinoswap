@@ -15,7 +15,7 @@ async function run({age=0,fail=false,older=false,account=false,telegram=false,bu
   data.platforms.x.last_metrics=new Date(Date.now()-8*3600000).toISOString();
   data.platforms.x.posts=3;data.platforms.x.measured=2;
   data.checks={x:{at:new Date(Date.now()-6*3600000).toISOString(),status:"ok"}};
-  data.x_direct={utc_day:new Date().toISOString().slice(0,10),daily_limit:2,attempted_ids:["1","2"],budget_evaluated_at:data.generated_at};
+  data.x_direct={utc_day:new Date().toISOString().slice(0,10),daily_limit:2,attempted_ids:["1","2"],historical_sampling_enabled:false,budget_evaluated_at:data.generated_at};
  }
  if(audience){
   for(const n of names)for(const field of ["count","growth","status"])ids["audience-"+field+"-"+n]={textContent:""};
@@ -96,7 +96,7 @@ test('newer feed coverage uses reconciled post inventory',async()=>{const ids=aw
 
 test('platform audience cards show verified counts, actual growth and explicit unavailable data',async()=>{const ids=await run({audience:true});assert.equal(ids["audience-count-facebook"].textContent,"12");assert.equal(ids["audience-growth-facebook"].textContent,"30-day growth: -3");assert.equal(ids["audience-count-telegram"].textContent,"344");assert.equal(ids["audience-growth-telegram"].textContent,"30-day growth: 0");assert.equal(ids["audience-count-x"].textContent,(2901).toLocaleString("en-ZA"));assert.equal(ids["audience-count-instagram"].textContent,"N/A");assert.equal(ids["audience-status-linkedin"].textContent,"Provider does not expose count");});
 
-test('current local budget check does not pretend provider data was refreshed',async()=>{const ids=await run({budget:true});assert.equal(ids["health-x"].textContent,"Budget-limited sample");assert.match(ids["hb-x"].textContent,/Budget checked:.*Last collector check:/);});
+test('current local budget check does not pretend provider data was refreshed',async()=>{const ids=await run({budget:true});assert.equal(ids["health-x"].textContent,"Budget-limited sample");assert.match(ids["hb-x"].textContent,/Budget checked:.*Last collector check:/);assert.match(ids["hb-x"].textContent,/Historical paid sampling paused/);});
 test('stale local budget evaluation does not hide overdue collection',async()=>{const ids=await run({budget:true,age:90});assert.equal(ids["health-x"].textContent,"Collection overdue");});
 
 test('heartbeat uses a unique request URL and no-store cache mode',async()=>{const ids=await run();assert.match(ids.requests[0].url,/heartbeat\.json\?refresh=\d+$/);assert.equal(ids.requests[0].opts.cache,'no-store');});
