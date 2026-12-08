@@ -57,7 +57,7 @@ function siWindow(){
 }
 const exposureFields={facebook:"views",instagram:"views",telegram:"views",linkedin:"impressions",x:"impressions"};
 function exposureValue(p){const field=exposureFields[p.platform];return field==="impressions"?p.impressions:p.metrics?.views;}
-function exposureLabel(p){const v=exposureValue(p);return integer(v)?fmt(v)+" "+exposureFields[p.platform]:Date.now()-Date.parse(p.published_at_sast)<86400000?"Pending":"Unavailable";}
+function exposureLabel(p){const v=exposureValue(p),unit=exposureFields[p.platform];return integer(v)?fmt(v)+" "+(v===1?unit.slice(0,-1):unit):Date.now()-Date.parse(p.published_at_sast)<(p.platform==="linkedin"?48:24)*3600000?"Pending":"Unavailable";}
 function exposureSummary(rows,selected){
  const groups=["views","impressions"].filter(k=>selected==="all"||exposureFields[selected]===k).map(k=>[k,siSum(rows.filter(p=>exposureFields[p.platform]===k),k)]);
  const measured=groups.filter(([k,m])=>m.available);
@@ -333,6 +333,7 @@ function renderSystemHealth(d){
  siText("live-collection-times",collectionTimes.join(" | "));
  const label=attention?"Analytics: "+attention+" sources need attention":"Analytics: checks current";
  for(const id of ["header-collection","health-collection"]){const el=document.getElementById(id);if(el){el.textContent=label;el.className=(id==="header-collection"?"header-chip ":"")+(attention?"collection-warn":"collection-good");}}
+ if(Array.isArray(d.elapsed_unverified)){const missing=d.elapsed_unverified.filter(p=>platforms.includes(p?.platform)&&["daily_rates","why_swap","weekly_gainers"].includes(p?.campaign));siText("elapsed-unverified",fmt(missing.length)+" elapsed planned deliveries without a verified receipt today (may include pauses or exhausted queues)."+(missing.length?" "+missing.map(p=>p.platform+" / "+p.campaign.replaceAll("_"," ")).join("; "):""));}
  if(Array.isArray(d.delivery))siText("health-publishing","Publishing receipts: "+fmt(d.delivery[0])+" verified today · "+fmt(d.delivery[1])+" recorded failures · "+fmt(d.delivery[2])+" pending (failure coverage limited)");
 }
 function healthUnavailable(){const timestamps=document.getElementById("live-collection-times");if(timestamps&&!timestamps.textContent.startsWith("Live feed unavailable"))timestamps.textContent="Live feed unavailable — "+timestamps.textContent;const tg=document.getElementById("tg-subscriber-status");if(tg)tg.textContent="Feed unavailable · last observation retained";siText("header-collection","Collection status unverified");siText("health-collection","Feed unavailable; last collection status retained");}

@@ -19,9 +19,9 @@
    put("px-all",all.length?fmt(sum(all,"all_url_clicks")):"N/A");
    put("px-site",site.length?fmt(sum(site,"website_link_clicks")):"N/A");
    put("px-ctr",ratio.length?(100*sum(ratio,"website_link_clicks")/sum(ratio,"impressions")).toFixed(2)+"%":"N/A");
-   put("px-all-note",all.length+" / "+filtered.length+" sampled posts measured");
-   put("px-site-note",site.length+" / "+filtered.length+" sampled posts attributable");
-   put("px-ctr-note",ratio.length+" posts with matched impressions");
+   put("px-all-note",filtered.length?all.length+" / "+filtered.length+" sampled posts measured":"No verified sample in this period");
+   put("px-site-note",filtered.length?site.length+" / "+filtered.length+" sampled posts attributable":"No verified sample in this period");
+   put("px-ctr-note",filtered.length?ratio.length+" posts with matched impressions":"No verified sample in this period");
    const states={not_collected:"No private sample collected yet",disabled:"Private collection disabled",reauthorization_required:"Owner authorization requires renewal",daily_limit:"Daily sampling limit reached",x_http_401:"Owner authorization rejected",x_http_402:"API credit limit",x_http_403:"Provider access denied",x_http_429:"Provider rate limit",collection_unavailable:"Private collection unavailable"};
    put("px-status",problem||(state?.state==="ok"?"Last successful sample: "+stamp(state.collected_at):states[state?.state]||"Private sample unavailable or stale"));
  }
@@ -29,7 +29,7 @@
    if(busy)return;busy=true;
    try{
      const res=await fetch("/api/private-x",{credentials:"same-origin",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
-     if(!res.ok){const error=await res.json().catch(()=>({}));const labels={report_configuration:"Private report configuration unavailable",session_missing:"Access session missing",session_invalid:"Access session invalid",session_application_mismatch:"Access application mismatch",signing_keys_unavailable:"Access verification unavailable",store_not_ready:"Private store not ready",store_unavailable:"Private store unavailable"};problem=labels[error.reason]||"Private report unavailable";render();return;}
+     if(!res.ok){if(res.status===401||res.status===403){rows=[];state=null;}const error=await res.json().catch(()=>({}));const labels={report_configuration:"Private report configuration unavailable",session_missing:"Access session missing",session_invalid:"Access session invalid",session_application_mismatch:"Access application mismatch",signing_keys_unavailable:"Access verification unavailable",store_not_ready:"Private store not ready",store_unavailable:"Private store unavailable"};problem=labels[error.reason]||"Private report unavailable";render();return;}
      const d=await res.json();if(d.schema!==1||!Array.isArray(d.rows)||d.rows.length>2000)throw Error("invalid");
      rows=d.rows.filter(p=>/^\d{1,25}$/.test(p.id)&&Number.isFinite(Date.parse(p.created_at)));
      state=d.status;problem=null;render();

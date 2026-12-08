@@ -47,4 +47,13 @@ class IndependentWakeupTests(unittest.TestCase):
         self.assertIn('not receipt.exists()',source)
         self.assertIn('daily_independent.py',source)
 
+    def test_weekly_facebook_clock_cannot_bypass_window_or_receipts(self):
+        source=(ROOT/'.github/workflows/weekly-top-gainers.yml').read_text()
+        for text in ("workflow_run:", "github.event.workflow_run.head_repository.full_name == github.repository",
+                     "github.event.workflow_run.head_branch == 'main'",
+                     "github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'",
+                     "time(14,35)<=now.time()<time(17,0)", "not holiday(now)",
+                     "docs/weekly-gainers/facebook-publications", "steps.clock_due.outputs.due == 'true'",
+                     "COINOSWAP_FB_WEEKLY_GAINERS_PAUSED != 'true'", "weekly_gainers.py gate", "weekly_gainers.py publish"):
+            self.assertIn(text,source)
 if __name__=='__main__':unittest.main()

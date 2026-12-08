@@ -74,7 +74,7 @@ def read(ids,token,now,opener=None):
         raw=response.read(MAX_RESPONSE+1)
     if len(raw)>MAX_RESPONSE: raise ValueError('Oversized response')
     return parse(json.loads(raw),ids,now)
-def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=MAX_DAILY_IDS):
+def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=MAX_DAILY_IDS,allow_history=True):
     """Limit distinct attempted IDs per UTC day; preserve previous verified public counts."""
     if type(daily_limit) is not int or not 1<=daily_limit<=MAX_DAILY_IDS: raise ValueError('Invalid daily limit')
     previous=previous or {}
@@ -134,7 +134,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     # consume tomorrow's allowance during the overnight UTC reset.
     today=[r for r in due if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
     eligible=today
-    if local.hour>=18 and intraday_slot(now) is None:
+    if allow_history and local.hour>=18 and intraday_slot(now) is None:
         older=[r for r in due if r not in today]
         candidates=early+refresh
         if local.weekday()==6 and not attempted and candidates:
@@ -161,6 +161,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         eligible_repeat=[]
         for pid in dict.fromkeys(attempted):
             if pid not in known: continue
+            if not allow_history and datetime.fromisoformat(known[pid]['published_at_sast']).astimezone(SAST).date()!=local.date(): continue
             try:
                 stamp=datetime.fromisoformat(retained[pid]['at'])
                 if stamp.tzinfo is None or stamp.astimezone(timezone.utc).date().isoformat()!=utc_day or now-stamp<INTRADAY_MIN_AGE: continue

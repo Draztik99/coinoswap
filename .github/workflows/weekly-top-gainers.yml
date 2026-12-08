@@ -5,6 +5,10 @@ on:
     - cron: '40,45,50,55 12 * * 5'
     - cron: '*/10 13-14 * * 5'
     - cron: '0 15 * * 5'
+  workflow_run:
+    workflows: ['CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       approval:
@@ -24,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   weekly-gainers:
-    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WEEKLY_GAINERS_PAUSED != 'true'
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_WEEKLY_GAINERS_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     environment: facebook-live
     timeout-minutes: 35
@@ -52,12 +56,30 @@ jobs:
           active=now.weekday()==4 and data.get('date_sast')==now.date().isoformat() and data.get('mode')=='due-only'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('active='+str(active).lower()+'\n')
           PY
+      - name: Independent clock due-window and receipt check (NO POST)
+        id: clock_due
+        if: github.event_name == 'workflow_run'
+        run: |
+          python - <<'PY'
+          import os,sys
+          from datetime import datetime,time
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          sys.path.insert(0,'social-publisher')
+          from schedule_policy import holiday
+          now=datetime.now(ZoneInfo('Africa/Johannesburg'))
+          due=(now.weekday()==4 and not holiday(now) and time(14,35)<=now.time()<time(17,0)
+               and not (Path('docs/weekly-gainers/facebook-publications')/(now.date().isoformat()+'.json')).exists())
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
+          PY
       - name: Install existing rendering dependencies
+        if: github.event_name != 'workflow_run' || steps.clock_due.outputs.due == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y fonts-lato
           pip install -r daily-rates/requirements.txt
       - name: Validate selection and rendering offline
+        if: github.event_name != 'workflow_run' || steps.clock_due.outputs.due == 'true'
         run: python -m unittest discover -s weekly-gainers -p 'test_*.py'
       - name: Read-only deployment readiness (push and unapproved manual runs)
         if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')) && steps.recovery.outputs.active != 'true'
@@ -75,7 +97,7 @@ jobs:
           path: docs/weekly-gainers/
       - name: Check slot and durable reservation
         id: gate
-        if: github.event_name == 'schedule' || env.MANUAL == 'true' || steps.recovery.outputs.active == 'true'
+        if: (github.event_name == 'schedule' || env.MANUAL == 'true' || steps.recovery.outputs.active == 'true' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || steps.clock_due.outputs.due == 'true')
         run: |
           if [ "$MANUAL" = true ]; then
             python weekly-gainers/weekly_gainers.py gate --manual
