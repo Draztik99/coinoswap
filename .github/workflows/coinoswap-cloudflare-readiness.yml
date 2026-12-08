@@ -36,7 +36,7 @@ on:
       - "social-publisher/insights/heartbeat.js"
       - "social-publisher/insights/heartbeat.py"
       - "social-publisher/insights/audience.py"
-      - "social-publisher/insights/tests/test_audience.py"
+      - "social-publisher/insights/tests/**"
       - "social-publisher/insights/x_public_metrics.py"
       - "social-publisher/insights/tests/test_x_public_metrics.py"
       - "social-publisher/insights/budgeted_buffer.py"
