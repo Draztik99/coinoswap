@@ -157,6 +157,9 @@ def source_for(repo, series, receipt, now, upstream_run, *, caption_formatter=ma
 
 
 def publish(repo, api, chat, series, receipt, source, now):
+    from schedule_policy import holiday, repeat_allowed
+    if holiday(now): raise Block('holiday blackout')
+    if series=='why-swap' and not repeat_allowed(Path(repo)/'docs/why-swap',source[0]['coin_key'],now.date()): raise Block('Why Swap repeat cooldown')
     audit, image, caption = source
     day = receipt['date_sast']
     folder = repo / f'docs/{series}/telegram-publications'
