@@ -27,6 +27,10 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(c.campaign_index(date(2026,12,21),14),13)
         self.assertIsNone(c.campaign_index(date(2026,12,22),14))
         self.assertIsNone(c.campaign_index(date(2026,12,12),14))
+        self.assertIsNone(c.campaign_index(date(2026,12,25),19))
+        self.assertEqual(c.campaign_index(date(2026,12,28),19),17)
+        self.assertEqual(c.campaign_index(date(2026,12,29),19),18)
+        self.assertIsNone(c.campaign_index(date(2027,1,1),19))
     def test_approved_monday_artwork_and_footer(self):
         # Real approved source renderer; no Facebook or Telegram calls.
         from why_swap import QUEUE, approved_artwork

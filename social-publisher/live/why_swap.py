@@ -16,6 +16,7 @@ from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
 from receipts import facebook_verify_spec, verify_facebook_photo
 from tag_ledger import TagReservation, ReservationBlocked
 from why_swap_artwork import render_variant
+from schedule_policy import holiday, repeat_allowed
 
 ROOT = Path("docs/why-swap")
 APPROVAL = "I_APPROVE_COINOSWAP_WHY_SWAP_FB"
@@ -37,6 +38,11 @@ QUEUE = (
  ("USDT","Tether","For your next USDT swap, explore exchange offers together instead of searching separately."),
  ("DCR","Decred","Exploring DCR? Compare available exchange offers for your next swap without searching across multiple platforms."),
  ("LTC","Litecoin","Ready to swap LTC? Explore available offers together and choose a route that suits you."),
+ ("ARRR","Pirate Chain","Explore available Pirate Chain swap routes side by side."),
+ ("ALGO","Algorand","Compare available Algorand swap offers before choosing a route."),
+ ("DOGE","Dogecoin","Explore available Dogecoin exchange offers in one place."),
+ ("NEAR","NEAR Protocol","Compare available NEAR Protocol swap routes without switching platforms."),
+ ("CC","Canton","Explore available Canton swap options before choosing an offer."),
 )
 class Block(RuntimeError): pass
 
@@ -167,7 +173,8 @@ def next_coin(root, day):
             raise Block("invalid or duplicate series receipt")
         if datetime.strptime(published,"%Y-%m-%d").date().isoformat()!=published: raise Block("bad receipt date")
         seen_days.add(published)
-    return None if day in seen_days else selected
+    if day in seen_days or selected is None or holiday(day): return None
+    return selected if repeat_allowed(root,coin_key(selected),day) else None
 
 # No runtime image generator or substitute design is permitted.
 # The exact visually reviewed PNG bytes are copied unchanged.
@@ -327,7 +334,7 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
     target=now.replace(hour=10,minute=30,second=0,microsecond=0)
     def in_window():
         current=clock()
-        return current.date().isoformat()==day and (manual or (current.weekday()<5 and 0<=(current-target).total_seconds()<=7200))
+        return not holiday(current) and current.date().isoformat()==day and (manual or (current.weekday()<5 and 0<=(current-target).total_seconds()<=7200))
     if not in_window(): raise Block("outside authorized publication window")
     opener=opener or build_opener(ProxyHandler({}),HTTPSHandler(context=ssl.create_default_context()),_RejectRedirects())
     confirm_page_token_identity(_get_json(opener,GRAPH_ME_URL,token,allowed={GRAPH_ME_URL}))
@@ -375,6 +382,9 @@ def main():
     parser.add_argument("--commit-sha",default="")
     args=parser.parse_args()
     now=datetime.now(SAST)
+    if holiday(now):
+        print("Holiday blackout; no Why Swap publication")
+        return 0
     if args.mode=="prepare":
         target=now.replace(hour=10,minute=30,second=0,microsecond=0)
         if not args.manual and now.weekday()<5 and now > target+timedelta(hours=2) and next_coin(ROOT,now.date().isoformat()) is not None:

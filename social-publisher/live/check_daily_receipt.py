@@ -95,9 +95,10 @@ def inspect(day: str, root: Path = SOURCE) -> dict:
 def main() -> int:
     sys.path.insert(0,str(Path(__file__).resolve().parents[2] / "daily-rates"))
     from check_source import latest_due_day
-    from posting_slots import slot_for_date
+    from posting_slots import slot_for_date, holiday
     now = datetime.now(SAST)
     if "--slot" in sys.argv:
+        if holiday(now): return 0
         h, m = slot_for_date(now.date())
         if not 180 <= (now-now.replace(hour=h,minute=m,second=0,microsecond=0)).total_seconds() < 1800:
             return 0

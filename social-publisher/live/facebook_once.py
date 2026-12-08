@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 
 from asset_reader import SAST, ValidatedAsset
+from schedule_policy import holiday
 from contracts import ContractRejected, META_API_VERSION, facebook_page_photo
 from facebook_health import GRAPH_ME_URL, _RejectRedirects, _safe_token
 from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
@@ -113,6 +114,7 @@ def publish_once(
             raise ValueError("clock not timezone-aware")
         target = datetime.fromisoformat(asset.target_sast).astimezone(SAST)
         current = now.astimezone(SAST)
+        if holiday(current): return DeliveryResult('BLOCKED','holiday blackout')
         if (asset.date_sast != current.date().isoformat()
                 or target.date().isoformat() != asset.date_sast
                 or not 0 <= (current - target).total_seconds() <= 60):

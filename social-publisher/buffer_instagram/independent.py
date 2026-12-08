@@ -10,11 +10,13 @@ import sys
 from publisher import ROOT, SAST, Buffer, Block, publish
 from market_context import fetch_context
 from prepare_rates import COINS, kraken, render, OUTPUT_SIZE
-from posting_slots import slot_for_date
+from posting_slots import slot_for_date, holiday
+from schedule_policy import repeat_allowed
 
 sys.path.insert(0, str(ROOT / 'weekly-gainers'))
 
 def due_series(now):
+    if holiday(now): return []
     h, m = slot_for_date(now.date())
     slots = [('daily-rates', h, m, True), ('why-swap', 10, 30, now.weekday() < 5),
              ('weekly-gainers', 15, 0, now.weekday() == 4)]
@@ -92,6 +94,7 @@ def why(now, folder):
     if index == len(QUEUE):
         print('Instagram Why Swap queue complete')
         return None
+    if not repeat_allowed(base,coin_key(index),day): return None
     png, brand = approved_artwork(base, index)
     return dict(coin_key=coin_key(index), brand=brand, caption=caption(index,day,platform='instagram'),
                 cta_text=select_cta(now.date(),'instagram','why-swap')), png, None

@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from asset_reader import SAST, AssetRejected, fetch_pinned_pair, validate_asset_pair
 from facebook_once import publish_once, APPROVAL_PHRASE
 from tag_ledger import TagReservation
+from schedule_policy import holiday
 
 TOKEN_ENV = "COINOSWAP_FB_PAGE_ACCESS_TOKEN"
 
@@ -54,6 +55,7 @@ def main(argv: list[str] | None = None, *, env=None) -> int:
     if not isinstance(token, str) or not token or len(token) > 4096:
         return _result("BLOCKED", "private Page token not configured")
     now = datetime.now(SAST)
+    if holiday(now): return _result('BLOCKED','holiday blackout')
     try:
         manifest, image = fetch_pinned_pair(
             commit_sha=args.commit_sha, date_sast=now.date().isoformat(),

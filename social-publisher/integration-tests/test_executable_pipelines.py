@@ -87,7 +87,7 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(len(set(why.caption(i).split("\n\n")[1] for i in range(len(why.QUEUE)))),len(why.QUEUE))
     def test_extended_series_preserves_existing_order_and_unique_keys(self):
         self.assertEqual([row[0] for row in why.QUEUE],
-                         ["SOL","TAO","LYX","ZEC","XLM","TON","DGB","KAS","BDX","TRX","USDC","USDT","DCR","LTC"])
+                         ["SOL","TAO","LYX","ZEC","XLM","TON","DGB","KAS","BDX","TRX","USDC","USDT","DCR","LTC","ARRR","ALGO","DOGE","NEAR","CC"])
         self.assertEqual(why.coin_key(12),"13-DCR")
         self.assertEqual(why.coin_key(13),"14-LTC")
         self.assertEqual(len(set(why.coin_key(i) for i in range(len(why.QUEUE)))),len(why.QUEUE))
@@ -139,9 +139,15 @@ class Pipeline(unittest.TestCase):
         else:
             self.assertEqual(registry.get("status"),"APPROVED")
             expected=[why.coin_key(i) for i in range(1,len(why.QUEUE))]
-            self.assertEqual(set(expected),set(registry.get("artwork",{})))
+            pending=registry.get("pending_artwork",{})
+            self.assertFalse(set(pending)&set(registry.get("artwork",{})))
+            self.assertEqual(set(expected),set(registry.get("artwork",{}))|set(pending))
             rendered_hashes=set()
             for index,key in enumerate(expected,start=1):
+                if key in pending:
+                    self.assertEqual(pending[key],why.QUEUE[index][1])
+                    with self.assertRaises(why.Block): why.approved_artwork(root,index)
+                    continue
                 png,brand=why.approved_artwork(root,index)
                 self.assertEqual(hashlib.sha256(png).hexdigest(),registry["artwork"][key]["sha256"])
                 self.assertNotIn(registry["artwork"][key]["sha256"],rendered_hashes)

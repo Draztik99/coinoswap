@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from publisher import Telegram, preflight, publish, make_caption, SAST, Block
+from schedule_policy import holiday, repeat_allowed
 
 REPO = Path(__file__).resolve().parents[2]
 # Cutover approved campaign position: ZEC, following SOL, TAO and LYX.
@@ -15,14 +16,13 @@ START = date(2026, 12, 7)
 FIRST_INDEX = 3
 
 def campaign_index(day, length):
-    if day < START or day.weekday() >= 5:
+    if day < START or day.weekday() >= 5 or holiday(day):
         return None
-    elapsed = (day - START).days
-    weeks, remainder = divmod(elapsed, 7)
-    index = FIRST_INDEX + weeks * 5 + remainder
+    index = FIRST_INDEX + sum((START+timedelta(days=i)).weekday()<5 and not holiday(START+timedelta(days=i)) for i in range((day-START).days))
     return index if index < length else None
 
 def due_series(now):
+    if holiday(now): return []
     slots = [('why-swap', 10, 30, now.weekday() < 5),
              ('weekly-gainers', 15, 0, now.weekday() == 4)]
     return [series for series,h,m,enabled in slots if enabled
@@ -48,6 +48,17 @@ def missing(series, day):
 def why(now, folder):
     from why_swap import QUEUE, approved_artwork, coin_key, caption
     index = campaign_index(now.date(), len(QUEUE))
+    if now.date()>=START and now.weekday()<5 and not holiday(now):
+        # Resume from the last confirmed local campaign rather than consume a
+        # queue entry on a skipped holiday, failed day, or repeat cooldown.
+        history=[]
+        for p in (REPO/'docs/why-swap/telegram-publications').glob('*.json'):
+            r=json.loads(p.read_text())
+            if r.get('status')=='PUBLISHED' and r.get('date_sast','')<now.date().isoformat():
+                history.extend(i for i in range(len(QUEUE)) if coin_key(i)==r.get('coin_key'))
+        if history:
+            index=max(history)+1
+            if index>=len(QUEUE): index=None
     if index is None:
         print('Why Swap campaign ended or outside scheduled dates; no replay.')
         return None
@@ -57,6 +68,7 @@ def why(now, folder):
         r = json.loads(p.read_text())
         if r.get('coin_key') == key:
             raise Block('Why Swap asset already recorded on Telegram')
+    if not repeat_allowed(REPO/'docs/why-swap',key,now.date()): return None
     png, brand = approved_artwork(REPO/'docs/why-swap', index)
     return dict(coin_key=key,brand=brand,caption=caption(index,now.date(),platform='telegram')),png
 

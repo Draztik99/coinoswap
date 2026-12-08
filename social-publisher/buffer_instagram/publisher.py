@@ -141,6 +141,9 @@ def duplicate(posts, caption, series, day):
 
 
 def publish(repo, api, channel, series, receipt, source, now, *, context=None):
+    from schedule_policy import holiday, repeat_allowed
+    if holiday(now): raise Block('holiday blackout')
+    if series=='why-swap' and not repeat_allowed(Path(repo)/'docs/why-swap',source[0]['coin_key'],now.date()): raise Block('Why Swap repeat cooldown')
     audit, png, _ = source
     day = receipt['date_sast']
     output = repo / f'docs/{series}/instagram-publications/{day}.json'
