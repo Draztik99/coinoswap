@@ -156,5 +156,12 @@
         "descriptor": "ORIGINAL ALTCOIN"
       }
     }
+  },
+  "pending_artwork": {
+    "15-ARRR": "Pirate Chain",
+    "16-ALGO": "Algorand",
+    "17-DOGE": "Dogecoin",
+    "18-NEAR": "NEAR Protocol",
+    "19-CC": "Canton"
   }
 }
