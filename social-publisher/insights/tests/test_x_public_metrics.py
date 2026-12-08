@@ -151,4 +151,41 @@ class XTests(unittest.TestCase):
         with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):
             collect(prior,NOW,'secret',reader=reader,enabled=True)
         self.assertEqual(reader.call_args.args[0],['1'])
+    def test_two_intraday_rereads_reuse_only_today_ids(self):
+        reader=Mock(side_effect=lambda ids,token,now:{i:dict(at=now.isoformat(),values={'impressions':100+now.hour}) for i in ids})
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1),receipt(2),receipt(3)]):
+            state=collect({},NOW,'secret',reader=reader,enabled=True)
+            self.assertEqual(state['attempted_ids'],['3','2'])
+            state=collect({'x_direct':state},NOW.replace(hour=13),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_args.args[0],['3','2'])
+            self.assertEqual(state['measurements']['3']['values']['impressions'],113)
+            self.assertEqual(set(state['intraday_attempts']),{'13'})
+            state=collect({'x_direct':state},NOW.replace(hour=14),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_count,2)
+            state=collect({'x_direct':state},NOW.replace(hour=16),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_args.args[0],['3','2'])
+            self.assertEqual(state['measurements']['3']['values']['impressions'],116)
+            self.assertEqual(set(state['intraday_attempts']),{'13','16'})
+            for hour in (17,18,20,23):
+                state=collect({'x_direct':state},NOW.replace(hour=hour),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_count,3)
+            self.assertEqual(state['attempted_ids'],['3','2'])
+    def test_failed_intraday_window_not_retried_and_credit_error_blocks(self):
+        reader=Mock(side_effect=HTTPError('https://api.x.com',402,'credits',{},None))
+        prior={'x_direct':{'utc_day':'2026-12-07','attempted_ids':['1','2'],'measurements':{'1':{'at':NOW.isoformat(),'values':{'impressions':9}},'2':{'at':NOW.isoformat(),'values':{'impressions':8}}}}}
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1),receipt(2)]):
+            state=collect(prior,NOW.replace(hour=13),'secret',reader=reader,enabled=True)
+            self.assertEqual(set(state['intraday_attempts']),{'13'})
+            self.assertTrue(state['blocked'])
+            self.assertEqual(state['measurements']['1']['values']['impressions'],9)
+            state=collect({'x_direct':state},NOW.replace(hour=16),'secret',reader=reader,enabled=True)
+            self.assertEqual(reader.call_count,1)
+    def test_intraday_does_not_reuse_prior_utc_day_ids(self):
+        reader=Mock()
+        prior={'x_direct':{'utc_day':'2026-12-06','attempted_ids':['1'],'measurements':{'1':{'at':NOW.isoformat(),'values':{'impressions':10}}},'intraday_attempts':{'13':'2026-12-06T13:00:00+02:00'}}}
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):
+            state=collect(prior,NOW.replace(hour=13),'secret',reader=reader,enabled=True)
+            reader.assert_not_called()
+            self.assertEqual(state['intraday_attempts'],{})
+            self.assertEqual(state['attempted_ids'],[])
 if __name__=='__main__':unittest.main()
