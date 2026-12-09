@@ -8,7 +8,7 @@ from pathlib import Path
 from model import SAST
 from x_buffer import verified_receipts
 
-MAX_DAILY_IDS=2
+MAX_DAILY_IDS=3
 FIRST_SAMPLE_AGE=timedelta(minutes=30)
 MATURE_SAMPLE_AGE=timedelta(hours=18)
 RECOVERY_WINDOW=timedelta(days=30)
@@ -134,6 +134,8 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     # consume tomorrow's allowance during the overnight UTC reset.
     today=[r for r in due if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
     eligible=today
+    # Third distinct ID is reserved for overdue measurements once today's new posts are covered.
+    # This prevents an old post from staying frozen while respecting the daily three-ID ceiling.
     if allow_history and local.hour>=18 and intraday_slot(now) is None:
         older=[r for r in due if r not in today]
         candidates=early+refresh
