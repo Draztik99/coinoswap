@@ -11,6 +11,8 @@ on:
       - 'ops/weekly-gainers-recovery.json'
       - 'ops/daily-rates-recovery.json'
       - '.github/workflows/x-buffer-publish.yml'
+      - 'social-publisher/buffer_x/publisher.py'
+      - 'social-publisher/live/why_swap.py'
   workflow_run:
     # Independent clock wakeup; never depend on Facebook publication success.
     workflows: ['CoinoSwap Why Swap independent clock', 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']
