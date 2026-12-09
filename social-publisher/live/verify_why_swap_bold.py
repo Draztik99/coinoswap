@@ -2,7 +2,7 @@
 import hashlib, io, json
 from pathlib import Path
 from PIL import Image
-from build_why_swap_v2 import ASSETS, ROOT, OUT
+from build_why_swap_v2 import ASSETS, ROOT, OUT, assert_headline_spacing
 
 def sha(b): return hashlib.sha256(b).hexdigest()
 def main():
@@ -23,9 +23,10 @@ def main():
         crop=image.crop((86,426,1226,605))
         orange=sum(1 for r,g,b in crop.getdata() if r>205 and 75<g<190 and b<65)
         assert orange>1200,(key,orange)
+        assert_headline_spacing(image,name)
         entry["visual_review"]="APPROVED"
         entry["typography"]["review"]="AUTOMATED_LAYOUT_VERIFIED"
-        entry["review_basis"]="Deterministic renderer with pinned source and logo; automated 1920x1080, name, hash and orange-headline region verification; approved master layout. No manual visual inspection claimed."
+        entry["review_basis"]="Deterministic renderer with pinned source and logo; automated 1920x1080, name, hash and separate orange glyph verification; approved master layout. No manual visual inspection claimed."
     path.write_text(json.dumps(registry,indent=2,ensure_ascii=False)+"\n")
     print("Approved verified unpublished assets; published originals preserved.")
 if __name__=="__main__":main()
