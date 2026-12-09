@@ -119,3 +119,11 @@ test('exposure display keeps views and impressions separate and supports real ze
  assert.equal(ctx.exposureLabel({...rows[2],impressions:null,published_at_sast:new Date().toISOString()}),'Pending');
  assert.equal(ctx.exposureLabel({...rows[2],impressions:null,published_at_sast:'2026-01-01T10:00:00+02:00'}),'Unavailable');
 });
+
+test('provider measurement delay is distinct from a recent successful fetch',()=>{
+ const start=script.indexOf('function renderSystemHealth(d)');const end=script.indexOf('function healthUnavailable',start);
+ const nodes={};const ctx={Date,platforms:['instagram'],insightRows:null,integer:Number.isInteger,fmt:String,date:String,renderBufferUsage:()=>{},renderBufferSummaries:()=>{},renderTelegramAccount:()=>{},renderAudience:()=>{},siText:()=>{},document:{getElementById:k=>nodes[k]??(nodes[k]={})}};
+ vm.createContext(ctx);vm.runInContext(script.slice(start,end)+';this.renderSystemHealth=renderSystemHealth;',ctx);
+ ctx.renderSystemHealth({checks:{instagram:{at:new Date().toISOString(),status:'ok'}},platforms:{instagram:{posts:1,measured:1,last_metrics:new Date(Date.now()-5*3600000).toISOString()}}});
+ assert.equal(nodes['health-instagram'].textContent,'Provider measurements delayed');
+});
