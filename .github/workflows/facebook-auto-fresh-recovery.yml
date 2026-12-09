@@ -1,0 +1,130 @@
+name: CoinoSwap Facebook — Automatic Fresh Daily Prices Recovery
+on:
+  schedule:
+    # Check every ten minutes through 19:50 SAST. Gate permits only missed slots.
+    - cron: '*/10 9-17 * * *'
+  workflow_run:
+    workflows: ['CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_FB_DAILY_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - id: due
+        run: python social-publisher/live/daily_recovery.py
+  recover:
+    needs: gate
+    if: needs.gate.outputs.due == 'true'
+    permissions:
+      contents: write
+    concurrency:
+      group: coinoswap-daily-rates
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment: facebook-live
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Recheck receipt, date and reservation after acquiring publishing lock
+        id: due
+        run: python social-publisher/live/daily_recovery.py
+      - name: Install approved renderer
+        if: steps.due.outputs.due == 'true'
+        run: |
+          if ! test -f /usr/share/fonts/truetype/lato/Lato-Black.ttf || ! test -f /usr/share/fonts/truetype/lato/Lato-Bold.ttf; then
+            sudo apt-get update -qq && sudo apt-get install -y fonts-lato
+          fi
+          python -m pip install -r daily-rates/requirements.txt
+      - name: Validate fresh recovery and duplicate protection offline
+        if: steps.due.outputs.due == 'true'
+        run: python -m unittest discover -s social-publisher/live/tests -p 'test_auto_daily_recovery.py' -v
+      - name: Generate fresh dual-source prices and approved artwork
+        if: steps.due.outputs.due == 'true'
+        env:
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+          EMERGENCY_RATES: 'true'
+          COINOSWAP_RATES_RECOVERY: 'true'
+          COINOSWAP_RATES_AUTO_RECOVERY: 'true'
+        run: python daily-rates/prepare_rates.py
+      - name: Persist new immutable candidate (retry Git only)
+        id: source
+        if: steps.due.outputs.due == 'true'
+        run: |
+          set -euo pipefail
+          day=$(TZ=Africa/Johannesburg date +%F)
+          git config user.name 'CoinoSwap Recovery Bot'
+          git config user.email 'coinoswap-recovery@users.noreply.github.com'
+          git add "docs/daily-rates/recovery/$day.png" "docs/daily-rates/recovery/$day.json"
+          git diff --cached --quiet && exit 2
+          git commit -m "Fresh automatic Facebook recovery candidate $day (NO POST)"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+            if git push origin HEAD:main; then
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Wait for new fresh target
+        if: steps.source.outputs.sha != ''
+        run: |
+          day=$(TZ=Africa/Johannesburg date +%F)
+          python social-publisher/live/wait_for_rates_target.py --recovery --audit "docs/daily-rates/recovery/$day.json"
+      - name: Send once with existing verification and durable no-send retry chain
+        if: steps.source.outputs.sha != ''
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          APPROVAL_PHRASE: I_APPROVE_SINGLE_COINOSWAP_FB_POST
+          COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
+          COINOSWAP_FB_LIVE_ENABLED: 'true'
+          COINOSWAP_METRICOOL_FB_DISABLED: confirmed
+          COINOSWAP_FB_RECOVERY_ENABLED: 'true'
+          COINOSWAP_FB_AUTO_RECOVERY: 'true'
+        run: |
+          set -o pipefail
+          python social-publisher/live/publish_cli.py --publish --recovery --commit-sha "$SOURCE_SHA" | tee "$RUNNER_TEMP/coinoswap_fb_verified_result.json"
+      - name: Save independently verified publication receipt
+        if: steps.source.outputs.sha != ''
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          day=$(TZ=Africa/Johannesburg date +%F)
+          python social-publisher/live/publication_receipt.py --recovery --result-json "$RUNNER_TEMP/coinoswap_fb_verified_result.json" --audit-json "docs/daily-rates/recovery/$day.json" --source-commit "$SOURCE_SHA" --github-run-id "$GITHUB_RUN_ID"
+          git add "docs/daily-rates/facebook-publications/$day.json"
+          git commit -m "Record verified automatic Facebook recovery $day"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then git rebase --abort || true; exit 1; fi
+          done
+          exit 1
+      - name: Preserve recovery evidence even if receipt push fails
+        if: always() && steps.source.outputs.sha != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: facebook-fresh-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/coinoswap_fb_verified_result.json
+            docs/daily-rates/recovery/
+            docs/daily-rates/facebook-publications/
+          if-no-files-found: ignore
+          retention-days: 14
