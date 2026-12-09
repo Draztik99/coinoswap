@@ -174,7 +174,8 @@ function mergeOlderMetrics(rows,incoming){
   for(const k of Object.keys(out.metrics))if(integer(fresh.metrics?.[k])&&(newer||!integer(out.metrics[k]))){out.metrics[k]=fresh.metrics[k];changed=true;}
   for(const k of ["impressions","reposts","clicks","quotes"])if(integer(fresh[k])&&(newer||!integer(out[k]))){out[k]=fresh[k];changed=true;}
   if(typeof fresh.native_post_id==="string"&&/^\d{1,25}$/.test(fresh.native_post_id))out.native_post_id=fresh.native_post_id;
-  if(changed&&newer){out.collected_at_sast=fresh.collected_at_sast;out.metrics_source=fresh.metrics_source??out.metrics_source;out.metric_status=fresh.metric_status??out.metric_status;out.fetched_at_sast=fresh.fetched_at_sast??out.fetched_at_sast;}
+  if(Number.isFinite(Date.parse(fresh.fetched_at_sast))&&(!Number.isFinite(Date.parse(out.fetched_at_sast))||Date.parse(fresh.fetched_at_sast)>Date.parse(out.fetched_at_sast)))out.fetched_at_sast=fresh.fetched_at_sast;
+  if(changed&&newer){out.collected_at_sast=fresh.collected_at_sast;out.metrics_source=fresh.metrics_source??out.metrics_source;out.metric_status=fresh.metric_status??out.metric_status;}
   if(typeof fresh.provider==="string"&&!out.provider)out.provider=fresh.provider;
   return out;
  });
@@ -320,7 +321,7 @@ function renderSystemHealth(d){
   const limit=bufferPlatform?(d.buffer_usage?.four_hour_enabled?5*60:15*60):75;
   const freshness=summary?.freshness;
   const missing=integer(freshness?.missing)?freshness.missing:0,stale=integer(freshness?.stale)?freshness.stale:0;
-  const providerLag=bufferPlatform&&((validAt(latest)&&now-Date.parse(latest)>26*3600000)||missing>0||stale>0);
+  const providerLag=bufferPlatform&&((validAt(latest)&&validAt(check?.at)&&Date.parse(check.at)-Date.parse(latest)>4*3600000)||missing>0||stale>0);
   const age=validAt(check?.at)?(now-Date.parse(check.at))/60000:Infinity;
   const raw=String(check?.status||"unknown");
   const xBudget=p==="x"&&d.x_direct?.utc_day===new Date(now).toISOString().slice(0,10)&&integer(d.x_direct?.daily_limit)&&Array.isArray(d.x_direct?.attempted_ids)&&d.x_direct.attempted_ids.length>=d.x_direct.daily_limit&&count<total&&["ok","partial","budget_limited","already_sampled"].includes(raw);
