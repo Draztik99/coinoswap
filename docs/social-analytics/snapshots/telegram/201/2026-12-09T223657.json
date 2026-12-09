@@ -1,0 +1,28 @@
+{
+  "platform": "telegram",
+  "provider_post_id": "201",
+  "campaign_key": "why_swap",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-08",
+  "published_at_sast": "2026-12-08T11:01:12+02:00",
+  "public_url": "https://t.me/coinoswap/201",
+  "source_receipt": "docs/why-swap/telegram-publications/2026-12-08.json",
+  "schema_version": 1,
+  "collected_at_sast": "2026-12-09T22:36:57+02:00",
+  "source": "Telegram public post embed (read-only)",
+  "metric_status": "partial",
+  "metrics": {
+    "reach": null,
+    "unique_viewers": null,
+    "views": 6,
+    "reactions": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "saves": null,
+    "interactions": null,
+    "link_clicks": null
+  },
+  "raw_views": "6",
+  "metric_note": "Approximate views; not unique reach. Reactions count explicit non-paid public chips only; absence is unknown."
+}
