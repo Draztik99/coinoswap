@@ -66,9 +66,9 @@ jobs:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
           COINOSWAP_X_BEARER_TOKEN: ${{ secrets.COINOSWAP_X_BEARER_TOKEN }}
           COINOSWAP_X_DIRECT_METRICS_ENABLED: ${{ vars.COINOSWAP_X_DIRECT_METRICS_ENABLED }}
-          # Private collector activated by owner on 2026-12-08. Reserve paid capacity.
-          # Re-enable historical sampling only through a reviewed budget change.
-          COINOSWAP_X_PRIVATE_PILOT_MODE: 'true'
+          # Enable budget-capped refresh of older verified X posts after the day's new posts.
+          # Strict two-distinct-post-ID UTC-day limit and blocked-day safeguards remain enforced.
+          COINOSWAP_X_PRIVATE_PILOT_MODE: 'false'
           FREE_RECENT: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'true' || 'false' }}
           RECENT: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && contains(fromJSON('["CoinoSwap Daily Rates — Generate + Direct Facebook","CoinoSwap Weekly Top Gainers — Direct Facebook","CoinoSwap X — Buffer Publishing"]'), github.event.workflow_run.name)) || github.event_name == 'schedule') && 'true' || 'false' }}
         run: |
