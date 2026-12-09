@@ -39,6 +39,64 @@ def text(draw,xy,label,size,maxwidth,color,font=FONT,minsize=64,stroke_width=0):
             return size
         size-=2
     raise ValueError("Unfittable headline: "+label)
+HEADLINE_BOX=(86,426,1226,605)
+HEADLINE_GAP_PX=5
+HEADLINE_STROKE_PX=5
+
+def headline_ink_runs(image):
+    """Horizontal orange-ink spans: one per separated glyph."""
+    crop=image.convert("RGB").crop(HEADLINE_BOX)
+    columns=[False]*crop.width
+    pixels=crop.get_flattened_data() if hasattr(crop,"get_flattened_data") else crop.getdata()
+    for i,(r,g,b) in enumerate(pixels):
+        if r>205 and 75<g<190 and b<65:
+            columns[i%crop.width]=True
+    spans=[]
+    start=None
+    for x,ink in enumerate(columns+[False]):
+        if ink and start is None:start=x
+        if not ink and start is not None:
+            spans.append((start,x))
+            start=None
+    return spans
+
+def assert_headline_spacing(image,name):
+    spans=headline_ink_runs(image)
+    expected=sum(not ch.isspace() for ch in name)
+    if len(spans)!=expected or any(b-c<HEADLINE_GAP_PX for (_,c),(b,_) in zip(spans,spans[1:])):
+        raise ValueError(f"Fused, missing or clipped headline glyphs for {name}: {spans}")
+
+def orange_headline(draw,name):
+    """Keep solid weight, but never let the outlines of adjacent glyphs touch."""
+    stroke=HEADLINE_STROKE_PX
+    label=name.upper()
+    x,y,right,bottom=HEADLINE_BOX
+    for size in range(164,83,-2):
+        font=ImageFont.truetype(FONT,size)
+        glyphs=[]
+        cursor=0
+        last_right=None
+        for ch in label:
+            if ch.isspace():
+                cursor+=round(font.getlength(ch))
+                continue
+            left,top,edge,end=draw.textbbox((0,0),ch,font=font,anchor="ls",stroke_width=stroke)
+            if last_right is None:
+                cursor=-left
+            else:
+                cursor=max(cursor,last_right+HEADLINE_GAP_PX-left)
+            glyphs.append((ch,cursor,top,end))
+            last_right=cursor+edge
+            cursor+=round(font.getlength(ch))
+        top=min(t for _,_,t,_ in glyphs)
+        end=max(b for _,_,_,b in glyphs)
+        if last_right<=right-x and end-top<=bottom-y:
+            for ch,pos,_,_ in glyphs:
+                draw.text((x+pos,y-top),ch,font=font,anchor="ls",fill=(255,139,0),
+                          stroke_width=stroke,stroke_fill=(255,139,0))
+            return
+    raise ValueError("Unfittable headline: "+name)
+
 def render(source,logo,icon,name,descriptor):
     if source.size!=(1536,1024):raise ValueError("Unexpected reference dimensions")
     src=source.convert("RGB").resize((1620,1080),Image.Resampling.LANCZOS)
@@ -64,12 +122,13 @@ def render(source,logo,icon,name,descriptor):
     draw=ImageDraw.Draw(canvas)
     text(draw,(94,162),descriptor,31,1100,(242,242,242),SEMI,20)
     text(draw,(86,255),"WHY SWAP",154,1140,"white")
-    text(draw,(86,426),name.upper(),164,1140,(255,139,0),minsize=84,stroke_width=5)
+    orange_headline(draw,name)
     text(draw,(86,610),"ON COINOSWAP?",104,1140,"white")
     brand=logo.convert("RGBA")
     brand.thumbnail((470,145),Image.Resampling.LANCZOS)
     canvas.paste(brand,(86,805),brand)
     text(draw,(88,979),"coinoswap.com",34,850,"white",SEMI,20)
+    assert_headline_spacing(canvas,name)
     return canvas
 def get(url,params=None,limit=2_000_000):
     for attempt in range(3):
