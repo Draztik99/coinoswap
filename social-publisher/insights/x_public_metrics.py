@@ -8,7 +8,9 @@ from pathlib import Path
 from model import SAST
 from x_buffer import verified_receipts
 
-MAX_DAILY_IDS=2
+MAX_DAILY_IDS=4
+DEFAULT_DAILY_IDS=2
+RECENT_RECOVERY_DAYS=1
 FIRST_SAMPLE_AGE=timedelta(minutes=30)
 MATURE_SAMPLE_AGE=timedelta(hours=18)
 RECOVERY_WINDOW=timedelta(days=30)
@@ -74,7 +76,7 @@ def read(ids,token,now,opener=None):
         raw=response.read(MAX_RESPONSE+1)
     if len(raw)>MAX_RESPONSE: raise ValueError('Oversized response')
     return parse(json.loads(raw),ids,now)
-def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=MAX_DAILY_IDS,allow_history=True):
+def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=DEFAULT_DAILY_IDS,allow_history=True,recover_recent=False):
     """Limit distinct attempted IDs per UTC day; preserve previous verified public counts."""
     if type(daily_limit) is not int or not 1<=daily_limit<=MAX_DAILY_IDS: raise ValueError('Invalid daily limit')
     previous=previous or {}
@@ -134,6 +136,15 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     # consume tomorrow's allowance during the overnight UTC reset.
     today=[r for r in due if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
     eligible=today
+    # Separate yesterday's missed samples from historical paid sampling.
+    # Reserve two slots (three on Fridays) for today's planned posts.
+    if recover_recent:
+        yesterday=local.date()-timedelta(days=RECENT_RECOVERY_DAYS)
+        backlog=[r for r in due if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==yesterday]
+        today_attempted=sum(i in known and datetime.fromisoformat(known[i]['published_at_sast']).astimezone(SAST).date()==local.date() for i in set(attempted))
+        reserve=max(0,(3 if local.weekday()==4 else 2)-today_attempted-len(today)) if local.hour<18 else 0
+        spare=max(0,daily_limit-len(attempted)-len(today)-reserve)
+        eligible=today+backlog[:spare]
     if allow_history and local.hour>=18 and intraday_slot(now) is None:
         older=[r for r in due if r not in today]
         candidates=early+refresh
@@ -161,7 +172,8 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
         eligible_repeat=[]
         for pid in dict.fromkeys(attempted):
             if pid not in known: continue
-            if not allow_history and datetime.fromisoformat(known[pid]['published_at_sast']).astimezone(SAST).date()!=local.date(): continue
+            published_day=datetime.fromisoformat(known[pid]['published_at_sast']).astimezone(SAST).date()
+            if not allow_history and published_day!=local.date() and not (recover_recent and published_day==local.date()-timedelta(days=1)): continue
             try:
                 stamp=datetime.fromisoformat(retained[pid]['at'])
                 if stamp.tzinfo is None or stamp.astimezone(timezone.utc).date().isoformat()!=utc_day or now-stamp<INTRADAY_MIN_AGE: continue
