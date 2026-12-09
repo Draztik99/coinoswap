@@ -41,12 +41,14 @@ def text(draw,xy,label,size,maxwidth,color,font=FONT,minsize=64,stroke_width=0):
     raise ValueError("Unfittable headline: "+label)
 HEADLINE_BOX=(86,426,1226,605)
 HEADLINE_GAP_PX=5
+HEADLINE_STROKE_PX=5
 
 def headline_ink_runs(image):
     """Horizontal orange-ink spans: one per separated glyph."""
     crop=image.convert("RGB").crop(HEADLINE_BOX)
     columns=[False]*crop.width
-    for i,(r,g,b) in enumerate(crop.getdata()):
+    pixels=crop.get_flattened_data() if hasattr(crop,"get_flattened_data") else crop.getdata()
+    for i,(r,g,b) in enumerate(pixels):
         if r>205 and 75<g<190 and b<65:
             columns[i%crop.width]=True
     spans=[]
@@ -66,7 +68,7 @@ def assert_headline_spacing(image,name):
 
 def orange_headline(draw,name):
     """Keep solid weight, but never let the outlines of adjacent glyphs touch."""
-    stroke=5
+    stroke=HEADLINE_STROKE_PX
     label=name.upper()
     x,y,right,bottom=HEADLINE_BOX
     for size in range(164,83,-2):
