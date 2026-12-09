@@ -75,6 +75,8 @@ class HeartbeatTests(unittest.TestCase):
     def test_production_heartbeat_allows_budgeted_historical_refresh(self):
         workflow=(Path(__file__).resolve().parents[3]/'.github/workflows/coinoswap-analytics-heartbeat.yml').read_text()
         self.assertIn("COINOSWAP_X_PRIVATE_PILOT_MODE: 'false'",workflow)
+        self.assertNotIn("vars.COINOSWAP_HEARTBEAT_PREVIEW_EXCLUDED",workflow)
+        self.assertIn("github.repository == 'Draztik99/coinoswap'",workflow)
         from heartbeat import historical_x_sampling_allowed
         self.assertTrue(historical_x_sampling_allowed({"COINOSWAP_X_PRIVATE_PILOT_MODE":"false"}))
         self.assertFalse(historical_x_sampling_allowed({"COINOSWAP_X_PRIVATE_PILOT_MODE":"true"}))
