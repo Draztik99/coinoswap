@@ -91,7 +91,10 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
           now=datetime.now(ZoneInfo('Africa/Johannesburg'))
-          due=now.weekday()<5 and time(10,10)<=now.time()<time(12,30)
+          import sys
+          sys.path.insert(0,'social-publisher')
+          from schedule_policy import holiday,recovery_cutoff
+          due=now.weekday()<5 and not holiday(now) and time(10,10)<=now.time() and now<=recovery_cutoff(now)
           if due:
               for path in Path('docs/why-swap/facebook-publications').glob('*.json'):
                   receipt=json.loads(path.read_text())

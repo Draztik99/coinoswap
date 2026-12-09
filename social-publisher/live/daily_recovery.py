@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'daily-rates'))
 sys.path.insert(0,str(ROOT/'social-publisher'))
 from posting_slots import slot_for_date
-from schedule_policy import holiday
+from schedule_policy import holiday, recovery_cutoff
 from tag_ledger import TagReservation, ReservationBlocked, TAG_PREFIX
 
 SAST=ZoneInfo('Africa/Johannesburg')
@@ -29,7 +29,7 @@ def recovery_due(now, root=Path('docs/daily-rates')):
         return False
     h,m=slot_for_date(now.date())
     target=now.replace(hour=h,minute=m,second=0,microsecond=0)
-    cutoff=now.replace(hour=19,minute=50,second=0,microsecond=0)
+    cutoff=recovery_cutoff(now)
     return (target+timedelta(minutes=3)<=now<=cutoff and
             not (Path(root)/'facebook-publications'/(now.date().isoformat()+'.json')).exists())
 

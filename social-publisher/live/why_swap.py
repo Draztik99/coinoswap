@@ -16,7 +16,7 @@ from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
 from receipts import facebook_verify_spec, verify_facebook_photo
 from tag_ledger import TagReservation, ReservationBlocked
 from why_swap_artwork import render_variant
-from schedule_policy import holiday, repeat_allowed
+from schedule_policy import holiday, repeat_allowed, due_campaigns, recovery_cutoff
 
 ROOT = Path("docs/why-swap")
 APPROVAL = "I_APPROVE_COINOSWAP_WHY_SWAP_FB"
@@ -349,7 +349,7 @@ def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, 
     target=now.replace(hour=10,minute=30,second=0,microsecond=0)
     def in_window():
         current=clock()
-        return not holiday(current) and current.date().isoformat()==day and (manual or (current.weekday()<5 and 0<=(current-target).total_seconds()<=7200))
+        return not holiday(current) and current.date().isoformat()==day and (manual or ('why-swap' in due_campaigns(current)))
     if not in_window(): raise Block("outside authorized publication window")
     opener=opener or build_opener(ProxyHandler({}),HTTPSHandler(context=ssl.create_default_context()),_RejectRedirects())
     confirm_page_token_identity(_get_json(opener,GRAPH_ME_URL,token,allowed={GRAPH_ME_URL}))
@@ -402,7 +402,7 @@ def main():
         return 0
     if args.mode=="prepare":
         target=now.replace(hour=10,minute=30,second=0,microsecond=0)
-        if not args.manual and now.weekday()<5 and now > target+timedelta(hours=2) and next_coin(ROOT,now.date().isoformat()) is not None:
+        if not args.manual and now.weekday()<5 and now > recovery_cutoff(now) and next_coin(ROOT,now.date().isoformat()) is not None:
             raise Block("scheduled recovery window expired; check the scheduled receipt")
         if not args.manual and (now.weekday()>=5 or now < target-timedelta(minutes=20)):
             print("Nonselected trigger; no assets or posts")

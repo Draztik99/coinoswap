@@ -11,18 +11,12 @@ from publisher import ROOT, SAST, Buffer, Block, publish
 from market_context import fetch_context
 from prepare_rates import COINS, kraken, render, OUTPUT_SIZE
 from posting_slots import slot_for_date, holiday
-from schedule_policy import repeat_allowed
+from schedule_policy import repeat_allowed, due_campaigns
 
 sys.path.insert(0, str(ROOT / 'weekly-gainers'))
 
 def due_series(now):
-    if holiday(now): return []
-    h, m = slot_for_date(now.date())
-    slots = [('daily-rates', h, m, True), ('why-swap', 10, 30, now.weekday() < 5),
-             ('weekly-gainers', 15, 0, now.weekday() == 4)]
-    return [series for series, hour, minute, allowed in slots
-            if allowed and now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-            <= now <= now.replace(hour=hour, minute=minute, second=0, microsecond=0) + timedelta(hours=2)]
+    return due_campaigns(now)
 
 def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT, stderr=subprocess.DEVNULL,

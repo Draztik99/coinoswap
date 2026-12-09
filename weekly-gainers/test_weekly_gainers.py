@@ -21,7 +21,8 @@ class WeeklyGainersTests(unittest.TestCase):
         self.assertTrue(scheduled_window(self.now.replace(hour=15,minute=0)))
         self.assertTrue(scheduled_window(self.now.replace(hour=16,minute=40)))
         self.assertTrue(scheduled_window(self.now.replace(hour=17,minute=0)))
-        self.assertFalse(scheduled_window(self.now.replace(hour=17,minute=1)))
+        self.assertTrue(scheduled_window(self.now.replace(hour=19,minute=50)))
+        self.assertFalse(scheduled_window(self.now.replace(hour=19,minute=51)))
         self.assertFalse(scheduled_window(self.now.replace(day=7,hour=15)))
         self.assertFalse(scheduled_window(self.now.replace(day=12,hour=15)))
 
