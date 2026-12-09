@@ -15,7 +15,8 @@ class IndependentScheduleTests(unittest.TestCase):
         self.assertNotIn('daily-rates', due_series(target-timedelta(seconds=1)))
         self.assertIn('daily-rates', due_series(target))
         self.assertIn('daily-rates', due_series(target+timedelta(hours=2)))
-        self.assertNotIn('daily-rates', due_series(target+timedelta(hours=2,seconds=1)))
+        self.assertIn('daily-rates', due_series(target.replace(hour=19,minute=50)))
+        self.assertNotIn('daily-rates', due_series(target.replace(hour=19,minute=51)))
     def test_why_swap_weekdays_only(self):
         self.assertIn('why-swap',due_series(datetime.fromisoformat('2026-12-07T10:30:00+02:00')))
         self.assertNotIn('why-swap',due_series(datetime.fromisoformat('2026-12-06T10:30:00+02:00')))

@@ -66,9 +66,9 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
           sys.path.insert(0,'social-publisher')
-          from schedule_policy import holiday
+          from schedule_policy import holiday,recovery_cutoff
           now=datetime.now(ZoneInfo('Africa/Johannesburg'))
-          due=(now.weekday()==4 and not holiday(now) and time(14,35)<=now.time()<time(17,0)
+          due=(now.weekday()==4 and not holiday(now) and time(14,35)<=now.time() and now<=recovery_cutoff(now)
                and not (Path('docs/weekly-gainers/facebook-publications')/(now.date().isoformat()+'.json')).exists())
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
           PY

@@ -34,7 +34,7 @@ class IndependentWakeupTests(unittest.TestCase):
         self.assertIn('workflow_run:',source)
         self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository",source)
         self.assertIn("github.event.workflow_run.head_branch == 'main'",source)
-        self.assertIn('time(10,10)<=now.time()<time(12,30)',source)
+        self.assertIn('time(10,10)<=now.time() and now<=recovery_cutoff(now)',source)
         self.assertIn("receipt.get('verification')=='META_PAGE_PHOTO_READBACK'",source)
         self.assertIn("steps.clock_due.outputs.due == 'true'",source)
         self.assertIn("vars.COINOSWAP_FB_WHY_SWAP_PAUSED != 'true'",source)
@@ -43,7 +43,7 @@ class IndependentWakeupTests(unittest.TestCase):
         self.assertIn('cancel-in-progress: false',source)
     def test_telegram_daily_retains_strict_existing_slot(self):
         source=(ROOT/'.github/workflows/telegram-daily-independent.yml').read_text()
-        self.assertIn('target <= now <= now.replace(hour=17,minute=30',source)
+        self.assertIn("'daily-rates' in due_campaigns(now)",source)
         self.assertIn('not receipt.exists()',source)
         self.assertIn('daily_independent.py',source)
 
@@ -52,7 +52,7 @@ class IndependentWakeupTests(unittest.TestCase):
         for text in ("workflow_run:", "github.event.workflow_run.head_repository.full_name == github.repository",
                      "github.event.workflow_run.head_branch == 'main'",
                      "github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'",
-                     "time(14,35)<=now.time()<time(17,0)", "not holiday(now)",
+                     "time(14,35)<=now.time() and now<=recovery_cutoff(now)", "not holiday(now)",
                      "docs/weekly-gainers/facebook-publications", "steps.clock_due.outputs.due == 'true'",
                      "COINOSWAP_FB_WEEKLY_GAINERS_PAUSED != 'true'", "weekly_gainers.py gate", "weekly_gainers.py publish"):
             self.assertIn(text,source)
@@ -62,7 +62,7 @@ class IndependentWakeupTests(unittest.TestCase):
         campaigns=(ROOT/'.github/workflows/telegram-campaign-independent.yml').read_text()
         group=lambda s:re.search(r'(?m)^  group: (\S+)$',s).group(1)
         self.assertNotEqual(group(daily),group(campaigns))
-        self.assertIn('and not holiday(now)',daily)
+        self.assertIn('due_campaigns(now)',daily)
         for path in ('daily_independent.py','campaign_independent.py'):
             code=(ROOT/'social-publisher/telegram'/path).read_text()
             self.assertIn('refs/tags/',code)

@@ -40,3 +40,20 @@ def repeat_allowed(root, key, day):
             if previous==day and prior==key: continue
             if previous>day or (day-previous).days<MIN_REPEAT_DAYS: return False
     return True
+
+# Shared same-day recovery policy; existing freshness and send locks stay intact.
+RECOVERY_CUTOFF=(19,50)
+
+def recovery_cutoff(now):
+    return now.astimezone(SAST).replace(hour=RECOVERY_CUTOFF[0],minute=RECOVERY_CUTOFF[1],second=0,microsecond=0)
+
+def due_campaigns(now):
+    if now.tzinfo is None or now.utcoffset() is None: return []
+    now=now.astimezone(SAST)
+    if holiday(now) or now>recovery_cutoff(now): return []
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'daily-rates'))
+    from posting_slots import slot_for_date
+    h,m=slot_for_date(now.date())
+    slots=(('daily-rates',h,m,True),('why-swap',10,30,now.weekday()<5),('weekly-gainers',15,0,now.weekday()==4))
+    return [series for series,h,m,enabled in slots if enabled and now>=now.replace(hour=h,minute=m,second=0,microsecond=0)]

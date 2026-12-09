@@ -28,7 +28,7 @@ from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
 from facebook_once import _get_json, MAX_BYTES, PAGE_POST_ENDPOINT, published_posts_date_scoped_url
 from receipts import facebook_verify_spec, verify_facebook_photo
 from tag_ledger import TagReservation
-from schedule_policy import holiday
+from schedule_policy import holiday, recovery_cutoff
 
 SAST = ZoneInfo('Africa/Johannesburg')
 ROOT = REPO / 'docs/weekly-gainers'
@@ -155,7 +155,7 @@ def render(coins, now, logos):
 def scheduled_window(now, *, preparation=False):
     target=target_for(now)
     start=target-timedelta(minutes=25) if preparation else target
-    return not holiday(now) and now.weekday()==4 and start<=now<=target+timedelta(hours=2)
+    return not holiday(now) and now.weekday()==4 and start<=now<=recovery_cutoff(now)
 
 def retry_read(operation, *, wait=None, label='market data'):
     """Bounded retries of reads only; never retry social publication mutations."""

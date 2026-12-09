@@ -55,23 +55,14 @@ jobs:
         id: due
         run: |
           python - <<'PY'
-          import os, sys
-          from datetime import datetime, timedelta
+          import os,sys
+          from datetime import datetime
           from pathlib import Path
-          from zoneinfo import ZoneInfo
-          sys.path.insert(0,'daily-rates')
-          from posting_slots import slot_for_date
-          now = datetime.now(ZoneInfo('Africa/Johannesburg'))
-          h,m = slot_for_date(now.date())
-          slots = [('daily-rates',h,m,True),('why-swap',10,30,now.weekday()<5),('weekly-gainers',15,0,now.weekday()==4)]
-          due = []
-          for s,h,m,allowed in slots:
-              target = now.replace(hour=h,minute=m,second=0,microsecond=0)
-              if allowed and target <= now <= target+timedelta(hours=2) and not Path(f'docs/{s}/instagram-publications/{now.date().isoformat()}.json').exists():
-                  due.append(s)
-          print('Due series:',due)
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-              f.write('due='+str(bool(due)).lower()+'\n')
+          sys.path.insert(0,'social-publisher')
+          from schedule_policy import SAST, due_campaigns
+          now=datetime.now(SAST)
+          due=any(not Path(f'docs/{s}/instagram-publications/{now.date().isoformat()}.json').exists() for s in due_campaigns(now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
           PY
       - name: Install approved renderer and market dependencies
         if: (github.event_name != 'schedule' && github.event_name != 'workflow_run') || steps.due.outputs.due == 'true'

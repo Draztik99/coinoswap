@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from publisher import Telegram, preflight, publish, make_caption, SAST, Block
-from schedule_policy import holiday, repeat_allowed
+from schedule_policy import holiday, repeat_allowed, due_campaigns
 
 REPO = Path(__file__).resolve().parents[2]
 # Cutover approved campaign position: ZEC, following SOL, TAO and LYX.
@@ -22,12 +22,7 @@ def campaign_index(day, length):
     return index if index < length else None
 
 def due_series(now):
-    if holiday(now): return []
-    slots = [('why-swap', 10, 30, now.weekday() < 5),
-             ('weekly-gainers', 15, 0, now.weekday() == 4)]
-    return [series for series,h,m,enabled in slots if enabled
-            and now.replace(hour=h,minute=m,second=0,microsecond=0) <= now
-            <= now.replace(hour=h,minute=m,second=0,microsecond=0)+timedelta(hours=2)]
+    return [s for s in due_campaigns(now) if s!='daily-rates']
 
 def git(*args):
     return subprocess.check_output(['git', *args], cwd=REPO, stderr=subprocess.DEVNULL,
