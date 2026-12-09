@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-09",
+  "checked_at_sast": "2026-12-09T14:26:56+02:00",
+  "target_sast": "2026-12-09T14:30:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 48825.01,
+      "coinmarketcap": {
+        "usd": 48825.00903857284,
+        "updated_sast": "2026-12-09T14:26:04+02:00",
+        "age_seconds": 44.9
+      },
+      "kraken": {
+        "usd": 48816.6,
+        "updated_sast": "2026-12-09T14:26:47+02:00",
+        "age_seconds": 1.8
+      },
+      "deviation_pct": 0.01722,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1449.48,
+      "coinmarketcap": {
+        "usd": 1449.4776596811953,
+        "updated_sast": "2026-12-09T14:26:04+02:00",
+        "age_seconds": 44.9
+      },
+      "kraken": {
+        "usd": 1449.48,
+        "updated_sast": "2026-12-09T14:26:41+02:00",
+        "age_seconds": 7.8
+      },
+      "deviation_pct": 0.00016,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 350.36,
+      "coinmarketcap": {
+        "usd": 350.36278520586757,
+        "updated_sast": "2026-12-09T14:26:04+02:00",
+        "age_seconds": 44.9
+      },
+      "kraken": {
+        "usd": 350.61,
+        "updated_sast": "2026-12-09T14:26:41+02:00",
+        "age_seconds": 7.7
+      },
+      "deviation_pct": 0.07056,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "14:30",
+    "week_start_sast": "2026-12-07",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-09.png",
+    "sha256": "621149dbc160779d7dcabe1799db1a3d676d8b5387ec7ce592a2c5fc39ddea04",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$48,825.01",
+    "ETH": "$1,449.48",
+    "XMR": "$350.36"
+  },
+  "caption": "Your 9 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nLess searching, more choice for your next swap.\n\nNo login. No account. Just swap.\n\n👉 coinoswap.com\n\n",
+  "caption_format_version": 2,
+  "cta_text": "No login. No account. Just swap."
+}
