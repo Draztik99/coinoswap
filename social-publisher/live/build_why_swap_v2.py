@@ -29,13 +29,13 @@ ASSETS=[
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 def png(image):
     b=io.BytesIO();image.save(b,"PNG",optimize=True);return b.getvalue()
-def text(draw,xy,label,size,maxwidth,color,font=FONT,minsize=64):
+def text(draw,xy,label,size,maxwidth,color,font=FONT,minsize=64,stroke_width=0):
     while size>=minsize:
         f=ImageFont.truetype(font,size)
-        box=draw.textbbox((0,0),label,font=f)
+        box=draw.textbbox((0,0),label,font=f,stroke_width=stroke_width)
         if box[2]-box[0]<=maxwidth:
             x,y=xy
-            draw.text((x-box[0],y-box[1]),label,font=f,fill=color)
+            draw.text((x-box[0],y-box[1]),label,font=f,fill=color,stroke_width=stroke_width,stroke_fill=color)
             return size
         size-=2
     raise ValueError("Unfittable headline: "+label)
@@ -64,7 +64,7 @@ def render(source,logo,icon,name,descriptor):
     draw=ImageDraw.Draw(canvas)
     text(draw,(94,162),descriptor,31,1100,(242,242,242),SEMI,20)
     text(draw,(86,255),"WHY SWAP",154,1140,"white")
-    text(draw,(86,426),name.upper(),164,1140,(255,139,0),minsize=84)
+    text(draw,(86,426),name.upper(),164,1140,(255,139,0),minsize=84,stroke_width=5)
     text(draw,(86,610),"ON COINOSWAP?",104,1140,"white")
     brand=logo.convert("RGBA")
     brand.thumbnail((470,145),Image.Resampling.LANCZOS)
