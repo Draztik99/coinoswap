@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch,Mock
 from urllib.error import HTTPError
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from x_public_metrics import collect,parse,apply,read,MAX_DAILY_IDS
+from x_public_metrics import collect,parse,apply,read,MAX_DAILY_IDS,DEFAULT_DAILY_IDS
 NOW=datetime.fromisoformat('2026-12-07T12:00:00+02:00')
 EVENING=NOW.replace(hour=20)
 def receipt(i):
@@ -26,12 +26,12 @@ class XTests(unittest.TestCase):
         reader=Mock(return_value={})
         with patch('x_public_metrics.verified_receipts',return_value=[receipt(i) for i in range(1,9)]):
             state=collect({},EVENING,'secret',reader=reader,enabled=True)
-            self.assertEqual(len(state['attempted_ids']),MAX_DAILY_IDS)
+            self.assertEqual(len(state['attempted_ids']),DEFAULT_DAILY_IDS)
             self.assertEqual(reader.call_count,1)
             collect({'x_direct':state},EVENING+timedelta(minutes=5),'secret',reader=reader,enabled=True)
             self.assertEqual(reader.call_count,1)
             state=collect({'x_direct':state},EVENING+timedelta(minutes=30),'secret',reader=reader,enabled=True)
-            self.assertEqual(len(state['attempted_ids']),MAX_DAILY_IDS)
+            self.assertEqual(len(state['attempted_ids']),DEFAULT_DAILY_IDS)
             self.assertEqual(reader.call_count,1)
             self.assertEqual(state['status'],'budget_limited')
             self.assertNotIn('secret',str(state))
@@ -217,4 +217,25 @@ class XTests(unittest.TestCase):
             state=collect({},EVENING,'secret',reader=reader,enabled=True,allow_history=False)
             self.assertEqual(state['attempted_ids'],[])
             reader.assert_not_called()
+    def test_recent_backlog_recovers_before_today_posts_without_history(self):
+        now=NOW.replace(hour=9)
+        old=[{**receipt(i),'published_at_sast':(now-timedelta(hours=20,minutes=i)).isoformat()} for i in (1,2)]
+        today=[{**receipt(i),'published_at_sast':NOW.replace(hour=11+i-3).isoformat()} for i in (3,4)]
+        reader=Mock(side_effect=lambda ids,token,now:{i:dict(at=now.isoformat(),values={'impressions':10}) for i in ids})
+        with patch('x_public_metrics.verified_receipts',return_value=old+today):
+            state=collect({},now,'secret',reader=reader,enabled=True,daily_limit=4,allow_history=False,recover_recent=True)
+            self.assertEqual(set(state['attempted_ids']),{'1','2'})
+            state=collect({'x_direct':state},NOW.replace(hour=13), 'secret',reader=reader,enabled=True,daily_limit=4,allow_history=False,recover_recent=True)
+            self.assertEqual(set(state['attempted_ids']),{'1','2','3','4'})
+            self.assertEqual(len(state['measurements']),4)
+            self.assertLessEqual(len(reader.call_args.args[0]),4)
+
+    def test_friday_reserves_three_new_post_slots(self):
+        now=datetime.fromisoformat('2026-12-11T09:00:00+02:00')
+        rows=[{**receipt(i),'published_at_sast':(now-timedelta(hours=20,minutes=i)).isoformat()} for i in (1,2)]
+        reader=Mock(return_value={})
+        with patch('x_public_metrics.verified_receipts',return_value=rows):
+            state=collect({},now,'secret',reader=reader,enabled=True,daily_limit=4,allow_history=False,recover_recent=True)
+            self.assertEqual(len(state['attempted_ids']),1)
+
 if __name__=='__main__':unittest.main()

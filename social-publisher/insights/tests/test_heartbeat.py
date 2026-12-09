@@ -77,7 +77,7 @@ class HeartbeatTests(unittest.TestCase):
         self.assertIn("COINOSWAP_X_PRIVATE_PILOT_MODE: 'true'",workflow)
     def test_budget_state_is_day_bound_and_does_not_mask_failure(self):
         from heartbeat import exhausted_x_budget
-        state={'utc_day':'2026-12-07','attempted_ids':['1','2'],'status':'ok'}
+        state={'utc_day':'2026-12-07','attempted_ids':['1','2'],'daily_limit':2,'status':'ok'}
         self.assertTrue(exhausted_x_budget(state,NOW))
         self.assertFalse(exhausted_x_budget(state,NOW+timedelta(days=1)))
         self.assertFalse(exhausted_x_budget({**state,'blocked':True},NOW))
