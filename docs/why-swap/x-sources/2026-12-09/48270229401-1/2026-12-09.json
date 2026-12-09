@@ -1,0 +1,18 @@
+{
+  "coin_key": "06-TON",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "cb68acff38f34c87cde36448dd66cb65dddb104106a5a443fed8c7a77f30d136",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "06-TON"
+  },
+  "caption": "Why swap Gram ($GRAM) on CoinoSwap?\n\n✅ We provide No-KYC options\n✅ Compare exchange offers in one place\n✅ Fixed & floating rate options\n✅ Wide range of $GRAM pairs\n\nhttps://www.coinoswap.com/\n\nPrevious Why Swap: https://x.com/CoinoSwap/status/2130226112705826956",
+  "ticker": "GRAM",
+  "coin_name": "Gram",
+  "related_post_url": "https://x.com/CoinoSwap/status/2130226112705826956",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-09",
+  "mode": "INDEPENDENT_X",
+  "image_sha256": "cb68acff38f34c87cde36448dd66cb65dddb104106a5a443fed8c7a77f30d136"
+}
