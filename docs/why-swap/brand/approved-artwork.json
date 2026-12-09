@@ -74,10 +74,10 @@
       "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
     },
     "07-DGB": {
-      "sha256": "80b4539c721b78d819d521600ab0a19ba982faa4200ccf4fa5154bce28fb2e4f",
+      "sha256": "97052a18e76e4f6236dc54b451035093bfbeb4b91db7574a8fcf5a2b39a3aac5",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "DigiByte",
       "width": 1920,
@@ -87,13 +87,18 @@
       "provider_coin_id": "digibyte",
       "descriptor": "PROOF-OF-WORK BLOCKCHAIN",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "08-KAS": {
-      "sha256": "bd31f78f5e0f5891094505b3cb7a4ec03bfa9bdf3403584b159d4bba51f500d4",
+      "sha256": "c72cd93c98b59062ca137a582f55d0c72a4df11a7e79931ec8ed6416c2852190",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Kaspa",
       "width": 1920,
@@ -103,13 +108,18 @@
       "provider_coin_id": "kaspa",
       "descriptor": "PROOF-OF-WORK BLOCKDAG",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "09-BDX": {
-      "sha256": "4b829e95fc2ad544f225bdcdae4889ef7a4afc41bf5e2544551cafd1bc0338d1",
+      "sha256": "0cedc8d5c6b44232dd70d2f8c11148f76c2fc165dc40213cbfb98123d6f3e400",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Beldex",
       "width": 1920,
@@ -119,13 +129,18 @@
       "provider_coin_id": "beldex",
       "descriptor": "PRIVACY-FOCUSED NETWORK",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "10-TRX": {
-      "sha256": "f5aafe0607f08941658cbe854901cf8dc56c077feb24656d613301db1abaa95d",
+      "sha256": "d07e3026c5822d60f13bdfc550754656a5d916da1a583ff6159d9e64cc2001b0",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "TRON",
       "width": 1920,
@@ -135,13 +150,18 @@
       "provider_coin_id": "tron",
       "descriptor": "DECENTRALIZED NETWORK",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "11-USDC": {
-      "sha256": "c93be5d0b66263ec9a0c6f7a638eb5754af6476c6204faf63b4df6f40fc4c4ae",
+      "sha256": "b5185f1fb8b9c4c8f6d8487be30f563fd12127f52d0fa2b37f0136451d4740f3",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "USD Coin",
       "width": 1920,
@@ -151,13 +171,18 @@
       "provider_coin_id": "usd-coin",
       "descriptor": "DIGITAL DOLLAR",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "12-USDT": {
-      "sha256": "b67a7456b30ef2b57d85be99aacb41429dd172c1fb6dfedf659eb1df097e5821",
+      "sha256": "c15b95cdb01b9914f9ac691ab8c44016699bf5016f979723dd5622a674ccd4e5",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Tether",
       "width": 1920,
@@ -167,13 +192,18 @@
       "provider_coin_id": "tether",
       "descriptor": "STABLECOIN",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "13-DCR": {
-      "sha256": "81e0b9600aff098593b56c70d675acb4a00a9c4a40362bf549bef7d700db21f8",
+      "sha256": "0c2a64b6fc4a92ac343d0024874a3377a7919be2a8daf26e0c79402db16ad085",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Decred",
       "width": 1920,
@@ -183,13 +213,18 @@
       "provider_coin_id": "decred",
       "descriptor": "DECENTRALIZED GOVERNANCE",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "14-LTC": {
-      "sha256": "a0366bc81bda5d7e22afe7a675ca761002167f063369afcf241e94061ab6a3b9",
+      "sha256": "e78af7c7f965aac5d4e001c67c132bfa2c010e095bee2860d8762a0a7b314509",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Litecoin",
       "width": 1920,
@@ -199,13 +234,18 @@
       "provider_coin_id": "litecoin",
       "descriptor": "PEER-TO-PEER PAYMENTS",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "15-ARRR": {
-      "sha256": "2acb5b631c7dc60c47059dcff5b751792b6a497d0afd3d99dbb875e30756481e",
+      "sha256": "2cb157750b1f72e81b2abae2bb18ad86a7ebe3dab8216adcbab0faab7d04675d",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Pirate Chain",
       "width": 1920,
@@ -215,13 +255,18 @@
       "provider_coin_id": "pirate-chain",
       "descriptor": "PRIVACY-FOCUSED BLOCKCHAIN",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "16-ALGO": {
-      "sha256": "c9d84ca8a1e60f0cf93ab68faf9385b9067b8906e20991ad1f3e084bb6e4ce45",
+      "sha256": "98451ff791f34852e77f8ffa6bd7440a5d0c5206ee288e506bf4f9347f1f207a",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Algorand",
       "width": 1920,
@@ -231,13 +276,18 @@
       "provider_coin_id": "algorand",
       "descriptor": "PROOF-OF-STAKE NETWORK",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "17-DOGE": {
-      "sha256": "cacc09ff085885b340d0bf01b1ead22a4041b94637f1328b2e5f708987ee6d03",
+      "sha256": "7265e0dd07219f0308ad6aada77be767cb08412b364f5c75bd9a5aaeb2e0d497",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Dogecoin",
       "width": 1920,
@@ -247,13 +297,18 @@
       "provider_coin_id": "dogecoin",
       "descriptor": "PEER-TO-PEER PAYMENTS",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "18-NEAR": {
-      "sha256": "17328ceb679636fd5314a88b528ff8d3a139753c377d6b1b24570c37e6188e22",
+      "sha256": "fba4e258466e3205fd0fd8b95665a074777f211b9b0b714a3e7ee55a6fc95a46",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "NEAR Protocol",
       "width": 1920,
@@ -263,13 +318,18 @@
       "provider_coin_id": "near",
       "descriptor": "SHARDED LAYER 1",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     },
     "19-CC": {
-      "sha256": "aa009c05fd53e09a997329129d08bfec2ecea5ff49e51353c24f700182c42473",
+      "sha256": "57bc6c7b44dcc4d581d5d13a603603860cdc5968bd070877740efb2f317c5743",
       "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
       "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
-      "visual_review": "APPROVED",
+      "visual_review": "CANDIDATE",
       "format": "full_name_v2",
       "name": "Canton",
       "width": 1920,
@@ -279,7 +339,12 @@
       "provider_coin_id": "canton-network",
       "descriptor": "INSTITUTIONAL BLOCKCHAIN",
       "reference_sha256": "297934858aa428fa4c530ddab36ff7b8913971371078c39edd720859b2e5b5ce",
-      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained."
+      "review_basis": "Visual batch inspection: full name, fixed typography, correct provider-identified mark, approved composition and 1920x1080. Existing master and original CoinoSwap lockup retained.",
+      "typography": {
+        "font": "Lato-Black",
+        "headline_stroke_px": 5,
+        "review": "PENDING_VISUAL_REVIEW"
+      }
     }
   },
   "pending_artwork": {}
