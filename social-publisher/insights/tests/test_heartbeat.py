@@ -78,15 +78,15 @@ class HeartbeatTests(unittest.TestCase):
         from heartbeat import historical_x_sampling_allowed
         self.assertTrue(historical_x_sampling_allowed({"COINOSWAP_X_PRIVATE_PILOT_MODE":"false"}))
         self.assertFalse(historical_x_sampling_allowed({"COINOSWAP_X_PRIVATE_PILOT_MODE":"true"}))
-        self.assertIn("daily_limit=2",Path(__file__).resolve().parents[1].joinpath("heartbeat.py").read_text())
+        self.assertIn("daily_limit=3",Path(__file__).resolve().parents[1].joinpath("heartbeat.py").read_text())
     def test_budget_state_is_day_bound_and_does_not_mask_failure(self):
         from heartbeat import exhausted_x_budget
-        state={'utc_day':'2026-12-07','attempted_ids':['1','2'],'status':'ok'}
+        state={'utc_day':'2026-12-07','attempted_ids':['1','2','3'],'status':'ok'}
         self.assertTrue(exhausted_x_budget(state,NOW))
         self.assertFalse(exhausted_x_budget(state,NOW+timedelta(days=1)))
         self.assertFalse(exhausted_x_budget({**state,'blocked':True},NOW))
         self.assertFalse(exhausted_x_budget({**state,'status':'http_403'},NOW))
-        self.assertFalse(exhausted_x_budget({**state,'attempted_ids':['1','1']},NOW))
+        self.assertFalse(exhausted_x_budget({**state,'attempted_ids':['1','1','2']},NOW))
     def test_partial_refresh_keeps_independent_fields_with_original_timestamp(self):
         initial=post(NOW)
         initial['metrics']['reactions']=3
