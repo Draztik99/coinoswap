@@ -117,16 +117,17 @@ def x_caption(series,audit,context,now):
         link=audit['related_post_url']
         if not re.fullmatch(r'https://x\.com/CoinoSwap/status/[0-9]{1,25}',link):
             raise Block('Invalid related X post URL')
-        # Keep the related URL in the audit record, not the public caption.
-        # A single website destination is necessary for native click attribution.
-        related=''
+        # Link the verified previous Why Swap post in the public X caption.
+        related='\n\nPrevious Why Swap: '+link
     footer='\n\n'+cta+'\n\nhttps://www.coinoswap.com/\n\n#CoinoSwap'
     text=body+footer+related
     if weighted_length(text)>280 and series=='why-swap':
-        # Retain all four selected features and single website URL; optional CTA goes first.
-        text=body+'\n\nhttps://www.coinoswap.com/\n#CoinoSwap'+related
-        if weighted_length(text)>280:
-            text=body+'\n\nhttps://www.coinoswap.com/'+related
+        # Preserve all four features, the CoinoSwap destination and the previous-post link.
+        text=body+'\n\nhttps://www.coinoswap.com/'+related
+        if weighted_length(text)>280 and related:
+            short_body=(f"Why swap {audit['coin_name']} (${audit['ticker']})?\n\n"
+                        + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
+            text=short_body+'\n\nhttps://www.coinoswap.com/'+related
     if weighted_length(text)>280 and series=='weekly-gainers':
         # The full names and rankings remain on the approved image.
         text='📈 CoinoSwap Weekly Top Gainers\n\nSee this week’s five leading assets in the artwork.'+footer
