@@ -1,0 +1,110 @@
+{
+  "status": "VALIDATED",
+  "date_sast": "2026-12-10",
+  "checked_at_sast": "2026-12-10T12:01:10.874367+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47775.63,
+      "coinmarketcap": {
+        "usd": 47775.63471603078,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": -0.947081504512,
+        "change_1h": 0.421092849504,
+        "change_7d": -9.825565667454
+      },
+      "kraken": {
+        "usd": 47789.2,
+        "updated_sast": "2026-12-10T12:01:02+02:00",
+        "age_seconds": 0.4
+      },
+      "deviation_pct": 0.02839,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1459.99,
+      "coinmarketcap": {
+        "usd": 1459.9949134891808,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": 1.515790270872,
+        "change_1h": 0.499708815944,
+        "change_7d": -4.520472678028
+      },
+      "kraken": {
+        "usd": 1460.42,
+        "updated_sast": "2026-12-10T12:01:03+02:00",
+        "age_seconds": 0.1
+      },
+      "deviation_pct": 0.02912,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 343.05,
+      "coinmarketcap": {
+        "usd": 343.0537049243575,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": -1.581277093159,
+        "change_1h": -0.474869004232,
+        "change_7d": 0.323093804797
+      },
+      "kraken": {
+        "usd": 344.08,
+        "updated_sast": "2026-12-10T12:00:59+02:00",
+        "age_seconds": 3.7
+      },
+      "deviation_pct": 0.29916,
+      "threshold_pct": 2.0
+    }
+  },
+  "display_prices": {
+    "BTC": "$47,775.63",
+    "ETH": "$1,459.99",
+    "XMR": "$343.05"
+  },
+  "mode": "INDEPENDENT_TELEGRAM",
+  "image": {
+    "filename": "2026-12-10.png",
+    "sha256": "5fbafd13a0dd561e7358adfb050e30339e79c43e70a27e889c761a36be04dad5",
+    "width": 1920,
+    "height": 1080
+  },
+  "caption": "Your 10 December crypto market check 📊\n\n• Bitcoin: BTC is down 0.9% over 24h; 24h momentum is negative.\n\n• Ethereum: ETH is up 1.5% over 24h; outperforming BTC by 2.5 percentage points.\n\n• Monero: XMR is down 1.6% over 24h; underperforming BTC by 0.6 percentage points.\n\nFear & Greed: 5/100 — Extreme Fear.\n\nSee your options before you swap.\nCompare offers from multiple providers in one place.\n\n👉 https://www.coinoswap.com/",
+  "telegram_market_context": {
+    "checked_at_sast": "2026-12-10T12:01:03+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 47775.63471603078,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": -0.947081504512,
+        "change_1h": 0.421092849504,
+        "change_7d": -9.825565667454
+      },
+      "ETH": {
+        "usd": 1459.9949134891808,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": 1.515790270872,
+        "change_1h": 0.499708815944,
+        "change_7d": -4.520472678028
+      },
+      "XMR": {
+        "usd": 343.0537049243575,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": -1.581277093159,
+        "change_1h": -0.474869004232,
+        "change_7d": 0.323093804797
+      }
+    },
+    "fear_greed": {
+      "value": 5,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-10T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  }
+}
