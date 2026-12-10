@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-10",
+  "checked_at_sast": "2026-12-10T11:26:54+02:00",
+  "target_sast": "2026-12-10T11:30:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47683.15,
+      "coinmarketcap": {
+        "usd": 47683.15483335631,
+        "updated_sast": "2026-12-10T11:26:01+02:00",
+        "age_seconds": 45.9
+      },
+      "kraken": {
+        "usd": 47665.0,
+        "updated_sast": "2026-12-10T11:26:44+02:00",
+        "age_seconds": 2.2
+      },
+      "deviation_pct": 0.03807,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1458.23,
+      "coinmarketcap": {
+        "usd": 1458.2313819234869,
+        "updated_sast": "2026-12-10T11:26:01+02:00",
+        "age_seconds": 45.9
+      },
+      "kraken": {
+        "usd": 1457.83,
+        "updated_sast": "2026-12-10T11:26:46+02:00",
+        "age_seconds": 0.9
+      },
+      "deviation_pct": 0.02753,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 345.54,
+      "coinmarketcap": {
+        "usd": 345.53634508924216,
+        "updated_sast": "2026-12-10T11:26:01+02:00",
+        "age_seconds": 45.9
+      },
+      "kraken": {
+        "usd": 345.8,
+        "updated_sast": "2026-12-10T11:26:12+02:00",
+        "age_seconds": 34.5
+      },
+      "deviation_pct": 0.0763,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "11:30",
+    "week_start_sast": "2026-12-07",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-10.png",
+    "sha256": "36544f852319b0df4db8c1e89dd26bd830b6201f83b1adcae20eaeb0aff21699",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$47,683.15",
+    "ETH": "$1,458.23",
+    "XMR": "$345.54"
+  },
+  "caption": "Your 10 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nNo need to check exchanges one by one.\n\nYour next swap starts with a comparison.\nExplore exchange offers on CoinoSwap.\n\n👉 coinoswap.com\n\n",
+  "caption_format_version": 2,
+  "cta_text": "Your next swap starts with a comparison.\nExplore exchange offers on CoinoSwap."
+}
