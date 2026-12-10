@@ -1,0 +1,60 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Daily Prices",
+  "date_sast": "2026-12-10",
+  "provider_post_id": 206,
+  "source_commit": "6630a743d2589fbdb896b32285970b182160b372",
+  "source_image_sha256": "5fbafd13a0dd561e7358adfb050e30339e79c43e70a27e889c761a36be04dad5",
+  "reservation_tag": "coinoswap-telegram-daily-rates-2026-12-10",
+  "published_at_sast": "2026-12-10T12:01:16+02:00",
+  "github_run_id": "48520519181",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "market_context": {
+    "checked_at_sast": "2026-12-10T12:01:03+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 47775.63471603078,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": -0.947081504512,
+        "change_1h": 0.421092849504,
+        "change_7d": -9.825565667454
+      },
+      "ETH": {
+        "usd": 1459.9949134891808,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": 1.515790270872,
+        "change_1h": 0.499708815944,
+        "change_7d": -4.520472678028
+      },
+      "XMR": {
+        "usd": 343.0537049243575,
+        "updated_sast": "2026-12-10T12:00:02+02:00",
+        "age_seconds": 61.1,
+        "change_24h": -1.581277093159,
+        "change_1h": -0.474869004232,
+        "change_7d": 0.323093804797
+      }
+    },
+    "fear_greed": {
+      "value": 5,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-10T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  },
+  "telegram_caption_html": "Your 10 December crypto market check 📊\n\n• <b>Bitcoin:</b> BTC is down <b>0.9%</b> over 24h; 24h momentum is negative.\n\n• <b>Ethereum:</b> ETH is up <b>1.5%</b> over 24h; outperforming BTC by 2.5 percentage points.\n\n• <b>Monero:</b> XMR is down <b>1.6%</b> over 24h; underperforming BTC by 0.6 percentage points.\n\n<a href=\"https://alternative.me/crypto/fear-and-greed-index/\">Fear &amp; Greed</a>: 5/100 — Extreme Fear.\n\nSee your options before you swap.\nCompare offers from multiple providers in one place.\n\n👉 https://www.coinoswap.com/\n\n<a href=\"https://www.coinoswap.com/\"><b>💱 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>𝕏  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>🔴 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>⚪ Medium</b></a>",
+  "public_url": "https://t.me/coinoswap/206",
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/daily-rates/telegram-sources/2026-12-10/48520519181-1/2026-12-10.json"
+}
