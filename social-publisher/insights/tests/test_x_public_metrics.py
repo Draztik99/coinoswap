@@ -224,4 +224,31 @@ class XTests(unittest.TestCase):
             state=collect({},EVENING,'secret',reader=reader,enabled=True,allow_history=False)
             self.assertEqual(state['attempted_ids'],[])
             reader.assert_not_called()
+class ExpandedCoverageTests(unittest.TestCase):
+    def test_morning_recovery_prioritizes_missing_and_oldest_then_today(self):
+        now=NOW.replace(hour=9)
+        old=[{**receipt(i),'published_at_sast':(now-timedelta(days=i)).isoformat()} for i in range(1,7)]
+        today=[{**receipt(i),'published_at_sast':NOW.replace(hour=11+i-7).isoformat()} for i in (7,8)]
+        prior={'x_direct':{'measurements':{str(i):{'at':(now-timedelta(hours=48+i)).isoformat(),'values':{'impressions':20}} for i in (2,3,4,5,6)}}}
+        reader=Mock(side_effect=lambda ids,token,now:{i:dict(at=now.isoformat(),values={'impressions':30}) for i in ids})
+        with patch('x_public_metrics.verified_receipts',return_value=old+today):
+            state=collect(prior,now,'secret',reader=reader,enabled=True,daily_limit=6)
+            self.assertEqual(reader.call_args.args[0],['1','6','5','4'])
+            self.assertEqual(len(state['attempted_ids']),4)
+            state=collect({'x_direct':state},NOW.replace(hour=13),'secret',reader=reader,enabled=True,daily_limit=6)
+            self.assertEqual(set(state['attempted_ids']),{'1','4','5','6','7','8'})
+            self.assertLessEqual(len(reader.call_args.args[0]),6)
+    def test_friday_three_slots_are_protected(self):
+        now=datetime.fromisoformat('2026-12-11T09:00:00+02:00')
+        old=[{**receipt(i),'published_at_sast':(now-timedelta(days=i)).isoformat()} for i in range(1,7)]
+        reader=Mock(return_value={})
+        with patch('x_public_metrics.verified_receipts',return_value=old):
+            state=collect({},now,'secret',reader=reader,enabled=True,daily_limit=6)
+            self.assertEqual(len(state['attempted_ids']),3)
+    def test_no_historical_reads_when_disabled(self):
+        reader=Mock()
+        with patch('x_public_metrics.verified_receipts',return_value=[receipt(1)]):
+            collect({},NOW,'secret',reader=reader,enabled=True,daily_limit=6,allow_history=False)
+            reader.assert_not_called()
+
 if __name__=='__main__':unittest.main()
