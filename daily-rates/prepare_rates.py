@@ -9,6 +9,7 @@ from render_rates import render, OUTPUT_SIZE
 from posting_slots import slot_for_date, expected_prepare_time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'social-publisher'))
 from cta import select_cta
+from campaign_urls import campaign_url
 
 SAST=ZoneInfo('Africa/Johannesburg')
 COINS={'BTC':(1,'XBTUSD',1.0),'ETH':(1027,'ETHUSD',1.0),'XMR':(328,'XMRUSD',2.0)}
@@ -31,7 +32,7 @@ def facebook_caption(day):
             "$BTC, $ETH and $XMR.\n\n"
             f"{caption_intro(day)}\n\n"
             f"{select_cta(day, 'facebook', 'daily-rates')}\n\n"
-            "👉 coinoswap.com\n\n")
+            f"👉 {campaign_url('facebook','daily-rates',day)}\n\n")
 
 SESSION=requests.Session()
 SESSION.headers.update({'User-Agent':'CoinoSwap-Daily-Rates/1.0'})
@@ -232,7 +233,7 @@ def main():
                 'target_sast':target.isoformat(timespec='seconds'),'coins':audits,
                 'experiment':{'slot_sast':f'{slot_for_date(now.date())[0]:02}:{slot_for_date(now.date())[1]:02}', 'week_start_sast':(now.date()-timedelta(days=now.weekday())).isoformat(), 'eligible':not emergency, 'mode':'MANUAL_RECOVERY' if emergency else 'RANDOMIZED'},
                 'image':{'filename':img.name,'sha256':image_hash,'width':OUTPUT_SIZE[0],'height':OUTPUT_SIZE[1]},
-                'display_prices':strings,'caption':text,'caption_format_version':2,
+                'display_prices':strings,'caption':text,'caption_format_version':3,
                 'cta_text':select_cta(now.date(),'facebook','daily-rates')}
         if auto_recovery:
             record['recovery_trigger']='AUTOMATIC_FRESH_RETRY'

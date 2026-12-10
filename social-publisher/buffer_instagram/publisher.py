@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / 'social-publisher/live'))
 sys.path.insert(0, str(ROOT / 'social-publisher/telegram'))
 sys.path.insert(0, str(ROOT / 'social-publisher/insights'))
 from cta import adapt_caption, select_cta
+from campaign_urls import campaign_url,ticker_from_key
 from tag_ledger import TagReservation, ReservationBlocked
 import importlib.util
 _spec = importlib.util.spec_from_file_location('telegram_source_validation', ROOT / 'social-publisher/telegram/publisher.py')
@@ -69,7 +70,7 @@ def caption_for(audit, series, now, *, context=None):
     # Instagram caption links aren't clickable. Preserve story and use the bio CTA.
     text = re.sub(r'(?m)^.*https://(?:www\.)?coinoswap\.com\S*.*$', '', text)
     text = re.sub(r'\n{3,}', '\n\n', text).strip()
-    text += '\n\nExplore CoinoSwap via the link in our bio.\n\n#CoinoSwap #Crypto'
+    text += '\n\nExplore CoinoSwap via the link in our bio.\nCopy this campaign URL into your browser:\n'+campaign_url('instagram',series,now.date(),ticker_from_key(audit['coin_key']) if series=='why-swap' else None)+'\n\n#CoinoSwap #Crypto'
     if not text or len(text.encode('utf-16-le')) // 2 > 2200:
         raise Block('Instagram caption exceeds feed limit')
     return text

@@ -12,6 +12,7 @@ from publisher import jpeg_derivative, duplicate, validate_post, persist
 from client import Buffer, Block, POST_FIELDS
 from tag_ledger import TagReservation
 from cta import select_cta
+from campaign_urls import retag,ticker_from_key
 from schedule_policy import holiday, repeat_allowed
 
 CHANNEL_ID='6b154be75ead0a865d310410'
@@ -68,8 +69,8 @@ def linkedin_caption(series,audit,context,now):
         from market_context import market_caption
         text=market_caption(context,now)
         text=text.replace(select_cta(now.date(),'telegram',series),select_cta(now.date(),'facebook',series),1)
-        return text.strip()+'\n\n#CoinoSwap #Crypto'
-    return audit['caption'].strip()
+        return retag(text.strip(),'linkedin',series,now.date())+'\n\n#CoinoSwap #Crypto'
+    return retag(audit['caption'].strip(),'linkedin',series,now.date(),ticker_from_key(audit['coin_key']) if series=='why-swap' else None)
 
 def prepare(series,now):
     day=now.date().isoformat()
