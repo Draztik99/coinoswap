@@ -1,0 +1,24 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-10",
+  "provider_post_id": 205,
+  "source_commit": "87721d467d21a5edc01a64ff3f15af493c47f5a2",
+  "source_image_sha256": "317fed4355746fd8a187d04a4b5c1dee2c91f1f15087ce7568506ace02289c6e",
+  "reservation_tag": "coinoswap-telegram-why-swap-2026-12-10",
+  "published_at_sast": "2026-12-10T10:31:21+02:00",
+  "github_run_id": "48505214609",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/why-swap/telegram-sources/2026-12-10/48505214609-1/2026-12-10.json",
+  "coin_key": "07-DGB",
+  "public_url": "https://t.me/coinoswap/205"
+}
