@@ -1,5 +1,5 @@
 {
-  "status": "ACCEPTED",
+  "status": "PUBLISHED",
   "platform": "instagram",
   "provider": "Buffer",
   "post_name": "Daily Prices",
@@ -19,5 +19,8 @@
   "created_at_sast": "2026-12-10T12:01:28+02:00",
   "mode": "INDEPENDENT_INSTAGRAM",
   "source_audit_path": "docs/daily-rates/instagram-sources/2026-12-10/48520519238-1/2026-12-10.json",
-  "buffer_status": "sending"
+  "buffer_status": "sent",
+  "verification": "BUFFER_AUTOMATIC_SENT_READBACK",
+  "published_at_sast": "2026-12-10T12:03:03+02:00",
+  "public_url": "https://www.instagram.com/p/Dgw5Jp-mz3G/"
 }
