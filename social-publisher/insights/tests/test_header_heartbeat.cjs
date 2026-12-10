@@ -127,3 +127,13 @@ test('provider measurement delay is distinct from a recent successful fetch',()=
  ctx.renderSystemHealth({checks:{instagram:{at:new Date().toISOString(),status:'ok'}},platforms:{instagram:{posts:1,measured:1,last_metrics:new Date(Date.now()-5*3600000).toISOString()}}});
  assert.equal(nodes['health-instagram'].textContent,'Provider measurements delayed');
 });
+
+
+test('newer X observations replace stale per-field stamps, preserve valid zero and add previously absent fields',()=>{
+ const start=script.indexOf('function mergeOlderMetrics('),end=script.indexOf('function refreshMeasuredCoverage(',start);
+ const ctx={platforms:names,integer:n=>Number.isSafeInteger(n)&&n>=0,Date};vm.createContext(ctx);
+ vm.runInContext(script.slice(start,end)+';this.merge=mergeOlderMetrics;',ctx);
+ const row={platform:'x',provider_post_id:'buffer:123456',date_sast:'2026-12-10',published_at_sast:'2026-12-10T10:30:00+02:00',collected_at_sast:'2026-12-10T16:25:18+02:00',metrics:{likes:2,comments:1},impressions:94,metric_observed_at:{impressions:'2026-12-10T16:25:18+02:00',likes:'2026-12-10T16:25:18+02:00',comments:'2026-12-10T16:25:18+02:00'}};
+ const fresh={...row,collected_at_sast:'2026-12-10T16:59:37+02:00',impressions:119,metrics:{likes:0,comments:9,saves:0},metric_observed_at:{impressions:'2026-12-10T16:59:37+02:00',likes:'2026-12-10T16:59:37+02:00',comments:'2026-12-10T15:00:00+02:00',saves:'2026-12-10T16:59:37+02:00'}};
+ const out=ctx.merge([row],[fresh])[0];assert.equal(out.impressions,119);assert.equal(out.metrics.likes,0);assert.equal(out.metrics.comments,1);assert.equal(out.metrics.saves,0);assert.equal(out.metric_observed_at.impressions,fresh.collected_at_sast);
+});
