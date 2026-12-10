@@ -28,7 +28,7 @@ def campaign_url(platform,series,day,ticker=None):
 
 def retag(text,platform,series,day,ticker=None):
     url=campaign_url(platform,series,day,ticker)
-    return re.sub(r'https://(?:www\\.)?coinoswap\\.com/?(?:\\?[^\\s<>]*)?',lambda _:url,text)
+    return re.sub(r'https://(?:www\.)?coinoswap\.com/?(?:\?[^\s<>]*)?',lambda _:url,text)
 
 def ticker_from_key(key):
     return {'TON':'GRAM'}.get(key.split('-',1)[1],key.split('-',1)[1])
