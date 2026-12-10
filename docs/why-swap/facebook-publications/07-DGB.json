@@ -1,0 +1,24 @@
+{
+  "status": "PUBLISHED",
+  "verification": "META_PAGE_PHOTO_READBACK",
+  "page_id": "108130358772133",
+  "coin_key": "07-DGB",
+  "date_sast": "2026-12-10",
+  "published_at_sast": "2026-12-10T10:30:09+02:00",
+  "mode": "SCHEDULED",
+  "target_sast": "2026-12-10T10:30:00+02:00",
+  "provider_post_id": "108130358772133_1154152347509866",
+  "public_url": "https://www.facebook.com/photo.php?fbid=1154152330843201&set=a.537392199185887&type=3",
+  "source_commit": "376a32e637b21fa4b82327caf281c7a28cad0adc",
+  "source_image_sha256": "317fed4355746fd8a187d04a4b5c1dee2c91f1f15087ce7568506ace02289c6e",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "317fed4355746fd8a187d04a4b5c1dee2c91f1f15087ce7568506ace02289c6e",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "07-DGB"
+  },
+  "day_reservation": "coinoswap-facebook-why-swap-day-2026-12-10",
+  "coin_reservation": "coinoswap-facebook-why-swap-coin-07-DGB-2026-12-10",
+  "github_run_id": "48500139469"
+}
