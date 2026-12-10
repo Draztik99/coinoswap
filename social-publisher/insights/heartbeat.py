@@ -9,6 +9,28 @@ from post_catalog import campaign_key,post_name,POST_NAMES
 def count(v):
     return v if type(v) is int and 0<=v<=10**12 else None
 
+def free_collection_check(name,run,now):
+    """Expose bounded diagnostic categories, never raw exceptions or credentials."""
+    from facebook_collector import CollectorUnavailable
+    import re
+    check=dict(at=now.isoformat(timespec='seconds'),status='ok')
+    try:
+        result=run()
+        if result.get('unavailable_posts'):
+            check.update(status='partial',reason='some_posts_unavailable')
+        for field in ('posts_eligible','snapshots_created','snapshots_already_present'):
+            v=result.get(field)
+            if type(v) is int and 0<=v<=10000:check[field]=v
+    except Exception as exc:
+        reason='unexpected_collector_error'
+        if isinstance(exc,CollectorUnavailable):
+            r=exc.reason
+            if r in ('token_invalid','auth_network_or_identity','receipt_validation','all_posts_unavailable','collector_unavailable') or re.fullmatch(r'auth_http_[1-5][0-9]{2}',r):
+                reason=r
+        check.update(status='error',reason=reason)
+    print(name+' collection status: '+check['status']+' / '+check.get('reason','none'))
+    return check
+
 def stamp(v):
     if not v:return None
     try:
@@ -201,10 +223,7 @@ def main():
         collectors=[('facebook',lambda:fb(token=os.getenv('COINOSWAP_FB_PAGE_ACCESS_TOKEN',''),now=now,max_age_days=1))]
         if free_recent:collectors.append(('telegram',lambda:tg(now=now,max_age_days=1)))
         for name,run in collectors:
-            try:
-                result=run();status='partial' if result.get('unavailable_posts') else 'ok'
-            except Exception:status='error'
-            checks[name]=dict(at=now.isoformat(timespec='seconds'),status=status)
+            checks[name]=free_collection_check(name,run,now)
     x_state=previous.get('x_direct',{})
     x_receipts=[]
     from x_public_metrics import collect as x_collect

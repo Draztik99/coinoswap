@@ -153,3 +153,23 @@ class BufferHeartbeatTests(unittest.TestCase):
             self.assertNotIn('NEVER EXPORT',str(result))
             self.assertNotIn('private',str(result))
 if __name__=='__main__':unittest.main()
+
+class FreeCollectionDiagnostics(unittest.TestCase):
+    def test_safe_reason_and_retained_counts(self):
+        from heartbeat import free_collection_check
+        from facebook_collector import CollectorUnavailable
+        def bad():
+            raise CollectorUnavailable('SECRET DO NOT EXPORT',reason='auth_http_429')
+        result=free_collection_check('facebook',bad,NOW)
+        self.assertEqual(result['status'],'error')
+        self.assertEqual(result['reason'],'auth_http_429')
+        self.assertNotIn('SECRET',str(result))
+        prior=export([post()],[],NOW)
+        final=export([post()],[],NOW,prior,{'facebook':result})
+        self.assertEqual(final['platforms']['facebook']['measured'],1)
+    def test_unexpected_reason_not_exposed(self):
+        from heartbeat import free_collection_check
+        def bad():raise ValueError('PRIVATE_TOKEN')
+        result=free_collection_check('facebook',bad,NOW)
+        self.assertEqual(result['reason'],'unexpected_collector_error')
+        self.assertNotIn('PRIVATE_TOKEN',str(result))

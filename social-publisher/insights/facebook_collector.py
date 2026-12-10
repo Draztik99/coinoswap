@@ -49,7 +49,9 @@ def snapshot_filename(now: datetime) -> str:
 
 
 class CollectorUnavailable(RuntimeError):
-    pass
+    def __init__(self,message,*,reason='collector_unavailable'):
+        super().__init__(message)
+        self.reason=reason
 
 
 def graph_get(opener, *, url: str, token: str, allowlist: set[str]) -> dict:
@@ -333,7 +335,7 @@ def _collect_post(opener, receipt, token, now):
 def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
             output: Path = OUTPUT_DIR, opener=None, max_age_days=MAX_AGE_DAYS) -> dict:
     if not _safe_token(token):
-        raise CollectorUnavailable("Meta analytics token unavailable or invalid")
+        raise CollectorUnavailable("Meta analytics token unavailable or invalid",reason="token_invalid")
     if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
         raise CollectorUnavailable("collection requires a timezone-aware clock")
     now = now.astimezone(SAST)
@@ -345,17 +347,17 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
         confirm_page_token_identity(meta)
     except HTTPError as exc:
         # Numeric HTTP status only; never emit provider bodies or token-bearing URLs.
-        raise CollectorUnavailable("CoinoSwap Meta Page authentication failed (HTTP " + str(exc.code) + ")") from None
+        raise CollectorUnavailable("CoinoSwap Meta Page authentication failed (HTTP " + str(exc.code) + ")",reason="auth_http_"+str(exc.code)) from None
     except (URLError, OSError, TimeoutError, ValueError, TypeError,
             ContractRejected, UnicodeError, json.JSONDecodeError):
-        raise CollectorUnavailable("CoinoSwap Meta Page authentication failed (network or response)") from None
+        raise CollectorUnavailable("CoinoSwap Meta Page authentication failed (network or response)",reason="auth_network_or_identity") from None
     sources = receipt_sources(root)
     if not any(directory.is_dir() for _, directory in sources):
         return {"status":"NO_VERIFIED_RECEIPTS","snapshots_created":0,"posts_eligible":0}
     try:
         receipts = load_receipts(sources)
     except ReceiptError as exc:
-        raise CollectorUnavailable(str(exc)) from exc
+        raise CollectorUnavailable(str(exc),reason='receipt_validation') from exc
     prepared = []
     unavailable = []
     eligible_count = 0
@@ -387,9 +389,11 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
                 json.dump(snapshot, handle, ensure_ascii=False, sort_keys=True, indent=2)
                 handle.write("\n")
         except FileExistsError:
-            raise CollectorUnavailable("immutable daily analytics snapshot already exists") from None
+            # Concurrent identical-time collection must not fail the entire batch.
+            skipped_existing += 1
+            continue
     if unavailable and not prepared and not skipped_existing:
-        raise CollectorUnavailable('Meta analytics unavailable for all eligible posts')
+        raise CollectorUnavailable('Meta analytics unavailable for all eligible posts',reason='all_posts_unavailable')
     return {"status":"PARTIAL_COLLECTION" if unavailable else "COLLECTED",
             "unavailable_posts":unavailable,"snapshots_created":len(prepared),
             "posts_eligible":eligible_count,
