@@ -1,0 +1,16 @@
+{
+  "coin_key": "07-DGB",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "317fed4355746fd8a187d04a4b5c1dee2c91f1f15087ce7568506ace02289c6e",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "07-DGB"
+  },
+  "caption": "Why swap DigiByte ($DGB) on CoinoSwap? ⚡\n\nLooking for a DGB swap? Spend less time searching and compare available exchange routes.\n\n✅ We provide No-KYC options\n✅ Compare available exchange offers in one place\n✅ A wide range of pairs to swap into or out of $DGB\n✅ Privacy swap routes available\n\nReady for your next swap?\nCompare providers, check the terms and choose your offer.\n\n👉 https://www.coinoswap.com/\n\n#DGB #CoinoSwap #CryptoSwap",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-10",
+  "image_sha256": "317fed4355746fd8a187d04a4b5c1dee2c91f1f15087ce7568506ace02289c6e",
+  "mode": "INDEPENDENT_TELEGRAM",
+  "checked_at_sast": "2026-12-10T10:31:14.023819+02:00"
+}
