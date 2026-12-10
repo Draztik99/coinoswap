@@ -8,7 +8,12 @@ from pathlib import Path
 from model import SAST
 from x_buffer import verified_receipts
 
-MAX_DAILY_IDS=6
+MAX_DAILY_IDS=8
+STANDARD_DAILY_IDS=6
+RECOVERY_DAY='2026-12-10'
+RECOVERY_IDS={'2130643906173747433','2130594295707005222'}
+def daily_ceiling(now):
+    return 8 if now.astimezone(timezone.utc).date().isoformat()==RECOVERY_DAY else STANDARD_DAILY_IDS
 DEFAULT_DAILY_IDS=3
 FIRST_SAMPLE_AGE=timedelta(minutes=30)
 MATURE_SAMPLE_AGE=timedelta(hours=18)
@@ -77,7 +82,7 @@ def read(ids,token,now,opener=None):
     return parse(json.loads(raw),ids,now)
 def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=DEFAULT_DAILY_IDS,allow_history=True):
     """Limit distinct attempted IDs per UTC day; preserve previous verified public counts."""
-    if type(daily_limit) is not int or not 1<=daily_limit<=MAX_DAILY_IDS: raise ValueError('Invalid daily limit')
+    if type(daily_limit) is not int or not 1<=daily_limit<=daily_ceiling(now): raise ValueError('Invalid daily limit')
     previous=previous or {}
     utc_day=now.astimezone(timezone.utc).date().isoformat()
     state=previous.get('x_direct',{})
@@ -158,11 +163,17 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             eligible=today+older+early+refresh
     result['pending_initial']=len(due)
     result['pending_refresh']=len(early)+len(refresh)
+    # A one-day, two-ID exception is restricted to the exact overdue posts.
+    # It expires at UTC midnight and never increases the normal six-ID budget.
+    if daily_limit>STANDARD_DAILY_IDS and allow_history:
+        targeted=[r for r in early+refresh+due if post_id(r) in RECOVERY_IDS and post_id(r) not in attempted]
+        eligible=targeted+eligible
     ids=[]
     for r in eligible:
         i=post_id(r)
         if i in attempted or i in ids: continue
         if len(attempted)>=daily_limit: break
+        if len(attempted)>=STANDARD_DAILY_IDS and i not in RECOVERY_IDS: continue
         attempted.append(i)
         ids.append(i)
     # Prefer initial/recovery allocations. Once a daytime refresh window opens,

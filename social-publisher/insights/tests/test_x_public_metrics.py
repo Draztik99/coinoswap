@@ -252,3 +252,19 @@ class ExpandedCoverageTests(unittest.TestCase):
             reader.assert_not_called()
 
 if __name__=='__main__':unittest.main()
+
+class TargetedRecoveryTests(unittest.TestCase):
+    def test_only_two_overdue_ids_can_use_extra_slots_and_expire(self):
+        from x_public_metrics import daily_ceiling,RECOVERY_IDS
+        now=datetime.fromisoformat('2026-12-10T18:30:00+02:00')
+        targets=sorted(RECOVERY_IDS)
+        def real_receipt(i):
+            return {**receipt(1),'public_url':'https://x.com/coinoswap/status/'+i,'published_at_sast':'2026-12-09T11:00:00+02:00'}
+        rows=[real_receipt(i) for i in targets+['99']]
+        prior={'x_direct':{'utc_day':'2026-12-10','attempted_ids':['1','2','3','4','5','6'],'measurements':{i:{'at':'2026-12-09T12:00:00+02:00','values':{'impressions':1}} for i in targets+['99']}}}
+        reader=Mock(side_effect=lambda ids,token,now:{i:dict(at=now.isoformat(),values={'impressions':30}) for i in ids})
+        with patch('x_public_metrics.verified_receipts',return_value=rows):
+            result=collect(prior,now,'secret',reader=reader,enabled=True,daily_limit=8)
+            self.assertEqual(set(reader.call_args.args[0]),set(targets))
+            self.assertEqual(len(result['attempted_ids']),8)
+        self.assertEqual(daily_ceiling(now+timedelta(days=1)),6)
