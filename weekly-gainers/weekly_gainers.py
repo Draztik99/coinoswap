@@ -23,6 +23,7 @@ sys.path.insert(0, str(REPO / 'social-publisher'))
 sys.path.insert(0, str(REPO / 'social-publisher/live'))
 from contracts import facebook_page_photo
 from cta import select_cta, adapt_caption
+from campaign_urls import retag
 from facebook_health import GRAPH_ME_URL, _RejectRedirects, _safe_token
 from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
 from facebook_once import _get_json, MAX_BYTES, PAGE_POST_ENDPOINT, published_posts_date_scoped_url
@@ -44,7 +45,7 @@ def target_for(now):
     return now.replace(hour=15, minute=0, second=0, microsecond=0)
 
 
-def caption(coins, day=None, platform="facebook", *, format_version=3):
+def caption(coins, day=None, platform="facebook", *, format_version=4):
     # Preserve the approved headline, ranking rows and hashtags; rotate only the CTA.
     master = CAPTION.read_text(encoding='utf-8').strip().split('\n\n')
     if len(master) != 3:
@@ -56,7 +57,7 @@ def caption(coins, day=None, platform="facebook", *, format_version=3):
     result = adapt_caption(text, day, platform, 'weekly-gainers')
     if platform == "facebook" and format_version >= 3:
         result = result.replace("\n👉 https://www.coinoswap.com/\n", "\n\n👉 https://www.coinoswap.com/\n\n")
-    return result
+    return retag(result,platform,'weekly-gainers',day) if format_version>=4 else result
 
 
 def select_coins(payload, now):
@@ -249,7 +250,7 @@ def prepare(now):
     data = dict(status='VALIDATED', date_sast=now.date().isoformat(),
         target_sast=target_for(now).isoformat(), prepared_at_sast=datetime.now(SAST).isoformat(),
         source='CoinGecko', universe='market_cap_rank_1_to_300', period='7d', coins=coins,
-        caption=caption(coins, now.date()), caption_format_version=3, cta_text=select_cta(now.date(), "facebook", "weekly-gainers"), image_sha256=hashlib.sha256(png).hexdigest(),
+        caption=caption(coins, now.date()), caption_format_version=4, cta_text=select_cta(now.date(), "facebook", "weekly-gainers"), image_sha256=hashlib.sha256(png).hexdigest(),
         template_sha256=hashlib.sha256(TEMPLATE.read_bytes()).hexdigest())
     ROOT.mkdir(parents=True, exist_ok=True)
     base = ROOT / data['date_sast']

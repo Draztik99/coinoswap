@@ -120,7 +120,8 @@ class InstagramTests(unittest.TestCase):
         self.assertIn('\n\n• Short-term trend:', text)
         self.assertIn('Fear & Greed: 9/100', text)
         self.assertIn('link in our bio', text)
-        self.assertNotIn('https://', text)
+        self.assertIn('https://www.coinoswap.com/?utm_source=instagram&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261206', text)
+        self.assertIn('Copy this campaign URL into your browser:', text)
         self.assertNotIn('Market data:', text)
 
     def test_exact_or_same_day_series_duplicate_is_blocked(self):

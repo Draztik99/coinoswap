@@ -81,6 +81,7 @@ def select_focus(coins):
 
 
 from cta import select_cta
+from campaign_urls import campaign_url
 
 
 def cta_for_day(day):
@@ -141,4 +142,4 @@ def market_caption(context, now):
     fear = context['fear_greed']
     sentiment = f"Fear & Greed: {fear['value']}/100 — {fear['classification']}."
     return heading + '\n\n' + '\n\n'.join(lines) + '\n\n' + sentiment + (
-        '\n\n' + cta_for_day(now.date()) + "\n\n👉 https://www.coinoswap.com/")
+        '\n\n' + cta_for_day(now.date()) + "\n\n👉 "+campaign_url("telegram","daily-rates",now.date()))

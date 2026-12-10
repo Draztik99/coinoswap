@@ -12,6 +12,7 @@ from publisher import jpeg_derivative, duplicate, validate_post, persist
 from client import Buffer, Block, POST_FIELDS
 from tag_ledger import TagReservation
 from cta import select_cta
+from campaign_urls import campaign_url
 from schedule_policy import holiday, repeat_allowed
 
 CHANNEL_ID='6b158d115ead0a865d347564'
@@ -119,15 +120,16 @@ def x_caption(series,audit,context,now):
             raise Block('Invalid related X post URL')
         # Link the verified previous Why Swap post in the public X caption.
         related='\n\nPrevious Why Swap: '+link
-    footer='\n\n'+cta+'\n\nhttps://www.coinoswap.com/\n\n#CoinoSwap'
+    url=campaign_url('x',series,now.date(),audit.get('ticker'))
+    footer='\n\n'+cta+'\n\n'+url+'\n\n#CoinoSwap'
     text=body+footer+related
     if weighted_length(text)>280 and series=='why-swap':
         # Preserve all four features, the CoinoSwap destination and the previous-post link.
-        text=body+'\n\nhttps://www.coinoswap.com/'+related
+        text=body+'\n\n'+url+related
         if weighted_length(text)>280 and related:
             short_body=(f"Why swap {audit['coin_name']} (${audit['ticker']})?\n\n"
                         + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
-            text=short_body+'\n\nhttps://www.coinoswap.com/'+related
+            text=short_body+'\n\n'+url+related
     if weighted_length(text)>280 and series=='weekly-gainers':
         # The full names and rankings remain on the approved image.
         text='📈 CoinoSwap Weekly Top Gainers\n\nSee this week’s five leading assets in the artwork.'+footer

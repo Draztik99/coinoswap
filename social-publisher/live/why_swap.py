@@ -61,7 +61,8 @@ def _historical_caption(index, day=None, platform="facebook"):
             f"{action}\n\n"
             f"#{ticker} #CoinoSwap #CryptoSwap")
 
-CAPTION_FORMAT_VERSION = 4
+CAPTION_FORMAT_VERSION = 5
+from campaign_urls import campaign_url
 
 def _v3_features(ticker, compact=False):
     """Approved feature copy for new Why Swap publications."""
@@ -130,11 +131,11 @@ def features(ticker, day=None, platform="facebook", compact=False):
         )
     return tuple(pool[i] for i in group)
 
-def caption(index, day=None, platform="facebook"):
+def caption(index, day=None, platform="facebook", *, format_version=5):
     ticker,name,hook=QUEUE[index]
     cta_platform="facebook" if platform=="linkedin" else platform
     action=(f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
-            else select_cta(day,cta_platform,"why-swap")+"\n\n👉 https://www.coinoswap.com/")
+            else select_cta(day,cta_platform,"why-swap")+"\n\n👉 "+(campaign_url(platform,"why-swap",day,ticker) if format_version>=5 else "https://www.coinoswap.com/"))
     return (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
             +"\n".join("✅ "+line for line in features(ticker,day,platform))
             +f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
@@ -148,8 +149,8 @@ def pinned_caption(data, index, day):
         return _historical_caption(index, day)
     if version == 3:
         return _v3_caption(index, day)
-    if version == CAPTION_FORMAT_VERSION:
-        return caption(index, day)
+    if version in (4,CAPTION_FORMAT_VERSION):
+        return caption(index, day, format_version=version)
     raise Block("unknown Why Swap caption format")
 
 
