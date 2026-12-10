@@ -80,10 +80,12 @@ class HeartbeatTests(unittest.TestCase):
         from heartbeat import historical_x_sampling_allowed
         self.assertTrue(historical_x_sampling_allowed({"COINOSWAP_X_PRIVATE_PILOT_MODE":"false"}))
         self.assertFalse(historical_x_sampling_allowed({"COINOSWAP_X_PRIVATE_PILOT_MODE":"true"}))
-        self.assertIn("daily_limit=3",Path(__file__).resolve().parents[1].joinpath("heartbeat.py").read_text())
+        from heartbeat import X_DAILY_LIMIT
+        self.assertEqual(X_DAILY_LIMIT,6)
+        self.assertIn("daily_limit=X_DAILY_LIMIT",Path(__file__).resolve().parents[1].joinpath("heartbeat.py").read_text())
     def test_budget_state_is_day_bound_and_does_not_mask_failure(self):
         from heartbeat import exhausted_x_budget
-        state={'utc_day':'2026-12-07','attempted_ids':['1','2','3'],'status':'ok'}
+        state={'utc_day':'2026-12-07','attempted_ids':['1','2','3','4','5','6'],'status':'ok'}
         self.assertTrue(exhausted_x_budget(state,NOW))
         self.assertFalse(exhausted_x_budget(state,NOW+timedelta(days=1)))
         self.assertFalse(exhausted_x_budget({**state,'blocked':True},NOW))

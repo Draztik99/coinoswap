@@ -8,7 +8,8 @@ from pathlib import Path
 from model import SAST
 from x_buffer import verified_receipts
 
-MAX_DAILY_IDS=3
+MAX_DAILY_IDS=6
+DEFAULT_DAILY_IDS=3
 FIRST_SAMPLE_AGE=timedelta(minutes=30)
 MATURE_SAMPLE_AGE=timedelta(hours=18)
 RECOVERY_WINDOW=timedelta(days=30)
@@ -74,7 +75,7 @@ def read(ids,token,now,opener=None):
         raw=response.read(MAX_RESPONSE+1)
     if len(raw)>MAX_RESPONSE: raise ValueError('Oversized response')
     return parse(json.loads(raw),ids,now)
-def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=MAX_DAILY_IDS,allow_history=True):
+def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily_limit=DEFAULT_DAILY_IDS,allow_history=True):
     """Limit distinct attempted IDs per UTC day; preserve previous verified public counts."""
     if type(daily_limit) is not int or not 1<=daily_limit<=MAX_DAILY_IDS: raise ValueError('Invalid daily limit')
     previous=previous or {}
@@ -104,7 +105,7 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
             return result
     # A sample taken shortly after publication is provisional. Revisit it
     # once mature, and reserve one weekly refresh slot for aging measurements.
-    # Never exceed the existing two distinct IDs per UTC day.
+    # The explicit daily limit is shared across initial and refresh reads.
     local=now.astimezone(SAST)
     recent=[r for r in receipts if now-REFRESH_WINDOW<=datetime.fromisoformat(r['published_at_sast'])<=now]
     missing=[]; early=[]; refresh=[]
@@ -134,9 +135,21 @@ def collect(previous,now,token,docs=Path('docs'),reader=read,enabled=False,daily
     # consume tomorrow's allowance during the overnight UTC reset.
     today=[r for r in due if datetime.fromisoformat(r['published_at_sast']).astimezone(SAST).date()==local.date()]
     eligible=today
-    # Third distinct ID is reserved for overdue measurements once today's new posts are covered.
-    # This prevents an old post from staying frozen while respecting the daily three-ID ceiling.
-    if allow_history and local.hour>=18 and intraday_slot(now) is None:
+    # With the expanded budget, spend spare capacity on missing and aging
+    # history from 08:00 SAST, reserving today's planned two (Friday three)
+    # post slots until the recovery window ends. Smaller legacy budgets
+    # retain their original evening-only policy.
+    if allow_history and daily_limit>=6 and 8<=local.hour<20:
+        older=[r for r in due if r not in today]
+        todays_attempted=sum(i in known and datetime.fromisoformat(known[i]['published_at_sast']).astimezone(SAST).date()==local.date() for i in set(attempted))
+        planned=3 if local.weekday()==4 else 2
+        reserve=max(0,planned-todays_attempted-len(today))
+        spare=max(0,daily_limit-len(attempted)-len(today)-reserve)
+        # Missing first samples always outrank aging measurements; the
+        # remaining capacity goes to the oldest actual observation.
+        aging=sorted(early+refresh,key=refresh_order)
+        eligible=today+(older+aging)[:spare]
+    elif allow_history and local.hour>=18 and intraday_slot(now) is None:
         older=[r for r in due if r not in today]
         candidates=early+refresh
         if local.weekday()==6 and not attempted and candidates:
