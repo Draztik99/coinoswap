@@ -57,7 +57,7 @@ function siWindow(){
 }
 const exposureFields={facebook:"views",instagram:"views",telegram:"views",linkedin:"impressions",x:"impressions"};
 function exposureValue(p){const field=exposureFields[p.platform];return field==="impressions"?p.impressions:p.metrics?.views;}
-function exposureLabel(p){const v=exposureValue(p),unit=exposureFields[p.platform],observed=Date.parse(p.metric_observed_at?.impressions||p.collected_at_sast);if(integer(v)){const stale=p.platform==="x"&&Number.isFinite(observed)&&Date.now()-observed>=86400000;return fmt(v)+" "+(v===1?unit.slice(0,-1):unit)+(stale?" · Old sample":"");}return Date.now()-Date.parse(p.published_at_sast)<(p.platform==="linkedin"?48:24)*3600000?"Pending":"Unavailable";}
+function exposureLabel(p){const v=exposureValue(p),unit=exposureFields[p.platform],observed=Date.parse(p.metric_observed_at?.impressions||p.collected_at_sast);if(integer(v)){const stale=p.platform==="x"&&Number.isFinite(observed)&&Date.now()-observed>=48*3600000;return fmt(v)+" "+(v===1?unit.slice(0,-1):unit)+(stale?" · Old sample":"");}return Date.now()-Date.parse(p.published_at_sast)<(p.platform==="linkedin"?48:24)*3600000?"Pending":"Unavailable";}
 function exposureSummary(rows,selected){
  const groups=["views","impressions"].filter(k=>selected==="all"||exposureFields[selected]===k).map(k=>[k,siSum(rows.filter(p=>exposureFields[p.platform]===k),k)]);
  const measured=groups.filter(([k,m])=>m.available);
@@ -169,10 +169,22 @@ function mergeOlderMetrics(rows,incoming){
   const at=Date.parse(fresh.collected_at_sast),old=Date.parse(p.collected_at_sast);
   if(!Number.isFinite(at))return p;
   const newer=!Number.isFinite(old)||at>=old;
-  const out={...p,metrics:{...p.metrics}};
+  const out={...p,metrics:{...p.metrics},metric_observed_at:{...p.metric_observed_at}};
   let changed=false;
-  for(const k of Object.keys(out.metrics))if(integer(fresh.metrics?.[k])&&(newer||!integer(out.metrics[k]))){out.metrics[k]=fresh.metrics[k];changed=true;}
-  for(const k of ["impressions","reposts","clicks","quotes"])if(integer(fresh[k])&&(newer||!integer(out[k]))){out[k]=fresh[k];changed=true;}
+  // Merge individual observations by their actual measurement times, not
+  // the row timestamp. Keep unsupported fields unknown and valid zeroes.
+  const take=(k,value,current,assign)=>{
+   if(!integer(value))return;
+   const stamp=fresh.metric_observed_at?.[k]||fresh.collected_at_sast;
+   const prior=p.metric_observed_at?.[k]||p.collected_at_sast;
+   const t=Date.parse(stamp),prev=Date.parse(prior);
+   if(!Number.isFinite(t)||t>at) return;
+   if(!integer(current)||!Number.isFinite(prev)||t>=prev){
+    assign(value);out.metric_observed_at[k]=stamp;changed=true;
+   }
+  };
+  for(const k of new Set([...Object.keys(out.metrics),...Object.keys(fresh.metrics||{})]))take(k,fresh.metrics?.[k],out.metrics[k],v=>out.metrics[k]=v);
+  for(const k of ["impressions","reposts","clicks","quotes"])take(k,fresh[k],out[k],v=>out[k]=v);
   if(typeof fresh.native_post_id==="string"&&/^\d{1,25}$/.test(fresh.native_post_id))out.native_post_id=fresh.native_post_id;
   if(Number.isFinite(Date.parse(fresh.fetched_at_sast))&&(!Number.isFinite(Date.parse(out.fetched_at_sast))||Date.parse(fresh.fetched_at_sast)>Date.parse(out.fetched_at_sast)))out.fetched_at_sast=fresh.fetched_at_sast;
   if(changed&&newer){out.collected_at_sast=fresh.collected_at_sast;out.metrics_source=fresh.metrics_source??out.metrics_source;out.metric_status=fresh.metric_status??out.metric_status;}
@@ -215,7 +227,7 @@ function refreshMergedPlatformCards(rows){
 function publicationValues(p){
  const metrics=p.metrics||{},labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"},series={daily_rates:"Daily Rates",why_swap:"Why Swap",weekly_gainers:"Weekly Top Gainers"};
  const published=Date.parse(p.published_at_sast),audience=metrics[p.platform==="facebook"?"unique_viewers":"reach"];
- return [labels[p.platform],p.post_name||series[p.campaign_key]||"Other",date(p.published_at_sast),p.slot_label||"N/A",((p.platform==="telegram"||p.platform==="x")&&!integer(audience)?"Not supported":fmt(audience))+(p.platform==="facebook"&&audience===0&&metrics.views>0?"*":""),exposureLabel(p),integer(metrics.views)||["facebook","telegram","instagram"].includes(p.platform)?fmt(metrics.views):"Not supported",integer(p.impressions)||["linkedin","x"].includes(p.platform)?(fmt(p.impressions)+(p.platform==="x"&&integer(p.impressions)&&Number.isFinite(Date.parse(p.metric_observed_at?.impressions||p.collected_at_sast))&&Date.now()-Date.parse(p.metric_observed_at?.impressions||p.collected_at_sast)>=86400000?" (old sample)":"")):"Not supported",fmt(metrics.interactions),fmt(metrics.reactions??metrics.likes),fmt(metrics.comments),fmt(metrics.shares),fmt(metrics.saves),fmt(p.reposts),fmt(metrics.link_clicks),Number.isFinite(published)?(Date.now()-published>=86400000?"24h+":"New (<24h)"):"N/A",([...Object.values(metrics),p.impressions,p.reposts,p.clicks].some(integer)?date(p.collected_at_sast):"No usable metrics")];
+ return [labels[p.platform],p.post_name||series[p.campaign_key]||"Other",date(p.published_at_sast),p.slot_label||"N/A",((p.platform==="telegram"||p.platform==="x")&&!integer(audience)?"Not supported":fmt(audience))+(p.platform==="facebook"&&audience===0&&metrics.views>0?"*":""),exposureLabel(p),integer(metrics.views)||["facebook","telegram","instagram"].includes(p.platform)?fmt(metrics.views):"Not supported",integer(p.impressions)||["linkedin","x"].includes(p.platform)?(fmt(p.impressions)+(p.platform==="x"&&integer(p.impressions)&&Number.isFinite(Date.parse(p.metric_observed_at?.impressions||p.collected_at_sast))&&Date.now()-Date.parse(p.metric_observed_at?.impressions||p.collected_at_sast)>=48*3600000?" (old sample)":"")):"Not supported",fmt(metrics.interactions),fmt(metrics.reactions??metrics.likes),fmt(metrics.comments),fmt(metrics.shares),fmt(metrics.saves),fmt(p.reposts),fmt(metrics.link_clicks),Number.isFinite(published)?(Date.now()-published>=86400000?"24h+":"New (<24h)"):"N/A",([...Object.values(metrics),p.impressions,p.reposts,p.clicks].some(integer)?date(p.collected_at_sast):"No usable metrics")];
 }
 function publicPostUrl(p){
  try{const u=new URL(p.public_url),hosts={facebook:["facebook.com","www.facebook.com","m.facebook.com"],instagram:["instagram.com","www.instagram.com"],telegram:["t.me"],linkedin:["linkedin.com","www.linkedin.com"],x:["x.com","www.x.com","twitter.com","www.twitter.com"]};if(u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&hosts[p.platform]?.includes(u.hostname)&&!/(?:access_token|api_key|secret|token)=/i.test(u.search))return u.href;}catch(_){}return null;
@@ -353,7 +365,11 @@ async function refresh(){
   if(observed<last){
    if(observed>=lastFeed){
     lastFeed=observed;
-    if(Array.isArray(d.posts)&&Array.isArray(insightRows)){insightRows=mergeOlderMetrics(insightRows,d.posts);renderInsights();refreshMergedPlatformCards(insightRows);}
+    if(Array.isArray(d.posts)&&Array.isArray(insightRows)){
+     const existing=new Set(insightRows.map(p=>p.platform+":"+p.provider_post_id));
+     const additions=d.posts.filter(p=>p&&platforms.includes(p.platform)&&typeof p.provider_post_id==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.date_sast)&&p.metrics&&typeof p.metrics==="object"&&!existing.has(p.platform+":"+p.provider_post_id));
+     insightRows=[...mergeOlderMetrics(insightRows,d.posts),...additions];renderInsights();refreshMergedPlatformCards(insightRows);
+    }
     if(d.x_account&&(!xAccountState||Date.parse(d.x_account.profile?.at)>=Date.parse(xAccountState.profile?.at)||!xAccountState.profile)){xAccountState=d.x_account;renderXAccount();}
    }
    refreshMeasuredCoverage(insightRows);renderPublicationRows();renderSystemHealth(d);
