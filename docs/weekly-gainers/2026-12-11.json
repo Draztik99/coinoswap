@@ -2,7 +2,7 @@
   "status": "VALIDATED",
   "date_sast": "2026-12-11",
   "target_sast": "2026-12-11T15:00:00+02:00",
-  "prepared_at_sast": "2026-12-11T18:00:53.731685+02:00",
+  "prepared_at_sast": "2026-12-11T18:35:53.216874+02:00",
   "source": "CoinGecko",
   "universe": "market_cap_rank_1_to_300",
   "period": "7d",
@@ -14,7 +14,7 @@
       "gain": 67.534,
       "logo_url": "https://coin-images.coingecko.com/coins/images/68773/large/pieverse.png?1756546685",
       "market_cap_rank": 56,
-      "quote_updated_at": "2026-12-11T15:59:45+00:00"
+      "quote_updated_at": "2026-12-11T16:33:57+00:00"
     },
     {
       "id": "bitway",
@@ -22,8 +22,8 @@
       "symbol": "BTW",
       "gain": 66.7666,
       "logo_url": "https://coin-images.coingecko.com/coins/images/71205/large/BTW_Token_200x200.png?1786291907",
-      "market_cap_rank": 24,
-      "quote_updated_at": "2026-12-11T15:59:45+00:00"
+      "market_cap_rank": 25,
+      "quote_updated_at": "2026-12-11T16:33:57+00:00"
     },
     {
       "id": "mimblewimblecoin",
@@ -31,8 +31,8 @@
       "symbol": "MWC",
       "gain": 65.0643,
       "logo_url": "https://coin-images.coingecko.com/coins/images/9989/large/E5zZUXza_400x400.jpg?1696510026",
-      "market_cap_rank": 200,
-      "quote_updated_at": "2026-12-11T15:59:45+00:00"
+      "market_cap_rank": 199,
+      "quote_updated_at": "2026-12-11T16:33:57+00:00"
     },
     {
       "id": "fight-2",
@@ -40,8 +40,8 @@
       "symbol": "FIGHT",
       "gain": 58.3202,
       "logo_url": "https://coin-images.coingecko.com/coins/images/70650/large/FIGHT_Token_Icon_200x200.png?1762972217",
-      "market_cap_rank": 287,
-      "quote_updated_at": "2026-12-11T15:59:45+00:00"
+      "market_cap_rank": 286,
+      "quote_updated_at": "2026-12-11T16:34:54+00:00"
     },
     {
       "id": "cap-4",
@@ -49,8 +49,8 @@
       "symbol": "CAP",
       "gain": 44.1183,
       "logo_url": "https://coin-images.coingecko.com/coins/images/102174107/large/cap.jpg?1782391237",
-      "market_cap_rank": 141,
-      "quote_updated_at": "2026-12-11T15:59:45+00:00"
+      "market_cap_rank": 140,
+      "quote_updated_at": "2026-12-11T16:33:57+00:00"
     }
   ],
   "caption": "📈 CoinoSwap Weekly Top Gainers\n\nPieverse $PIEVERSE +67.5%\nBitway $BTW +66.8%\nMimbleWimbleCoin $MWC +65.1%\nFIGHT $FIGHT +58.3%\nCap $CAP +44.1%\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211\n\n#Crypto #Altcoins #CoinoSwap",
