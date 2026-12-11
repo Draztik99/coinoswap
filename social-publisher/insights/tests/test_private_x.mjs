@@ -93,3 +93,23 @@ test("private report refreshes while visible without requesting provider collect
  document.hidden=true;await timer();assert.equal(calls.length,2);
  assert.ok(calls.every(({url,options})=>url==="/api/private-x"&&options.credentials==="same-origin"&&!options.method));
 });
+
+
+test("interrupted refresh records current reauthorization requirement without calling X",async()=>{
+ const values=new Map([["grant_state",{id:"fixture-bootstrap-123",phase:"refresh_pending"}],["status",{state:"collection_unavailable",attempt_at:"2026-12-09T17:15:17Z"}]]);
+ const storage={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
+ const env={PRIVATE_X_ENABLED:"true",PRIVATE_X_BUDGET_APPROVED:"true",PRIVATE_X_BOOTSTRAP_ID:"fixture-bootstrap-123",X_CLIENT_ID:"fixture-client",PRIVATE_X_ENCRYPTION_KEY:"00".repeat(32)};
+ const obj=new PrivateXStore({storage},env);
+ const r=await obj.fetch(new Request("https://internal/collect",{method:"POST"}));
+ assert.equal((await r.json()).state,"reauthorization_required");
+ assert.equal(values.get("status").state,"reauthorization_required");
+ assert.notEqual(values.get("status").attempt_at,"2026-12-09T17:15:17Z");
+});
+test("configuration failure reports a safe category and no secrets",async()=>{
+ const values=new Map();
+ const obj=new PrivateXStore({storage:{put:async(k,v)=>values.set(k,v)}},{PRIVATE_X_ENABLED:"true",PRIVATE_X_BUDGET_APPROVED:"true"});
+ const r=await obj.fetch(new Request("https://internal/collect",{method:"POST"}));
+ assert.equal(r.status,503);
+ assert.equal((await r.json()).state,"not_configured");
+ assert.equal(values.get("status").state,"not_configured");
+});

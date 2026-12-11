@@ -73,7 +73,8 @@ export class PrivateXStore {
     try{return reply(await this.collect());}
     catch(e){
       // Never log provider responses, tokens, or raw errors. A reserved day is never retried.
-      const state=/^x_http_(401|402|403|429)$/.test(e?.message)?e.message:"collection_unavailable";
+      const safeReasons=new Set(["not_configured","missing_key","missing_bootstrap","invalid_grant","invalid_data","identity_mismatch","oversize","grant_decryption_failed","token_exchange_failed","timeline_read_failed"]);
+      const state=/^x_http_[1-5][0-9]{2}$/.test(e?.message)||safeReasons.has(e?.message)?e.message:"collection_unavailable";
       await this.storage.put("status",{state,attempt_at:new Date().toISOString()});
       return reply({state},503);
     }finally{this.busy=false;}
@@ -90,25 +91,34 @@ export class PrivateXStore {
       state={id,phase:"ready",encrypted:await seal({refresh_token:this.env.PRIVATE_X_BOOTSTRAP_REFRESH,scope:SCOPES.join(" "),expires_at:0},this.env)};
       await this.storage.put("grant_state",state);
     }
-    if(state.phase!=="ready")return {state:"reauthorization_required"};
+    if(state.phase!=="ready"){
+      const status={state:"reauthorization_required",attempt_at:new Date(now).toISOString()};
+      await this.storage.put("status",status);
+      return status;
+    }
     // Reserve before outbound I/O; at most one timeline request per UTC day.
     const reserved=await this.storage.transaction(async tx=>{
       if(await tx.get("attempt_day")===day)return false;
       await tx.put("attempt_day",day);return true;
     });
     if(!reserved)return {state:"daily_limit"};
-    let grant=await unseal(state.encrypted,this.env);
+    let grant;
+    try{grant=await unseal(state.encrypted,this.env);}catch{throw Error("grant_decryption_failed");}
     if(!grant.access_token||grant.expires_at<=now+300000){
       // A crash or uncertain response must not replay a potentially rotated token.
       await this.storage.put("grant_state",{id,phase:"refresh_pending"});
-      const payload=await xrequest("oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
-        body:new URLSearchParams({grant_type:"refresh_token",client_id:this.env.X_CLIENT_ID,refresh_token:grant.refresh_token})});
+      let payload;
+      try{payload=await xrequest("oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:new URLSearchParams({grant_type:"refresh_token",client_id:this.env.X_CLIENT_ID,refresh_token:grant.refresh_token})});}
+      catch(e){if(/^x_http_[1-5][0-9]{2}$/.test(e?.message))throw e;throw Error("token_exchange_failed");}
       grant=parseGrant(payload,Date.now(),grant.scope);
       await this.storage.put("grant_state",{id,phase:"ready",encrypted:await seal(grant,this.env)});
     }
     const q=new URLSearchParams({max_results:String(MAX),exclude:"retweets,replies",
       "tweet.fields":"author_id,created_at,entities,attachments,referenced_tweets,public_metrics,non_public_metrics"});
-    const payload=await xrequest("users/"+OWNER+"/tweets?"+q,{headers:{Authorization:"Bearer "+grant.access_token}});
+    let payload;
+    try{payload=await xrequest("users/"+OWNER+"/tweets?"+q,{headers:{Authorization:"Bearer "+grant.access_token}});}
+    catch(e){if(/^x_http_[1-5][0-9]{2}$/.test(e?.message))throw e;throw Error("timeline_read_failed");}
     const fresh=observations(payload,Date.now());
     // One record per native post ID. Never sum repeated lifetime observations.
     for(const row of fresh){
