@@ -13,6 +13,8 @@ from cta import select_cta
 from facebook_once import _get_json, PAGE_POST_ENDPOINT, published_posts_date_scoped_url, MAX_BYTES
 from facebook_health import GRAPH_ME_URL, _RejectRedirects, _safe_token
 from facebook_page_auth import COINOSWAP_PAGE_ID, confirm_page_token_identity
+LEGACY_PAGE_IDS = {"108130358772133"}
+PAGE_IDS = {COINOSWAP_PAGE_ID} | LEGACY_PAGE_IDS
 from receipts import facebook_verify_spec, verify_facebook_photo
 from tag_ledger import TagReservation, ReservationBlocked
 from why_swap_artwork import render_variant
@@ -168,8 +170,8 @@ def next_coin(root, day):
         receipt=json.loads(p.read_text(encoding="utf-8"))
         published=receipt.get("date_sast")
         if (receipt.get("status")!="PUBLISHED" or receipt.get("verification")!="META_PAGE_PHOTO_READBACK"
-            or receipt.get("coin_key")!=coin_key(i) or receipt.get("page_id")!=COINOSWAP_PAGE_ID
-            or not re.fullmatch(COINOSWAP_PAGE_ID+r"_[0-9]+",str(receipt.get("provider_post_id")))
+            or receipt.get("coin_key")!=coin_key(i) or receipt.get("page_id") not in PAGE_IDS
+            or not re.fullmatch(re.escape(str(receipt.get("page_id")))+r"_[0-9]+",str(receipt.get("provider_post_id")))
             or not re.fullmatch(r"[0-9a-f]{64}",str(receipt.get("source_image_sha256")))
             or not isinstance(published,str) or published in seen_days or published>day):
             raise Block("invalid or duplicate series receipt")
