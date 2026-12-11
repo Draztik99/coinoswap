@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {classify,observations,parseGrant,PrivateXStore} from "../private-x/worker.mjs";
+import {classify,observations,parseGrant,PrivateXStore,xrequest} from "../private-x/worker.mjs";
 const source=await readFile(new URL("../../../functions/api/private-x.js",import.meta.url),"utf8");
 const {verifyAccess,onRequest,accessToken,accessResult}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 const now=Date.parse("2026-12-07T12:00:00Z"),owner="1534920623335555073";
@@ -112,4 +112,38 @@ test("configuration failure reports a safe category and no secrets",async()=>{
  assert.equal(r.status,503);
  assert.equal((await r.json()).state,"not_configured");
  assert.equal(values.get("status").state,"not_configured");
+});
+
+test("X request uses compatible manual redirect mode and never follows credentials",async()=>{
+ const original=globalThis.fetch;let calls=0;
+ try{
+  globalThis.fetch=async function(url,options){
+   assert.equal(this,globalThis);assert.equal(options.redirect,"manual");
+   assert.equal(url,"https://api.x.com/2/oauth2/token");
+   calls++;return new Response(null,{status:302,headers:{Location:"https://other.example/token"}});
+  };
+  await assert.rejects(xrequest("oauth2/token",{method:"POST",body:new URLSearchParams({refresh_token:"fixture"})}),/x_http_302/);
+  assert.equal(calls,1);
+ }finally{globalThis.fetch=original;}
+});
+test("one authorized compatibility recovery uses existing bootstrap once, then enforces daily limit",async()=>{
+ const original=globalThis.fetch, originalNow=Date.now;
+ Date.now=()=>Date.parse("2026-12-11T15:00:00Z");
+ const values=new Map([["grant_state",{id:"fixture-bootstrap-123",phase:"refresh_pending"}],["attempt_day","2026-12-11"],["status",{state:"token_exchange_failed"}]]);
+ const storage={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v),transaction:async fn=>fn(storage),list:async()=>new Map([...values].filter(([k])=>k.startsWith("post:"))),delete:async k=>values.delete(k)};
+ const env={PRIVATE_X_ENABLED:"true",PRIVATE_X_BUDGET_APPROVED:"true",PRIVATE_X_BOOTSTRAP_ID:"fixture-bootstrap-123",X_CLIENT_ID:"fixture-client",PRIVATE_X_ENCRYPTION_KEY:"00".repeat(32),PRIVATE_X_BOOTSTRAP_REFRESH:"fixture-refresh",PRIVATE_X_COMPAT_RECOVERY:"true"};
+ let reads=0,refreshes=0;
+ try{
+  globalThis.fetch=async(url,options)=>{
+   assert.equal(options.redirect,"manual");
+   if(url.endsWith("/oauth2/token")){refreshes++;assert.equal(options.body.get("refresh_token"),"fixture-refresh");return Response.json({access_token:"fixture-access",refresh_token:"rotated-refresh",scope:"tweet.read users.read offline.access",token_type:"bearer",expires_in:7200});}
+   reads++;return Response.json({data:[{...post(),created_at:"2026-12-11T12:00:00Z",non_public_metrics:{url_link_clicks:2}}]});
+  };
+  const obj=new PrivateXStore({storage},env);
+  const req=()=>new Request("https://internal/collect",{method:"POST"});
+  assert.equal((await (await obj.fetch(req())).json()).state,"ok");
+  assert.equal(values.get("post:123").all_url_clicks,2);
+  assert.equal((await (await obj.fetch(req())).json()).state,"daily_limit");
+  assert.equal(refreshes,1);assert.equal(reads,1);
+ }finally{globalThis.fetch=original;Date.now=originalNow;}
 });

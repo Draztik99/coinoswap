@@ -49,8 +49,10 @@ async function unseal(value,env){
   const data=await crypto.subtle.decrypt({name:"AES-GCM",iv:Uint8Array.from(value.iv)},await key(env),Uint8Array.from(value.data));
   return JSON.parse(decoder.decode(data));
 }
-async function xrequest(path,options={}){
-  const r=await fetch(BASE+path,{...options,redirect:"error",signal:AbortSignal.timeout(10000)});
+export async function xrequest(path,options={}){
+  // Compatibility dates before 2026-12-22 reject redirect:error unless opted in.
+  // Manual mode never forwards OAuth credentials to a redirect destination.
+  const r=await globalThis.fetch(BASE+path,{...options,redirect:"manual",signal:AbortSignal.timeout(10000)});
   if(!r.ok)throw Error("x_http_"+r.status);
   const raw=await r.text();if(raw.length>256000)throw Error("oversize");
   return JSON.parse(raw);
@@ -91,6 +93,21 @@ export class PrivateXStore {
       state={id,phase:"ready",encrypted:await seal({refresh_token:this.env.PRIVATE_X_BOOTSTRAP_REFRESH,scope:SCOPES.join(" "),expires_at:0},this.env)};
       await this.storage.put("grant_state",state);
     }
+    let recovery=false;
+    // Incident recovery is limited to Dec 11, the freshly renewed bootstrap,
+    // and the confirmed pre-timeline failure. Never replay after this one try.
+    // The operator must first confirm fetch_redirect_error was not enabled.
+    if(state.phase==="refresh_pending"&&day==="2026-12-11"&&this.env.PRIVATE_X_COMPAT_RECOVERY==="true"){
+      const last=await this.storage.get("status");
+      const reservedDay=await this.storage.get("attempt_day");
+      const marker=await this.storage.get("compat_recovery_20261211");
+      if(!marker&&reservedDay===day&&["token_exchange_failed","reauthorization_required"].includes(last?.state)&&validToken(this.env.PRIVATE_X_BOOTSTRAP_REFRESH)){
+        await this.storage.put("compat_recovery_20261211",true);
+        state={id,phase:"ready",encrypted:await seal({refresh_token:this.env.PRIVATE_X_BOOTSTRAP_REFRESH,scope:SCOPES.join(" "),expires_at:0},this.env)};
+        await this.storage.put("grant_state",state);
+        recovery=true;
+      }
+    }
     if(state.phase!=="ready"){
       const status={state:"reauthorization_required",attempt_at:new Date(now).toISOString()};
       await this.storage.put("status",status);
@@ -101,7 +118,7 @@ export class PrivateXStore {
       if(await tx.get("attempt_day")===day)return false;
       await tx.put("attempt_day",day);return true;
     });
-    if(!reserved)return {state:"daily_limit"};
+    if(!reserved&&!recovery)return {state:"daily_limit"};
     let grant;
     try{grant=await unseal(state.encrypted,this.env);}catch{throw Error("grant_decryption_failed");}
     if(!grant.access_token||grant.expires_at<=now+300000){
