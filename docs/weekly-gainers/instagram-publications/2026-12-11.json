@@ -1,5 +1,5 @@
 {
-  "status": "ACCEPTED",
+  "status": "PUBLISHED",
   "platform": "instagram",
   "provider": "Buffer",
   "post_name": "Weekly Top Gainers",
@@ -19,5 +19,8 @@
   "created_at_sast": "2026-12-11T15:07:51+02:00",
   "mode": "INDEPENDENT_INSTAGRAM",
   "source_audit_path": "docs/weekly-gainers/instagram-sources/2026-12-11/48788908534-1/2026-12-11.json",
-  "buffer_status": "sending"
+  "buffer_status": "sent",
+  "verification": "BUFFER_AUTOMATIC_SENT_READBACK",
+  "published_at_sast": "2026-12-11T15:10:57+02:00",
+  "public_url": "https://www.instagram.com/p/DgzzhB1oXAM/"
 }

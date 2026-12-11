@@ -1,14 +1,14 @@
 {
-  "collected_at": "2026-12-10T12:47:43+02:00",
-  "end": "2026-12-10",
+  "collected_at": "2026-12-11T14:25:41+02:00",
+  "end": "2026-12-11",
   "metrics": {
     "comments": 0,
-    "engagementRate": 13.79,
-    "postCount": 11,
-    "reach": 29,
+    "engagementRate": 12.9,
+    "postCount": 13,
+    "reach": 31,
     "reactions": 4,
-    "views": 63
+    "views": 66
   },
   "platform": "instagram",
-  "start": "2026-11-11"
+  "start": "2026-11-12"
 }
