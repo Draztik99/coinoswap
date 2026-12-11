@@ -100,8 +100,8 @@ class PostgresIntegrationTests(unittest.TestCase):
             self.ledger.transition("facebook", DATE, "daily_rates",
                                    from_state="SENDING", to_state="PUBLISHED")
         receipt = verify_facebook_photo("456", {
-            "id": "456", "page_story_id": "108130358772133_456",
-            "from": {"id": "108130358772133"},
+            "id": "456", "page_story_id": "1585634904622925_456",
+            "from": {"id": "1585634904622925"},
             "link": "https://www.facebook.com/Coinoswap/posts/456",
         })
         self.ledger.transition(
