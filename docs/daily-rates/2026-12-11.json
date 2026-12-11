@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-11",
+  "checked_at_sast": "2026-12-11T11:57:25+02:00",
+  "target_sast": "2026-12-11T12:00:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 46821.13,
+      "coinmarketcap": {
+        "usd": 46821.13253630421,
+        "updated_sast": "2026-12-11T11:56:05+02:00",
+        "age_seconds": 73.1
+      },
+      "kraken": {
+        "usd": 46819.7,
+        "updated_sast": "2026-12-11T11:57:14+02:00",
+        "age_seconds": 4.0
+      },
+      "deviation_pct": 0.00306,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1452.48,
+      "coinmarketcap": {
+        "usd": 1452.4825400534285,
+        "updated_sast": "2026-12-11T11:56:05+02:00",
+        "age_seconds": 73.1
+      },
+      "kraken": {
+        "usd": 1452.58,
+        "updated_sast": "2026-12-11T11:57:15+02:00",
+        "age_seconds": 3.0
+      },
+      "deviation_pct": 0.00671,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 344.33,
+      "coinmarketcap": {
+        "usd": 344.33246883339666,
+        "updated_sast": "2026-12-11T11:56:05+02:00",
+        "age_seconds": 73.1
+      },
+      "kraken": {
+        "usd": 345.14,
+        "updated_sast": "2026-12-11T11:57:05+02:00",
+        "age_seconds": 12.9
+      },
+      "deviation_pct": 0.23452,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "12:00",
+    "week_start_sast": "2026-12-07",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-11.png",
+    "sha256": "aa47a9293617781b0caf30ba6971f24a232110d206aeb8e175910edaca0c0654",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$46,821.13",
+    "ETH": "$1,452.48",
+    "XMR": "$344.33"
+  },
+  "caption": "Your 11 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nCompare your options without hopping between exchanges.\n\nMore choice for your next crypto swap.\nCompare providers and choose the offer that suits you.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261211\n\n",
+  "caption_format_version": 3,
+  "cta_text": "More choice for your next crypto swap.\nCompare providers and choose the offer that suits you."
+}
