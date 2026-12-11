@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {classify,observations,parseGrant,PrivateXStore,xrequest} from "../private-x/worker.mjs";
+import {classify,observations,parseGrant,PrivateXStore,xrequest,campaignCatalog,selectCampaigns} from "../private-x/worker.mjs";
 const source=await readFile(new URL("../../../functions/api/private-x.js",import.meta.url),"utf8");
 const {verifyAccess,onRequest,accessToken,accessResult}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 const now=Date.parse("2026-12-07T12:00:00Z"),owner="1534920623335555073";
@@ -145,5 +145,49 @@ test("one authorized compatibility recovery uses existing bootstrap once, then e
   assert.equal(values.get("post:123").all_url_clicks,2);
   assert.equal((await (await obj.fetch(req())).json()).state,"daily_limit");
   assert.equal(refreshes,1);assert.equal(reads,1);
+ }finally{globalThis.fetch=original;Date.now=originalNow;}
+});
+
+test("verified catalog chooses actual campaign IDs, not arbitrary timeline posts",()=>{
+ const t=Date.parse("2026-12-11T17:00:00Z");
+ const p=(id,at,campaign="why_swap")=>({platform:"x",status:"PUBLISHED",campaign_key:campaign,native_post_id:id,public_url:"https://x.com/CoinoSwap/status/"+id,published_at_sast:at});
+ const feed={schema:1,generated_at:new Date(t).toISOString(),posts:[p("1","2026-12-11T10:00:00Z"),p("2","2026-12-10T10:00:00Z"),p("3","2026-11-12T10:00:00Z"),p("4","2026-12-11T10:00:00Z","unknown")]};
+ const catalog=campaignCatalog(feed,t);
+ assert.deepEqual(selectCampaigns(catalog,new Map(),t).map(p=>p.id),["3","1","2"]);
+ assert.deepEqual(selectCampaigns(catalog,new Map([["post:1",{all_url_clicks:0,collected_at:new Date(t).toISOString()}]]),t).map(p=>p.id),["3","2"]);
+ assert.throws(()=>campaignCatalog({...feed,generated_at:"2026-12-01T00:00:00Z"},t),/stale/);
+ assert.throws(()=>campaignCatalog({...feed,posts:[{...feed.posts[0],public_url:"https://example.com/1"}]},t),/invalid/);
+ const requested=new Map([["123",{campaign:"why_swap"}]]);
+ assert.equal(observations({data:[{...post(),created_at:"2026-12-11T10:00:00Z"}]},t,requested)[0].campaign,"why_swap");
+ assert.throws(()=>observations({data:[{...post(),id:"999"}]},t,requested),/identity_mismatch/);
+});
+
+test("normal campaign collection refreshes token, queries exact IDs once, stores partial counts privately",async()=>{
+ const original=globalThis.fetch, originalNow=Date.now;
+ const t=Date.parse("2026-12-12T17:15:00Z");Date.now=()=>t;
+ const values=new Map();
+ const storage={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v),transaction:async fn=>fn(storage),list:async()=>new Map([...values].filter(([k])=>k.startsWith("post:"))),delete:async k=>values.delete(k)};
+ const env={PRIVATE_X_ENABLED:"true",PRIVATE_X_BUDGET_APPROVED:"true",PRIVATE_X_REPORT_ENABLED:"true",PRIVATE_X_BOOTSTRAP_ID:"fixture-bootstrap-123",X_CLIENT_ID:"fixture-client",PRIVATE_X_ENCRYPTION_KEY:"00".repeat(32),PRIVATE_X_BOOTSTRAP_REFRESH:"fixture-refresh"};
+ const fixture=(id,campaign)=>({platform:"x",status:"PUBLISHED",campaign_key:campaign,native_post_id:id,public_url:"https://x.com/CoinoSwap/status/"+id,published_at_sast:"2026-12-12T10:00:00Z"});
+ let reads=0,refreshes=0,feeds=0;
+ try{
+  globalThis.fetch=async(url,options)=>{
+   assert.equal(options.redirect,"manual");
+   if(url.startsWith("https://raw.githubusercontent.com/")){feeds++;assert.equal(options.headers.Authorization,undefined);return Response.json({schema:1,generated_at:new Date(t).toISOString(),posts:[fixture("123","why_swap"),fixture("124","daily_rates")]});}
+   if(url.endsWith("/oauth2/token")){refreshes++;return Response.json({access_token:"fixture-access",refresh_token:"rotated-refresh",scope:"tweet.read users.read offline.access",token_type:"bearer",expires_in:7200});}
+   reads++;const u=new URL(url);assert.equal(u.pathname,"/2/tweets");assert.equal(u.searchParams.get("ids"),"123,124");
+   assert.equal(options.headers.Authorization,"Bearer fixture-access");
+   return Response.json({data:[{...post(),created_at:"2026-12-12T10:00:00Z",non_public_metrics:{url_link_clicks:3}}],errors:[{resource_id:"124"}]});
+  };
+  const obj=new PrivateXStore({storage},env);
+  const req=()=>new Request("https://internal/collect",{method:"POST"});
+  assert.equal((await (await obj.fetch(req())).json()).state,"partial");
+  assert.equal(values.get("post:123").all_url_clicks,3);
+  assert.equal(values.get("post:123").campaign,"why_swap");
+  assert.equal(values.get("post:124"),undefined);
+  assert.equal((await (await obj.fetch(req())).json()).state,"daily_limit");
+  const report=await (await obj.fetch(new Request("https://internal/report"))).json();
+  assert.equal(report.catalog.posts.length,2);assert.equal(report.rows.length,1);
+  assert.equal(reads,1);assert.equal(refreshes,1);assert.equal(feeds,1);
  }finally{globalThis.fetch=original;Date.now=originalNow;}
 });
