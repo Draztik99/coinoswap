@@ -208,11 +208,18 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         page = page.replace(marker, '</article><article class="chart-card" id="private-x-clicks" style="margin-top:14px"><h3>X — owner-authorized campaign link performance</h3><p class="muted" id="px-status" role="status">Checking private report</p><div class="si-grid"><div><span>All X URL clicks</span><b id="px-all">N/A</b><small id="px-all-note"></small></div><div><span>Verified CoinoSwap link clicks</span><b id="px-site">N/A</b><small id="px-site-note"></small></div><div><span>Website-link CTR</span><b id="px-ctr">N/A</b><small id="px-ctr-note"></small></div></div><div class="si-grid"><div><span>Why Swap · all URL clicks</span><b id="px-why">N/A</b><small id="px-why-note"></small></div><div><span>Daily Rates · all URL clicks</span><b id="px-daily">N/A</b><small id="px-daily-note"></small></div><div><span>Weekly Top Gainers · all URL clicks</span><b id="px-weekly">N/A</b><small id="px-weekly-note"></small></div></div><p class="note">Uses the Social Insights period filter. Up to five verified campaign posts per day; older available observations are retained. All URL clicks can include non-CoinoSwap destinations. Cumulative counts are grouped by publication date. Unknown destinations are excluded from website-link counts. These private figures are separate from the public aggregate feed and public CSV; clicks are not verified visits.</p></article></section>\n<section id="insights">', 1)
         page = page.replace("X owner-authorized URL metrics are not connected.", "X private measurements, where available, appear separately below.", 1)
         page = page.replace("</body>", '<script src="/assets/private-x.js" defer></script></body>', 1)
+    if private_ui:
+        marker = '</article></section>\n<section id="insights">'
+        if page.count(marker) != 1:
+            raise ValueError("unexpected tracker dashboard marker")
+        page = page.replace(marker, '</article><article class="chart-card" id="tracked-clicks" style="margin-top:14px"><h3>Independent website link redirects</h3><p class="muted" id="tc-status">Checking tracker</p><div class="si-grid"><div><span>Selected channel</span><b id="tc-total">N/A</b></div><div><span>Facebook</span><b id="tc-facebook">N/A</b></div><div><span>Instagram</span><b id="tc-instagram">N/A</b></div><div><span>LinkedIn</span><b id="tc-linkedin">N/A</b></div><div><span>Telegram</span><b id="tc-telegram">N/A</b></div><div><span>X</span><b id="tc-x">N/A</b></div><div><span>Why Swap</span><b id="tc-why-swap">N/A</b></div><div><span>Daily Rates</span><b id="tc-daily-rates">N/A</b></div><div><span>Weekly Top Gainers</span><b id="tc-weekly-gainers">N/A</b></div></div><p class="note">Counts eligible browser redirects by click date, not unique visitors or confirmed arrivals. Native click metrics are separate. Preview and unsupported navigation requests excluded; not all clicks are measurable.</p></article></section>\n<section id="insights">', 1)
+        page = page.replace("</body>", '<script src="/assets/tracked-clicks.js" defer></script></body>', 1)
     (output / "index.html").write_text(page, encoding="utf-8")
     (output / "assets").mkdir(exist_ok=True)
     shutil.copyfile(Path(__file__).with_name("heartbeat.js"), output / "assets/heartbeat.js")
     if private_ui:
         shutil.copyfile(Path(__file__).with_name("private-x") / "dashboard.js", output / "assets/private-x.js")
+        shutil.copyfile(Path(__file__).resolve().parents[2] / "infra/cloudflare-link-tracker/dashboard.js", output / "assets/tracked-clicks.js")
     copy_logo(output)
     reports_dir = output / "reports"
     reports_dir.mkdir()
@@ -224,7 +231,7 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
                    for p in output.rglob("*") if p.is_file())
     expected = ["_headers", "assets/coinoswap-logo.png", "assets/heartbeat.js", "index.html", "reports/post-performance.csv", "robots.txt"]
     if private_ui:
-        expected.append("assets/private-x.js")
+        expected.extend(["assets/private-x.js","assets/tracked-clicks.js"])
     if files != sorted(expected):
         raise ValueError("build attempted to export an unexpected file")
     return {"status":"PRIVATE_DASHBOARD_ARTIFACT_BUILT",

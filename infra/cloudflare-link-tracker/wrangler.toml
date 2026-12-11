@@ -1,0 +1,16 @@
+name = "coinoswap-link-tracker"
+main = "worker.mjs"
+compatibility_date = "2026-12-11"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+[durable_objects]
+bindings = [{name = "LINK_TRACKER_STORE", class_name = "LinkTrackerStore"}]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LinkTrackerStore"]
+
+[observability]
+enabled = false

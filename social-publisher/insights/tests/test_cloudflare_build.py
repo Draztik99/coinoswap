@@ -95,7 +95,8 @@ class CloudflareDeployTests(unittest.TestCase):
         self.assertNotIn('id="private-x-clicks"',(self.out/"index.html").read_text())
         env["COINOSWAP_PRIVATE_X_UI"]="true"
         r=build(root=self.root,output=self.out,environ=env,at=self.now)
-        self.assertEqual(len(r["files"]),7)
+        self.assertEqual(len(r["files"]),8)
+        self.assertTrue((self.out/"assets/tracked-clicks.js").is_file())
         self.assertTrue((self.out/"assets/private-x.js").is_file())
         html=(self.out/"index.html").read_text()
         self.assertIn('id="private-x-clicks"',html)

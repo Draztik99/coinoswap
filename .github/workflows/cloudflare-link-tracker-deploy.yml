@@ -1,0 +1,52 @@
+name: CoinoSwap link tracker deployment
+on:
+  pull_request:
+    paths: ['infra/cloudflare-link-tracker/**', 'functions/api/tracked-clicks.js', 'social-publisher/campaign_urls.py', 'social-publisher/link_tracker_config.json', '.github/workflows/cloudflare-link-tracker-deploy.yml']
+  push:
+    branches: [main]
+    paths: ['infra/cloudflare-link-tracker/**', '.github/workflows/cloudflare-link-tracker-deploy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-link-tracker-production
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          node --test infra/cloudflare-link-tracker/worker.test.mjs
+          node --check infra/cloudflare-link-tracker/dashboard.js
+          npx --yes wrangler@4.173.1 deploy --config infra/cloudflare-link-tracker/wrangler.toml --dry-run --outdir "$RUNNER_TEMP/tracker-dry-run"
+  production:
+    needs: offline
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_CF_LINK_TRACKER_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cloudflare-production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: d6181f16666be41129ee4541c07da07b
+      CLOUDFLARE_API_TOKEN: ${{ secrets.COINOSWAP_CF_LINK_TRACKER_DEPLOY_TOKEN }}
+      TRACKER_ORIGIN: ${{ vars.COINOSWAP_LINK_TRACKER_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check deployment prerequisites
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          echo "$TRACKER_ORIGIN" | grep -Eq '^https://coinoswap-link-tracker\.[a-z0-9-]+\.workers\.dev$'
+      - name: Deploy only the public link tracker
+        run: npx --yes wrangler@4.173.1 deploy --config infra/cloudflare-link-tracker/wrangler.toml
+      - name: Verify live storage, public redirect, and private report boundary
+        run: python infra/cloudflare-link-tracker/smoke.py
