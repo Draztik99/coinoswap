@@ -2,60 +2,60 @@
   "status": "VALIDATED",
   "date_sast": "2026-12-11",
   "target_sast": "2026-12-11T15:00:00+02:00",
-  "prepared_at_sast": "2026-12-11T16:51:16.019942+02:00",
+  "prepared_at_sast": "2026-12-11T17:25:50.993104+02:00",
   "source": "CoinGecko",
   "universe": "market_cap_rank_1_to_300",
   "period": "7d",
   "coins": [
     {
-      "id": "fight-2",
-      "name": "FIGHT",
-      "symbol": "FIGHT",
-      "gain": 69.3705,
-      "logo_url": "https://coin-images.coingecko.com/coins/images/70650/large/FIGHT_Token_Icon_200x200.png?1762972217",
-      "market_cap_rank": 288,
-      "quote_updated_at": "2026-12-11T14:50:43+00:00"
-    },
-    {
       "id": "pieverse",
       "name": "Pieverse",
       "symbol": "PIEVERSE",
-      "gain": 67.6104,
+      "gain": 71.4577,
       "logo_url": "https://coin-images.coingecko.com/coins/images/68773/large/pieverse.png?1756546685",
       "market_cap_rank": 56,
-      "quote_updated_at": "2026-12-11T14:49:44+00:00"
+      "quote_updated_at": "2026-12-11T15:24:55+00:00"
     },
     {
       "id": "mimblewimblecoin",
       "name": "MimbleWimbleCoin",
       "symbol": "MWC",
-      "gain": 66.0953,
+      "gain": 61.3887,
       "logo_url": "https://coin-images.coingecko.com/coins/images/9989/large/E5zZUXza_400x400.jpg?1696510026",
-      "market_cap_rank": 200,
-      "quote_updated_at": "2026-12-11T14:49:44+00:00"
+      "market_cap_rank": 201,
+      "quote_updated_at": "2026-12-11T15:24:55+00:00"
     },
     {
       "id": "bitway",
       "name": "Bitway",
       "symbol": "BTW",
-      "gain": 60.0107,
+      "gain": 60.5652,
       "logo_url": "https://coin-images.coingecko.com/coins/images/71205/large/BTW_Token_200x200.png?1786291907",
-      "market_cap_rank": 26,
-      "quote_updated_at": "2026-12-11T14:49:44+00:00"
+      "market_cap_rank": 25,
+      "quote_updated_at": "2026-12-11T15:24:55+00:00"
     },
     {
-      "id": "pharos-network",
-      "name": "Pharos",
-      "symbol": "PROS",
-      "gain": 41.4732,
-      "logo_url": "https://coin-images.coingecko.com/coins/images/102172947/large/pharos_400x400.jpg?1776780623",
-      "market_cap_rank": 213,
-      "quote_updated_at": "2026-12-11T14:49:44+00:00"
+      "id": "fight-2",
+      "name": "FIGHT",
+      "symbol": "FIGHT",
+      "gain": 59.6062,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/70650/large/FIGHT_Token_Icon_200x200.png?1762972217",
+      "market_cap_rank": 291,
+      "quote_updated_at": "2026-12-11T15:24:55+00:00"
+    },
+    {
+      "id": "prometeus",
+      "name": "Prom",
+      "symbol": "PROM",
+      "gain": 34.1114,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/8825/large/Ticker.png?1696508978",
+      "market_cap_rank": 239,
+      "quote_updated_at": "2026-12-11T15:24:55+00:00"
     }
   ],
-  "caption": "📈 CoinoSwap Weekly Top Gainers\n\nFIGHT $FIGHT +69.4%\nPieverse $PIEVERSE +67.6%\nMimbleWimbleCoin $MWC +66.1%\nBitway $BTW +60.0%\nPharos $PROS +41.5%\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211\n\n#Crypto #Altcoins #CoinoSwap",
+  "caption": "📈 CoinoSwap Weekly Top Gainers\n\nPieverse $PIEVERSE +71.5%\nMimbleWimbleCoin $MWC +61.4%\nBitway $BTW +60.6%\nFIGHT $FIGHT +59.6%\nProm $PROM +34.1%\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211\n\n#Crypto #Altcoins #CoinoSwap",
   "caption_format_version": 4,
   "cta_text": "Compare multiple exchange offers.\nNo account needed.",
-  "image_sha256": "a22d1ed26c39cece687bf96520f429dbbe4c195344a9b008ebf4e0173544d2cc",
+  "image_sha256": "78ae356e78dbb54d571014dd12b08636a2697046150bf2d5c80f11bba1a683a1",
   "template_sha256": "49d6e059154a3b54b2487d331b39cd813e0ea27a47e3247fac1c4e2a5ecb5b8d"
 }
