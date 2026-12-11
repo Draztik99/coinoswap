@@ -1,0 +1,70 @@
+name: Cloudflare private X Worker deployment
+on:
+  pull_request:
+    paths:
+      - 'social-publisher/insights/private-x/**'
+      - 'social-publisher/insights/tests/test_private_x.mjs'
+      - 'infra/cloudflare-deployment/**'
+      - '.github/workflows/cloudflare-private-x-deploy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'social-publisher/insights/private-x/**'
+      - 'social-publisher/insights/tests/test_private_x.mjs'
+      - 'infra/cloudflare-deployment/**'
+      - '.github/workflows/cloudflare-private-x-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify production settings or deploy the current main commit
+        type: choice
+        options: [verify, deploy]
+        default: verify
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-private-x-production
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Validate private X logic and deployment bundle without paid X calls
+        run: |
+          node --test social-publisher/insights/tests/test_private_x.mjs
+          npx --yes wrangler@4.173.1 deploy --config social-publisher/insights/private-x/wrangler.toml --dry-run --outdir "$RUNNER_TEMP/worker-dry-run"
+  production:
+    needs: offline
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.COINOSWAP_CF_WORKER_DEPLOY_ENABLED == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: d6181f16666be41129ee4541c07da07b
+      CLOUDFLARE_API_TOKEN: ${{ secrets.COINOSWAP_CF_PRIVATE_X_DEPLOY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check restricted token and live spending controls
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          python infra/cloudflare-deployment/check_live.py before coinoswap-private-x-analytics "$RUNNER_TEMP/worker-baseline.json"
+      - name: Deploy only the private X Worker
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
+        run: npx --yes wrangler@4.173.1 deploy --config social-publisher/insights/private-x/wrangler.toml
+      - name: Verify production configuration after the release
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
+        run: python infra/cloudflare-deployment/check_live.py after coinoswap-private-x-analytics "$RUNNER_TEMP/worker-baseline.json"
