@@ -1,0 +1,5 @@
+{
+  "date_sast": "2026-12-11",
+  "mode": "due-only",
+  "reason": "Restore the scheduled Weekly Top Gainers run after the Friday wake-up gap"
+}
