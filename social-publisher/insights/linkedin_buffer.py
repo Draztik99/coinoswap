@@ -65,6 +65,32 @@ def reconcile(r,post):
     elif state in ('sending','scheduled'): r.update(status='ACCEPTED',buffer_status=state)
     else: raise AnalyticsError('Unexpected LinkedIn delivery state')
 
+def verify_published_insights(row,post,channel):
+    """Attribute metrics to the immutable verified publication, not mutable caption/assets."""
+    if (row.get('status')!='PUBLISHED'
+            or row.get('verification')!='BUFFER_AUTOMATIC_SENT_READBACK'
+            or row.get('channel_id')!=CHANNEL_ID or row.get('organization_id')!=ORG_ID
+            or channel.get('id')!=CHANNEL_ID or channel.get('organizationId')!=ORG_ID
+            or post.get('id')!=row.get('buffer_post_id')
+            or post.get('channelId')!=CHANNEL_ID
+            or post.get('schedulingType')!='automatic' or post.get('status')!='sent'):
+        raise AnalyticsError('Verified LinkedIn analytics identity mismatch')
+    try:
+        sent=datetime.fromisoformat(post['sentAt'].replace('Z','+00:00'))
+        original=datetime.fromisoformat(row['published_at_sast'])
+        if sent.utcoffset() is None or original.utcoffset() is None:
+            raise ValueError()
+        if sent.astimezone(SAST).isoformat(timespec='seconds')!=original.astimezone(SAST).isoformat(timespec='seconds'):
+            raise ValueError()
+        if original.astimezone(SAST).date().isoformat()!=row['date_sast']:
+            raise ValueError()
+        if permalink(post.get('externalLink'))!=permalink(row.get('public_url')):
+            raise ValueError()
+    except (ValueError,TypeError,KeyError,AttributeError,AnalyticsError):
+        raise AnalyticsError('Verified LinkedIn analytics time or permalink mismatch') from None
+    return (post.get('text')!=row.get('caption') or
+            [a.get('id') for a in (post.get('assets') or []) if isinstance(a,dict)]!=[row.get('buffer_asset_id')])
+
 def snapshot(r,post,now):
     metrics={k:None for k in FIELDS}
     observed=post.get('metricsUpdatedAt')
@@ -113,11 +139,15 @@ def collect(docs=ROOT/'docs',now=None,api=None,verified_channel=None, exact_batc
             if deferred:
                 failed+=1
                 print('LinkedIn optional metrics retry deferred; verified batch retained')
-            reconcile(r,post)
+            if r['status']=='PUBLISHED':
+                if verify_published_insights(r,post,channel):
+                    print('Verified LinkedIn publication content differs; stable analytics identity matched; receipt preserved')
+            else:
+                reconcile(r,post)
+                temp=path.with_suffix('.tmp')
+                temp.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
+                temp.replace(path)
             verified+=1
-            temp=path.with_suffix('.tmp')
-            temp.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
-            temp.replace(path)
             if r['status']=='FAILED': failed+=1; continue
             if r['status']!='PUBLISHED': pending+=1; continue
             snap=snapshot(r,post,now)
