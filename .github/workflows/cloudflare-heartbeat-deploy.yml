@@ -42,6 +42,7 @@ jobs:
     needs: offline
     if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.COINOSWAP_CF_WORKER_DEPLOY_ENABLED == 'true'))
     runs-on: ubuntu-latest
+    environment: cloudflare-production
     timeout-minutes: 10
     env:
       CLOUDFLARE_ACCOUNT_ID: d6181f16666be41129ee4541c07da07b
