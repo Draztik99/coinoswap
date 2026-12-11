@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 SAST = ZoneInfo("Africa/Johannesburg")
-PAGE = "108130358772133"
+PAGE = "1585634904622925"
 SOURCE = Path("docs/daily-rates")
 
 class MissingVerifiedPublication(ValueError):
