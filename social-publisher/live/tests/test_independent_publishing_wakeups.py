@@ -1,11 +1,35 @@
 """Offline contract tests for backup wakeups and duplicate-safe publishing gates."""
+import sys
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'social-publisher'))
+from schedule_policy import due_campaigns, weekly_prewarm_delay
+
 ROUTES=('instagram-buffer-publish','linkedin-buffer-publish','x-buffer-publish','telegram-campaign-independent','telegram-daily-independent')
 
 class IndependentWakeupTests(unittest.TestCase):
+    def test_early_friday_wakeup_survives_until_weekly_delivery_is_due(self):
+        wakeup=datetime.fromisoformat("2026-12-11T12:40:28+00:00")
+        delay=weekly_prewarm_delay(wakeup)
+        self.assertEqual(delay, 19 * 60 + 32)
+        self.assertNotIn("weekly-gainers", due_campaigns(wakeup))
+        target=wakeup + timedelta(seconds=delay)
+        self.assertIn("weekly-gainers", due_campaigns(target))
+        self.assertEqual(weekly_prewarm_delay(target), 0)
+        for stamp in ("2026-12-11T14:34:59+02:00", "2026-12-10T14:40:00+02:00",
+                      "2026-12-25T14:40:00+02:00", "2027-01-01T14:40:00+02:00"):
+            self.assertEqual(weekly_prewarm_delay(datetime.fromisoformat(stamp)), 0)
+
+    def test_independent_channels_wait_before_their_normal_due_guard(self):
+        for name, channel in zip(ROUTES[:-1], ("instagram", "linkedin", "x", "telegram")):
+            with self.subTest(channel=channel):
+                source=(ROOT/'.github/workflows'/(name+'.yml')).read_text()
+                self.assertLess(source.index("wait_for_weekly_slot.py " + channel), source.index("id: due"))
+                self.assertNotIn("github.event.workflow_run.conclusion", source)
+
     def test_only_trusted_clock_events_wake_main_publishers(self):
         for name in ROUTES:
             with self.subTest(route=name):

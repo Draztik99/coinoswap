@@ -28,7 +28,7 @@ jobs:
   x:
     if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && vars.COINOSWAP_X_BUFFER_PAUSED != 'true' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_branch == 'main' && ((github.event.workflow_run.name == 'CoinoSwap Why Swap independent clock' && github.event.workflow_run.event == 'push') || (github.event.workflow_run.name == 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -52,6 +52,9 @@ jobs:
           active=any(data.get('mode')=='due-only' and data.get('date_sast')==today for data in signals)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('active='+str(active).lower()+'\n')
           PY
+      - name: Wait for the Friday Weekly Top Gainers slot (NO POST)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_run'
+        run: python social-publisher/wait_for_weekly_slot.py x
       - name: Check publication slot locally (NO BUFFER REQUEST)
         id: due
         run: |
