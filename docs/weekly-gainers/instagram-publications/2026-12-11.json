@@ -1,0 +1,23 @@
+{
+  "status": "ACCEPTED",
+  "platform": "instagram",
+  "provider": "Buffer",
+  "post_name": "Weekly Top Gainers",
+  "campaign_key": "weekly_gainers",
+  "date_sast": "2026-12-11",
+  "buffer_post_id": "6b1bf5a8c8ba57817f85f057",
+  "channel_id": "6b154a4d5ead0a865d30f984",
+  "organization_id": "6b154a0d1b96fdd2e6ef9435",
+  "buffer_asset_id": "6b1bf5a69e758ae20e1fdb25",
+  "caption": "📈 CoinoSwap Weekly Top Gainers\n\nMimbleWimbleCoin $MWC +68.4%\nPieverse $PIEVERSE +67.9%\nFIGHT $FIGHT +66.4%\nBitway $BTW +65.9%\nPharos $PROS +45.9%\n\nSee your options before you swap.\nCompare offers from multiple providers in one place.\n\n#Crypto #Altcoins #CoinoSwap\n\nExplore CoinoSwap via the link in our bio.\nCopy this campaign URL into your browser:\nhttps://www.coinoswap.com/?utm_source=instagram&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211\n\n#CoinoSwap #Crypto",
+  "source_commit": "5ef749c1b431849841d1aca94c2a680622774c1d",
+  "source_image_sha256": "b098e8cba1805838eb5f2e519004603fb3181e16d3b71a31b9c3f9fa0b05ca64",
+  "derivative_sha256": "b03d5be201e73806109b64d0c9de5bc61331f6839bf223fe842207a1a039d9c0",
+  "reservation_tag": "coinoswap-instagram-buffer-weekly-gainers-2026-12-11",
+  "github_run_id": "48788908534",
+  "upstream_run_id": null,
+  "created_at_sast": "2026-12-11T15:07:51+02:00",
+  "mode": "INDEPENDENT_INSTAGRAM",
+  "source_audit_path": "docs/weekly-gainers/instagram-sources/2026-12-11/48788908534-1/2026-12-11.json",
+  "buffer_status": "sending"
+}
