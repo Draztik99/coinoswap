@@ -1,0 +1,63 @@
+{
+  "status": "VALIDATED",
+  "date_sast": "2026-12-11",
+  "target_sast": "2026-12-11T15:00:00+02:00",
+  "prepared_at_sast": "2026-12-11T15:07:47.642326+02:00",
+  "source": "CoinGecko",
+  "universe": "market_cap_rank_1_to_300",
+  "period": "7d",
+  "coins": [
+    {
+      "id": "mimblewimblecoin",
+      "name": "MimbleWimbleCoin",
+      "symbol": "MWC",
+      "gain": 68.4438,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/9989/large/E5zZUXza_400x400.jpg?1696510026",
+      "market_cap_rank": 200,
+      "quote_updated_at": "2026-12-11T13:06:54+00:00"
+    },
+    {
+      "id": "pieverse",
+      "name": "Pieverse",
+      "symbol": "PIEVERSE",
+      "gain": 67.8617,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/68773/large/pieverse.png?1756546685",
+      "market_cap_rank": 56,
+      "quote_updated_at": "2026-12-11T13:06:54+00:00"
+    },
+    {
+      "id": "fight-2",
+      "name": "FIGHT",
+      "symbol": "FIGHT",
+      "gain": 66.3765,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/70650/large/FIGHT_Token_Icon_200x200.png?1762972217",
+      "market_cap_rank": 283,
+      "quote_updated_at": "2026-12-11T13:06:54+00:00"
+    },
+    {
+      "id": "bitway",
+      "name": "Bitway",
+      "symbol": "BTW",
+      "gain": 65.8893,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/71205/large/BTW_Token_200x200.png?1786291907",
+      "market_cap_rank": 26,
+      "quote_updated_at": "2026-12-11T13:06:54+00:00"
+    },
+    {
+      "id": "pharos-network",
+      "name": "Pharos",
+      "symbol": "PROS",
+      "gain": 45.8982,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/102172947/large/pharos_400x400.jpg?1776780623",
+      "market_cap_rank": 202,
+      "quote_updated_at": "2026-12-11T13:06:54+00:00"
+    }
+  ],
+  "caption": "📈 CoinoSwap Weekly Top Gainers\n\nMimbleWimbleCoin $MWC +68.4%\nPieverse $PIEVERSE +67.9%\nFIGHT $FIGHT +66.4%\nBitway $BTW +65.9%\nPharos $PROS +45.9%\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211\n\n#Crypto #Altcoins #CoinoSwap",
+  "caption_format_version": 4,
+  "cta_text": "Compare multiple exchange offers.\nNo account needed.",
+  "image_sha256": "b098e8cba1805838eb5f2e519004603fb3181e16d3b71a31b9c3f9fa0b05ca64",
+  "template_sha256": "49d6e059154a3b54b2487d331b39cd813e0ea27a47e3247fac1c4e2a5ecb5b8d",
+  "mode": "INDEPENDENT_INSTAGRAM",
+  "checked_at_sast": "2026-12-11T15:07:47.647859+02:00"
+}
