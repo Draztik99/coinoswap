@@ -1,4 +1,22 @@
-# CoinoSwap Meta Page Token Recovery — 24 November 2026
+# CoinoSwap Facebook / Meta credential recovery — authoritative runbook
+
+## Mandatory Facebook recovery rule — owner instruction, 11 December 2026
+
+**DO NOT repeat Graph API Explorer's user-token authorization / Page-selection route with the current restricted Facebook account. Do not create a new Meta app or switch Facebook to Buffer or Metricool as a workaround.** This route has repeatedly wasted the operator's time. The owner explicitly instructed that it must not be used again for routine Facebook recovery.
+
+- Preserve the existing direct Meta Graph API integration, app **CoinoSwap Social Publisher**, Facebook Page ID **108130358772133**, and protected GitHub environment `facebook-live` / secret `COINOSWAP_FB_PAGE_ACCESS_TOKEN`.
+- Begin with the existing GET-only health check, then inspect the established **Meta Business Suite / Business Settings business-asset route** and existing Page permissions. Do not begin a new OAuth authorization flow merely because a token fails.
+- On 11 December 2026 the reported live error was HTTP 401, Meta code 190/subcode 460 (credential invalidated after password change). The existing Business Integration remained active, but content management was off, no Pages were selected, CoinoSwap was absent from the Facebook Page permission list, and Business Suite exposed the Instagram profile but not the Facebook Page. These are the operator-reported browser findings; the current account cannot be assumed to have Page access.
+- If the Facebook Page is absent, stop the renewal attempt. Require a person authorized to grant the necessary Page publishing/analytics tasks or assign the Page to an appropriate business system user. Do not keep testing unrelated Pages or asking the owner to repeat blocked steps. A system-user token is not itself a Page token; verify the appropriate assigned Page credential.
+- Resume only through the established direct Meta integration once authorized Page access is confirmed. Verify the exact Page ID, relevant tasks/scopes and credential validity privately, replace only the environment secret, then run the GET-only health check. No public test posts, duplicate publication, or exposed credentials.
+- Keep Facebook isolated and fail closed while access is missing; retain historical analytics and keep the other platforms operational. Never infer successful publishing from a green workflow that skipped its live step.
+
+The November handoff records that Graph API Explorer was once used successfully to verify Page identity. That historical fact is **not** permission to repeat the now-blocked authorization route. The precise original business-asset navigation is not fully recorded; do not invent it. This dated policy supersedes historical recovery instructions wherever they conflict.
+
+## Historical record — 24 November 2026 (not current operating instructions)
+
+The following archived text documents the earlier token-expiry incident and original deployment state. Historical Metricool, dashboard provisioning, and token recovery statements are not current instructions; the rule above and current publisher README take precedence.
+
 
 ## Confirmed live failure
 

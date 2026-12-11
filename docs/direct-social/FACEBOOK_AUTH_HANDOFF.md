@@ -1,5 +1,7 @@
 # CoinoSwap Facebook-only API handoff (development, no posting)
 
+> **Historical handoff only.** The 11 December 2026 owner instruction prohibits repeating the blocked Graph API Explorer user-token authorization/Page-selection route. Read [the mandatory Meta recovery runbook](META_TOKEN_RECOVERY.md) before any Facebook repair. Do not treat the historical Explorer verification below as current recovery guidance.
+
 **Date:** 2026-11-24 (SAST)  
 **Branch:** `feature/direct-social-publishing`  
 **Production:** `main` and all Metricool schedules unchanged.

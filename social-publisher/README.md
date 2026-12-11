@@ -8,6 +8,10 @@
 - **Telegram:** Independent direct Telegram publishing workflows own delivery; public counters supply analytics.
 - **Retired provider:** Metricool must not be used for publishing, analytics, fallback imports, or recovery. Historical snapshots are retained as archive-only evidence.
 
+## Mandatory Facebook credential recovery
+
+Read [the Meta token recovery runbook](../docs/direct-social/META_TOKEN_RECOVERY.md) before any Facebook repair. Do not repeat the blocked Graph API Explorer user-token authorization/Page-selection route; preserve direct Meta and check the established Business Suite business assets first. If CoinoSwap Page access is absent, stop renewal pending an authorized Page assignment. No new app, Buffer fallback, Metricool, or repeated failed authorizations. This is an explicit owner instruction dated 11 December 2026.
+
 ## Randomized Daily Rates slots
 
 The GitHub generator's `daily-rates/posting_slots.py` selects exactly one of seven slots per calendar week in shuffled order: 11:30, 12:00, 12:30, 13:00, 13:30, 14:00 or 14:30 SAST. The generator workflow runs every five minutes through the preparation windows and only creates the selected day's asset. It is best-effort and fails closed if the selected preparation window is missed.
