@@ -9,6 +9,7 @@ on:
       - fix/analytics-meta-auth-isolation-20261124
       - "fix/cloudflare-*"
       - "fix/analytics-*"
+      - "fix/linkedin-verified-insights"
     paths:
       - "social-publisher/insights/**"
       - "docs/social-analytics/**"
@@ -18,7 +19,7 @@ permissions:
   contents: read
 jobs:
   safety:
-    if: github.ref == 'refs/heads/feature/social-analytics-foundation' || github.ref == 'refs/heads/feature/social-analytics-photo-readback' || github.ref == 'refs/heads/feature/social-analytics-instagram-inbox' || github.ref == 'refs/heads/feature/social-analytics-freshness' || github.ref == 'refs/heads/fix/analytics-meta-auth-isolation-20261124' || startsWith(github.ref, 'refs/heads/fix/cloudflare-') || startsWith(github.ref, 'refs/heads/fix/analytics-')
+    if: github.ref == 'refs/heads/feature/social-analytics-foundation' || github.ref == 'refs/heads/feature/social-analytics-photo-readback' || github.ref == 'refs/heads/feature/social-analytics-instagram-inbox' || github.ref == 'refs/heads/feature/social-analytics-freshness' || github.ref == 'refs/heads/fix/analytics-meta-auth-isolation-20261124' || startsWith(github.ref, 'refs/heads/fix/cloudflare-') || startsWith(github.ref, 'refs/heads/fix/analytics-') || github.ref == 'refs/heads/fix/linkedin-verified-insights'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
