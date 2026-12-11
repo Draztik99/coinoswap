@@ -1,0 +1,23 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Weekly Top Gainers",
+  "date_sast": "2026-12-11",
+  "provider_post_id": 210,
+  "source_commit": "b069f3f7c15bc3023baee359defb39ffd9be0ea7",
+  "source_image_sha256": "b098e8cba1805838eb5f2e519004603fb3181e16d3b71a31b9c3f9fa0b05ca64",
+  "reservation_tag": "coinoswap-telegram-weekly-gainers-2026-12-11",
+  "published_at_sast": "2026-12-11T15:08:03+02:00",
+  "github_run_id": "48788908582",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/weekly-gainers/telegram-sources/2026-12-11/48788908582-1/2026-12-11.json",
+  "public_url": "https://t.me/coinoswap/210"
+}
