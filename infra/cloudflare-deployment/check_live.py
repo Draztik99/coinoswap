@@ -80,6 +80,9 @@ def main():
             wanted = sorted(wanted)
         if current[key] != wanted:
             raise RuntimeError(f"{worker} {key} differs from verified production settings")
+    expected_date = "2026-12-01" if worker == "coinoswap-private-x-analytics" else "2026-12-07"
+    if current["compatibility_date"] != expected_date or current["compatibility_flags"]:
+        raise RuntimeError(f"{worker} runtime compatibility differs from deployment configuration")
     if current["other_bindings"]:
         raise RuntimeError(f"{worker} has unreviewed binding types")
     if phase == "before":
