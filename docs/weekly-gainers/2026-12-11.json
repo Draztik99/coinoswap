@@ -2,60 +2,60 @@
   "status": "VALIDATED",
   "date_sast": "2026-12-11",
   "target_sast": "2026-12-11T15:00:00+02:00",
-  "prepared_at_sast": "2026-12-11T18:35:53.216874+02:00",
+  "prepared_at_sast": "2026-12-11T19:10:53.038048+02:00",
   "source": "CoinGecko",
   "universe": "market_cap_rank_1_to_300",
   "period": "7d",
   "coins": [
     {
-      "id": "pieverse",
-      "name": "Pieverse",
-      "symbol": "PIEVERSE",
-      "gain": 67.534,
-      "logo_url": "https://coin-images.coingecko.com/coins/images/68773/large/pieverse.png?1756546685",
-      "market_cap_rank": 56,
-      "quote_updated_at": "2026-12-11T16:33:57+00:00"
-    },
-    {
-      "id": "bitway",
-      "name": "Bitway",
-      "symbol": "BTW",
-      "gain": 66.7666,
-      "logo_url": "https://coin-images.coingecko.com/coins/images/71205/large/BTW_Token_200x200.png?1786291907",
-      "market_cap_rank": 25,
-      "quote_updated_at": "2026-12-11T16:33:57+00:00"
+      "id": "fight-2",
+      "name": "FIGHT",
+      "symbol": "FIGHT",
+      "gain": 68.6133,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/70650/large/FIGHT_Token_Icon_200x200.png?1762972217",
+      "market_cap_rank": 288,
+      "quote_updated_at": "2026-12-11T17:09:56+00:00"
     },
     {
       "id": "mimblewimblecoin",
       "name": "MimbleWimbleCoin",
       "symbol": "MWC",
-      "gain": 65.0643,
+      "gain": 68.3445,
       "logo_url": "https://coin-images.coingecko.com/coins/images/9989/large/E5zZUXza_400x400.jpg?1696510026",
       "market_cap_rank": 199,
-      "quote_updated_at": "2026-12-11T16:33:57+00:00"
+      "quote_updated_at": "2026-12-11T17:08:56+00:00"
     },
     {
-      "id": "fight-2",
-      "name": "FIGHT",
-      "symbol": "FIGHT",
-      "gain": 58.3202,
-      "logo_url": "https://coin-images.coingecko.com/coins/images/70650/large/FIGHT_Token_Icon_200x200.png?1762972217",
-      "market_cap_rank": 286,
-      "quote_updated_at": "2026-12-11T16:34:54+00:00"
+      "id": "pieverse",
+      "name": "Pieverse",
+      "symbol": "PIEVERSE",
+      "gain": 64.5629,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/68773/large/pieverse.png?1756546685",
+      "market_cap_rank": 56,
+      "quote_updated_at": "2026-12-11T17:08:56+00:00"
+    },
+    {
+      "id": "bitway",
+      "name": "Bitway",
+      "symbol": "BTW",
+      "gain": 63.6087,
+      "logo_url": "https://coin-images.coingecko.com/coins/images/71205/large/BTW_Token_200x200.png?1786291907",
+      "market_cap_rank": 25,
+      "quote_updated_at": "2026-12-11T17:08:56+00:00"
     },
     {
       "id": "cap-4",
       "name": "Cap",
       "symbol": "CAP",
-      "gain": 44.1183,
+      "gain": 56.2816,
       "logo_url": "https://coin-images.coingecko.com/coins/images/102174107/large/cap.jpg?1782391237",
-      "market_cap_rank": 140,
-      "quote_updated_at": "2026-12-11T16:33:57+00:00"
+      "market_cap_rank": 137,
+      "quote_updated_at": "2026-12-11T17:08:56+00:00"
     }
   ],
-  "caption": "📈 CoinoSwap Weekly Top Gainers\n\nPieverse $PIEVERSE +67.5%\nBitway $BTW +66.8%\nMimbleWimbleCoin $MWC +65.1%\nFIGHT $FIGHT +58.3%\nCap $CAP +44.1%\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211\n\n#Crypto #Altcoins #CoinoSwap",
+  "caption": "📈 CoinoSwap Weekly Top Gainers\n\nFIGHT $FIGHT +68.6%\nMimbleWimbleCoin $MWC +68.3%\nPieverse $PIEVERSE +64.6%\nBitway $BTW +63.6%\nCap $CAP +56.3%\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211\n\n#Crypto #Altcoins #CoinoSwap",
   "caption_format_version": 4,
   "cta_text": "Compare multiple exchange offers.\nNo account needed.",
-  "image_sha256": "5947b00402b74025e28ad07d567af390a640a211cbeb1d9a1e30327e03604856",
+  "image_sha256": "313735a5faa92472797c36e418fbaee84d26d0632f7a9fab4512daf318fe71ca",
   "template_sha256": "49d6e059154a3b54b2487d331b39cd813e0ea27a47e3247fac1c4e2a5ecb5b8d"
 }
