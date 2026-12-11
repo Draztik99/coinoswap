@@ -1,0 +1,15 @@
+{
+  "coin_key": "08-KAS",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "ae6c80245f85e86a10307218a7588f41706ec7222f3a7738a4b2aaec5545331a",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "08-KAS"
+  },
+  "caption": "Why swap Kaspa ($KAS) on CoinoSwap? ⚡\n\nReady for your next KAS swap? Put available offers side by side before making your choice.\n\n✅ We provide No-KYC options\n✅ No CoinoSwap account needed\n✅ A wide range of pairs to swap into or out of $KAS\n✅ Privacy swap routes available\n\nKeep your next swap simple.\nCompare offers without creating a CoinoSwap account.\n\n👉 https://www.coinoswap.com/?to=kas&toNetwork=kas&from=usdt&fromNetwork=trx&sell=500&amount=500&direction=direct&utm_source=linkedin&utm_medium=social&utm_campaign=why_swap&utm_content=kas_20261211\n\n#KAS #CoinoSwap #CryptoSwap",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-11",
+  "mode": "INDEPENDENT_LINKEDIN",
+  "image_sha256": "ae6c80245f85e86a10307218a7588f41706ec7222f3a7738a4b2aaec5545331a"
+}
