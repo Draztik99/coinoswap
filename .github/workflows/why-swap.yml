@@ -101,9 +101,9 @@ jobs:
                   if (receipt.get('date_sast')==now.date().isoformat()
                       and receipt.get('status')=='PUBLISHED'
                       and receipt.get('verification')=='META_PAGE_PHOTO_READBACK'
-                      and receipt.get('page_id')=='108130358772133'
+                      and receipt.get('page_id')=='1585634904622925'
                       and receipt.get('coin_key')==path.stem
-                      and re.fullmatch(r'108130358772133_[0-9]+',str(receipt.get('provider_post_id')))):
+                      and re.fullmatch(r'1585634904622925_[0-9]+',str(receipt.get('provider_post_id')))):
                       due=False
                       break
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('due='+str(due).lower()+'\n')
