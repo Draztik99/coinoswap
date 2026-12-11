@@ -93,7 +93,7 @@ def make_caption(text):
     if not isinstance(text, str) or not text.strip():
         raise Block('source caption is missing')
     # Use the same campaign destination for the Exchange footer, when present.
-    urls=re.findall(r'https://(?:www\.)?coinoswap\.com/\?[^\s<>]+',text)
+    urls=re.findall(r'https://(?:www\.)?coinoswap\.com/\?[^\s<>]+|https://coinoswap-link-tracker\.[a-z0-9-]+\.workers\.dev/r/(?:telegram)/(?:daily-rates|weekly-gainers|why-swap)/\d{4}-\d{2}-\d{2}(?:/[a-z0-9]{1,12})?',text)
     footer=FOOTER.replace('https://www.coinoswap.com/',html.escape(urls[0],quote=True),1) if urls else FOOTER
     caption = html.escape(text.strip()).replace('Fear &amp; Greed:', '<a href="https://alternative.me/crypto/fear-and-greed-index/">Fear &amp; Greed</a>:') + '\n\n' + footer
     # Match the user's manual layout: bold labels and percentage figures.

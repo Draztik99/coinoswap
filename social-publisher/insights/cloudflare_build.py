@@ -213,6 +213,12 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         if page.count(marker) != 1:
             raise ValueError("unexpected tracker dashboard marker")
         page = page.replace(marker, '</article><article class="chart-card" id="tracked-clicks" style="margin-top:14px"><h3>Independent website link redirects</h3><p class="muted" id="tc-status">Checking tracker</p><div class="si-grid"><div><span>Selected channel</span><b id="tc-total">N/A</b></div><div><span>Facebook</span><b id="tc-facebook">N/A</b></div><div><span>Instagram</span><b id="tc-instagram">N/A</b></div><div><span>LinkedIn</span><b id="tc-linkedin">N/A</b></div><div><span>Telegram</span><b id="tc-telegram">N/A</b></div><div><span>X</span><b id="tc-x">N/A</b></div><div><span>Why Swap</span><b id="tc-why-swap">N/A</b></div><div><span>Daily Rates</span><b id="tc-daily-rates">N/A</b></div><div><span>Weekly Top Gainers</span><b id="tc-weekly-gainers">N/A</b></div></div><p class="note">Counts eligible browser redirects by click date, not unique visitors or confirmed arrivals. Native click metrics are separate. Preview and unsupported navigation requests excluded; not all clicks are measurable.</p></article></section>\n<section id="insights">', 1)
+        try:
+            cfg=json.loads((root/"social-publisher/link_tracker_config.json").read_text())
+            enabled=','.join(p for p in ("telegram","linkedin","x") if p in cfg["platforms"]) if cfg.get("origin") else ""
+        except (OSError,ValueError,KeyError,TypeError,AttributeError):
+            enabled=""
+        page=page.replace('id="tracked-clicks"', 'id="tracked-clicks" data-enabled="'+enabled+'"',1)
         page = page.replace("</body>", '<script src="/assets/tracked-clicks.js" defer></script></body>', 1)
     (output / "index.html").write_text(page, encoding="utf-8")
     (output / "assets").mkdir(exist_ok=True)
