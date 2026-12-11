@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {classify,observations,parseGrant,PrivateXStore,xrequest} from "../private-x/worker.mjs";
+import {classify,observations,parseGrant,PrivateXStore,xrequest,campaignCatalog,selectCampaigns} from "../private-x/worker.mjs";
 const source=await readFile(new URL("../../../functions/api/private-x.js",import.meta.url),"utf8");
 const {verifyAccess,onRequest,accessToken,accessResult}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 const now=Date.parse("2026-12-07T12:00:00Z"),owner="1534920623335555073";
@@ -146,4 +146,18 @@ test("one authorized compatibility recovery uses existing bootstrap once, then e
   assert.equal((await (await obj.fetch(req())).json()).state,"daily_limit");
   assert.equal(refreshes,1);assert.equal(reads,1);
  }finally{globalThis.fetch=original;Date.now=originalNow;}
+});
+
+test("verified catalog chooses actual campaign IDs, not arbitrary timeline posts",()=>{
+ const t=Date.parse("2026-12-11T17:00:00Z");
+ const p=(id,at,campaign="why_swap")=>({platform:"x",status:"PUBLISHED",campaign_key:campaign,native_post_id:id,public_url:"https://x.com/CoinoSwap/status/"+id,published_at_sast:at});
+ const feed={schema:1,generated_at:new Date(t).toISOString(),posts:[p("1","2026-12-11T10:00:00Z"),p("2","2026-12-10T10:00:00Z"),p("3","2026-11-12T10:00:00Z"),p("4","2026-12-11T10:00:00Z","unknown")]};
+ const catalog=campaignCatalog(feed,t);
+ assert.deepEqual(selectCampaigns(catalog,new Map(),t).map(p=>p.id),["3","1","2"]);
+ assert.deepEqual(selectCampaigns(catalog,new Map([["post:1",{all_url_clicks:0,collected_at:new Date(t).toISOString()}]]),t).map(p=>p.id),["3","2"]);
+ assert.throws(()=>campaignCatalog({...feed,generated_at:"2026-12-01T00:00:00Z"},t),/stale/);
+ assert.throws(()=>campaignCatalog({...feed,posts:[{...feed.posts[0],public_url:"https://example.com/1"}]},t),/invalid/);
+ const requested=new Map([["123",{campaign:"why_swap"}]]);
+ assert.equal(observations({data:[{...post(),created_at:"2026-12-11T10:00:00Z"}]},t,requested)[0].campaign,"why_swap");
+ assert.throws(()=>observations({data:[{...post(),id:"999"}]},t,requested),/identity_mismatch/);
 });
