@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 SAST=ZoneInfo("Africa/Johannesburg")
 BLACKOUT={(12,25),(1,1)}
 MIN_REPEAT_DAYS=14
+WEEKLY_TARGET=(15,0)
+WEEKLY_PREWARM_MINUTES=25
 CHANNELS=("facebook","instagram","telegram","linkedin","x")
 
 def holiday(day):
@@ -47,6 +49,20 @@ RECOVERY_CUTOFF=(19,50)
 def recovery_cutoff(now):
     return now.astimezone(SAST).replace(hour=RECOVERY_CUTOFF[0],minute=RECOVERY_CUTOFF[1],second=0,microsecond=0)
 
+def weekly_prewarm_delay(now):
+    """Return the wait to Friday's slot for a runner woken shortly before it."""
+    if now.tzinfo is None or now.utcoffset() is None:
+        return 0
+    now=now.astimezone(SAST)
+    if now.weekday()!=4 or holiday(now):
+        return 0
+    hour, minute=WEEKLY_TARGET
+    target=now.replace(hour=hour,minute=minute,second=0,microsecond=0)
+    if target-timedelta(minutes=WEEKLY_PREWARM_MINUTES)<=now<target:
+        return (target-now).total_seconds()
+    return 0
+
+
 def due_campaigns(now):
     if now.tzinfo is None or now.utcoffset() is None: return []
     now=now.astimezone(SAST)
@@ -55,5 +71,5 @@ def due_campaigns(now):
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'daily-rates'))
     from posting_slots import slot_for_date
     h,m=slot_for_date(now.date())
-    slots=(('daily-rates',h,m,True),('why-swap',10,30,now.weekday()<5),('weekly-gainers',15,0,now.weekday()==4))
+    slots=(('daily-rates',h,m,True),('why-swap',10,30,now.weekday()<5),('weekly-gainers',*WEEKLY_TARGET,now.weekday()==4))
     return [series for series,h,m,enabled in slots if enabled and now>=now.replace(hour=h,minute=m,second=0,microsecond=0)]
