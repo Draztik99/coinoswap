@@ -44,7 +44,19 @@ export function classify(post){
   if(!Array.isArray(links)||links.length!==1||post?.referenced_tweets?.length)return false;
   const u=links[0], targets=[u?.expanded_url,u?.unwound_url].filter(Boolean);
   return targets.length>0&&targets.every(v=>{
-    try{const p=new URL(v);return p.protocol==="https:"&&["coinoswap.com","www.coinoswap.com"].includes(p.hostname)&&!p.username&&!p.password&&!p.port;}catch{return false;}
+    try{
+      const p=new URL(v);
+      if(p.protocol!=="https:"||p.username||p.password||p.port)return false;
+      if(["coinoswap.com","www.coinoswap.com"].includes(p.hostname))return true;
+      // The production first-party redirect has fixed CoinoSwap destinations.
+      // Do not accept lookalike Worker hosts, arbitrary paths or query redirects.
+      if(p.origin!=="https://coinoswap-link-tracker.dave-d61.workers.dev"||p.search||p.hash)return false;
+      const m=/^\/r\/x\/(daily-rates|weekly-gainers|why-swap)\/(\d{4}-\d{2}-\d{2})(?:\/([a-z0-9]{1,12}))?$/.exec(p.pathname);
+      if(!m)return false;
+      const t=Date.parse(m[2]+"T00:00:00Z");
+      if(!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==m[2])return false;
+      return m[1]==="why-swap"?["sol","tao","lyx","zec","xlm","dgb","kas","bdx","trx","dcr","ltc","arrr","algo","doge","near","cc","xmr","gram","usdc","usdt"].includes(m[3]):!m[3];
+    }catch{return false;}
   });
 }
 export function observations(payload,now,requested=null){

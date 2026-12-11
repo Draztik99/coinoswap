@@ -17,3 +17,11 @@ Metricool is retired. Do not use its connector, API, exports, inbox, or publishi
 - Cloudflare Access-protected dashboard: production build from `main`; latest ten publications by default, full historical CSV. Historical snapshots are retained without relabeling their origin.
 
 All measurements must be tied to verified publication identities. Missing, unsupported, or denied values stay N/A. Genuine zero is distinct from missing data. Post views are not unique reach, clicks are not sessions, and no completed swaps or volume are claimed without verified website/backend instrumentation. No credentials or private click data may be committed to the public repository. Publishing schedules and protections are independent of analytics.
+
+
+## 12 December 2026 — dashboard data-flow audit
+
+- Native post link metrics and independent redirect counts are different measurements; do not sum them. The tracker records only eligible navigations on issued tracker URLs, never backfills earlier direct links, and does not verify website arrivals or swaps.
+- The private X owner collector may attribute the single approved production X tracker URL to CoinoSwap, with strict route, asset, date, and host validation. Any additional or conflicting URL remains unattributable. No extra X API calls or new credentials are required.
+- Facebook reauthorization and replacement Page migration remain isolated in PR #110. Its tracker activation must be coordinated with the successful Page cutover; do not change Facebook credentials, publication routes or historical records during this analytics audit.
+- Existing audience authorization limitations are not post-metric failures: Instagram/LinkedIn manual observations are retained and labelled, not represented as current automated counts.

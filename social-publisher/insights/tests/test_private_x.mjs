@@ -15,6 +15,19 @@ test("other or ambiguous URLs never attributed",()=>{
  assert.equal(classify(p),false);assert.equal(observations({data:[p]},now)[0].website_link_clicks,null);
  p.entities.urls=[{expanded_url:"https://coinoswap.com",unwound_url:"https://example.com"}];assert.equal(classify(p),false);
 });
+test("first-party X redirect is attributable only for exact production routes",()=>{
+ const p=post(),origin="https://coinoswap-link-tracker.dave-d61.workers.dev";
+ for(const path of ["/r/x/daily-rates/2026-12-07","/r/x/weekly-gainers/2026-12-04","/r/x/why-swap/2026-12-07/gram"]){
+  p.entities.urls=[{expanded_url:origin+path}];assert.equal(classify(p),true);
+  assert.equal(observations({data:[p]},now)[0].website_link_clicks,0);
+  p.entities.urls[0].unwound_url="https://www.coinoswap.com/?utm_source=x";assert.equal(classify(p),true);
+ }
+ for(const url of [origin+"/r/x/daily-rates/2026-02-30",origin+"/r/x/why-swap/2026-12-07/notreal",origin+"/r/telegram/daily-rates/2026-12-07",origin+"/r/x/daily-rates/2026-12-07?next=https://evil.test",origin+"/health","https://coinoswap-link-tracker.other.workers.dev/r/x/daily-rates/2026-12-07"]){
+  p.entities.urls=[{expanded_url:url}];assert.equal(classify(p),false);
+ }
+ p.entities.urls=[{expanded_url:origin+"/r/x/daily-rates/2026-12-07",unwound_url:"https://evil.test/"}];assert.equal(classify(p),false);
+ p.entities.urls=[{expanded_url:origin+"/r/x/daily-rates/2026-12-07"},{expanded_url:"https://coinoswap.com"}];assert.equal(classify(p),false);
+});
 test("wrong identity, duplicates and expired rows",()=>{
  const p=post();assert.throws(()=>observations({data:[p,p]},now));p.author_id="wrong";assert.throws(()=>observations({data:[p]},now));
  p.author_id=owner;p.created_at="2026-10-01T00:00:00Z";assert.deepEqual(observations({data:[p]},now),[]);

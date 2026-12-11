@@ -101,6 +101,8 @@ class CloudflareDeployTests(unittest.TestCase):
         html=(self.out/"index.html").read_text()
         self.assertIn('id="private-x-clicks"',html)
         self.assertIn('id="px-site">N/A',html)
+        self.assertIn("Native post link clicks",html)
+        self.assertIn("earlier direct links are excluded",html)
         self.assertIn("connect-src 'self'",(self.out/"_headers").read_text())
         self.assertNotIn("private-x",(self.out/"reports/post-performance.csv").read_text())
         env["CF_PAGES_BRANCH"]="feature/foo"

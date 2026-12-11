@@ -5,16 +5,17 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const script=fs.readFileSync(require('node:path').join(__dirname,'..','heartbeat.js'),'utf8');
 const names=['facebook','instagram','telegram','linkedin','x'];
-async function run({age=0,fail=false,older=false,account=false,telegram=false,buffer=false,newerBuffer=false,audience=false,budget=false}={}){
+async function run({age=0,fail=false,older=false,account=false,telegram=false,buffer=false,newerBuffer=false,audience=false,budget=false,fullBudget=false,facebookAuth=false}={}){
  const ids={},requests=[];
  for(const id of ['hb-status','hb-updated','header-collection','health-collection','health-publishing','live-collection-times',...names.map(n=>'health-'+n),'header-heartbeat','header-heartbeat-label','header-updated','header-today',...names.map(n=>'hb-'+n)]) ids[id]={textContent:'',className:'',dataset:{}};
  ids['hb-status'].dataset.buildAt=new Date(Date.now()-(older?0:120)*60000).toISOString();
  ids['header-updated'].textContent='Build time';
  const data={schema:1,generated_at:new Date(Date.now()-age*60000-1000).toISOString(),kpis:[0,0,0,0,0,0,0,'0 / 0'],platforms:Object.fromEntries(names.map(n=>[n,{posts:0,metrics:[1,2,3].map(()=>({value:null,available:0,total:0}))}]))};
- if(budget){
+ if(facebookAuth)data.checks={facebook:{at:data.generated_at,status:"error",reason:"auth_http_401"}};
+ if(budget||fullBudget){
   data.platforms.x.last_metrics=new Date(Date.now()-8*3600000).toISOString();
-  data.platforms.x.posts=3;data.platforms.x.measured=2;
-  data.checks={x:{at:new Date(Date.now()-6*3600000).toISOString(),status:"ok"}};
+  data.platforms.x.posts=3;data.platforms.x.measured=fullBudget?3:2;
+  data.checks={x:{at:new Date(Date.now()-6*3600000).toISOString(),status:fullBudget?"budget_limited":"ok"}};
   data.x_direct={utc_day:new Date().toISOString().slice(0,10),daily_limit:2,attempted_ids:["1","2"],historical_sampling_enabled:false,budget_evaluated_at:data.generated_at};
  }
  if(audience){
@@ -137,3 +138,6 @@ test('newer X observations replace stale per-field stamps, preserve valid zero a
  const fresh={...row,collected_at_sast:'2026-12-10T16:59:37+02:00',impressions:119,metrics:{likes:0,comments:9,saves:0},metric_observed_at:{impressions:'2026-12-10T16:59:37+02:00',likes:'2026-12-10T16:59:37+02:00',comments:'2026-12-10T15:00:00+02:00',saves:'2026-12-10T16:59:37+02:00'}};
  const out=ctx.merge([row],[fresh])[0];assert.equal(out.impressions,119);assert.equal(out.metrics.likes,0);assert.equal(out.metrics.comments,1);assert.equal(out.metrics.saves,0);assert.equal(out.metric_observed_at.impressions,fresh.collected_at_sast);
 });
+
+test('fully measured X budget exhaustion is not a collector outage',async()=>{const ids=await run({fullBudget:true});assert.equal(ids["health-x"].textContent,"Budget-limited sample");assert.match(ids["hb-x"].textContent,/Budget checked:/);});
+test('Facebook token failure has an actionable label',async()=>{const ids=await run({facebookAuth:true});assert.equal(ids["health-facebook"].textContent,"Reauthorization required");});
