@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl, urlsplit
 from zoneinfo import ZoneInfo
 
 SAST = ZoneInfo("Africa/Johannesburg")
-PAGE_ID = "108130358772133"
+PAGE_ID = "1585634904622925"
 BASE_PATH = Path("docs/daily-rates/facebook-publications")
 RECEIPT_VERSION = 1
 VERIFICATION = "META_PAGE_PHOTO_READBACK"
