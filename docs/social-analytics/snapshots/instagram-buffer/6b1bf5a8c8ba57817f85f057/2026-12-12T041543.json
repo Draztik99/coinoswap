@@ -1,0 +1,29 @@
+{
+  "campaign_key": "weekly_gainers",
+  "post_name": "Weekly Top Gainers",
+  "date_sast": "2026-12-11",
+  "published_at_sast": "2026-12-11T15:10:57+02:00",
+  "public_url": "https://www.instagram.com/p/DgzzhB1oXAM/",
+  "schema_version": 1,
+  "platform": "instagram",
+  "provider_post_id": "buffer:6b1bf5a8c8ba57817f85f057",
+  "buffer_post_id": "6b1bf5a8c8ba57817f85f057",
+  "collected_at_sast": "2026-12-11T15:07:52+02:00",
+  "fetched_at_sast": "2026-12-12T04:15:43+02:00",
+  "source": "Buffer API / verified automatic Instagram publication",
+  "metrics": {
+    "reach": null,
+    "unique_viewers": null,
+    "views": null,
+    "reactions": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "saves": null,
+    "interactions": null,
+    "link_clicks": null
+  },
+  "raw_metrics": null,
+  "metric_status": "awaiting_initial_sync",
+  "metric_note": "Daily provider refresh. Zero-filled Buffer values are ambiguous and remain N/A; raw provider values retained."
+}
