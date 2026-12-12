@@ -34,7 +34,8 @@ class FacebookCaptionSpacing(unittest.TestCase):
             for index, (_, _, hook) in enumerate(why_swap.QUEUE):
                 p = why_swap.caption(index,day).split('\n\n')
                 self.assertEqual(len(p),6)
-                self.assertEqual(p[1],hook)
+                self.assertEqual(p[1],why_swap.asset_intro(why_swap.QUEUE[index][0],day))
+                self.assertEqual(why_swap.caption(index,day,format_version=5).split('\n\n')[1],hook)
                 self.assertEqual(len(p[2].splitlines()),4)
                 self.assertEqual(p[2].splitlines(),['✅ '+line for line in why_swap.features(why_swap.QUEUE[index][0],day,'facebook')])
                 self.assertNotIn('depending on',why_swap.caption(index,day))
