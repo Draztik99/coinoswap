@@ -25,6 +25,7 @@ from instagram_buffer import verified_receipts as instagram_buffer_receipts, loa
 from linkedin_buffer import verified_receipts as linkedin_buffer_receipts, load_records as linkedin_records
 from x_buffer import verified_receipts as x_buffer_receipts, load_records as x_records
 from post_catalog import POST_NAMES, campaign_key, post_name, receipt_sources, load_receipts, ReceiptError
+from linkedin_native_clicks import observations as linkedin_click_observations
 
 FACEBOOK_RECEIPTS=Path("docs/daily-rates/facebook-publications")
 SNAPSHOTS=Path("docs/social-analytics/snapshots")
@@ -536,7 +537,12 @@ def render(*, posts: list[dict], now: datetime, delivery_states=None) -> str:
                 '<div class="platform-title"><span class="platform-icon" aria-hidden="true" style="background:'+PLATFORM_COLORS[platform]+'">'+PLATFORM_MARKS[platform]+'</span><h3>'+_esc(platform_name)+'</h3></div></div>'
                 '<span class="tiny-pill">'+_esc(len(group))+(" post" if len(group)==1 else " posts")+'</span></div>'
                 '<div class="audience-tile" data-view-empty="true" id="audience-'+platform+'"><div class="audience-top"><span>'+("Channel subscribers" if platform=="telegram" else "Page followers" if platform in ("facebook","linkedin") else "Followers")+'</span><strong id="audience-count-'+platform+'">N/A</strong></div><small id="audience-growth-'+platform+'">30-day growth: awaiting history</small><small id="audience-status-'+platform+'">Awaiting daily observation</small></div>'
-                '<div class="platform-grid">'+''.join(tile_html)+'</div>'+('<!--BUFFER_SUMMARY:'+platform+'-->' if platform in ('instagram','linkedin') else '')+
+                '<div class="platform-grid">'+''.join(tile_html)+'</div>'+(
+                    '<div id="linkedin-post-clicks" data-observations="'+_esc(json.dumps(linkedin_click_observations(group,now.astimezone(SAST).date()),separators=(",",":")))+'">'
+                    '<div class="platform-grid"><div><span>Post clicks (all)</span><strong id="li-post-clicks">N/A</strong><small id="li-post-clicks-note">Awaiting verified observations</small></div>'
+                    '<div><span>Post CTR (all clicks)</span><strong id="li-post-ctr">N/A</strong><small id="li-post-ctr-note">Matched post impressions</small></div></div>'
+                    '<details><summary>Click measurement details</summary><p class="note" id="li-click-source">Native company post observations and verified Buffer counts only. Not website clicks.</p><div id="li-click-rows"></div></details></div>'
+                    if platform=="linkedin" else '')+('<!--BUFFER_SUMMARY:'+platform+'-->' if platform in ('instagram','linkedin') else '')+
                 '<div class="platform-foot"><details><summary>Measurement notes</summary>'+_esc(summary_note)+'</details><small>'+_esc(len(measured))+' / '+_esc(len(group))+' posts measured'+'</small></div>'
                 '</article>')
 
