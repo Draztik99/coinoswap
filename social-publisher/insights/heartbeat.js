@@ -152,20 +152,21 @@ function siRatio(rows,numerator){
  const denom=eligible.reduce((s,p)=>s+siMetric(p,"impressions"),0);
  return {value:denom?100*eligible.reduce((s,p)=>s+numerator(p),0)/denom:null,available:eligible.length,total:rows.length};
 }
-function siBreakdown(id,groups){
+function siBreakdown(id,groups,showCoverage=false){
  const el=document.getElementById(id);if(!el)return;
  const max=Math.max(1,...groups.map(g=>g[1].value??0));
  el.replaceChildren();
  for(const [name,m] of groups){const row=document.createElement("div"),label=document.createElement("span"),bar=document.createElement("div"),fill=document.createElement("div"),num=document.createElement("strong");
- label.textContent=name;bar.className="track";fill.className="fill";fill.style.width=100*(m.value??0)/max+"%";bar.append(fill);num.textContent=fmt(m.value);num.title=siNote(m);row.append(label,bar,num);el.append(row);}
+ label.textContent=name;bar.className="track";fill.className="fill";fill.style.width=100*(m.value??0)/max+"%";bar.append(fill);num.textContent=fmt(m.value)+(showCoverage?" · "+m.available+"/"+m.total+" measured":"");num.title=siNote(m);row.append(label,bar,num);el.append(row);}
 }
 // The private X script owns its own tile. Never copy owner data into post rows,
 // sums, the public heartbeat or the CSV.
+function nativeLinkRows(rows){return rows.filter(p=>p.platform!=="x");}
 function renderLinkCoverage(rows,start,end){
  const descriptions={
   facebook:["Meta · single CoinoSwap link","No verified link breakdown"],
   instagram:["Instagram · post link clicks","No post link count supplied by Instagram via Buffer"],
-  linkedin:["LinkedIn · post link clicks","No post link count supplied by LinkedIn via Buffer"],
+  linkedin:["LinkedIn · post link clicks","Native company analytics / XLS: generic clicks only; no verified outbound count"],
   telegram:["Telegram · post link clicks","Telegram reports views and reactions here, without link counts"]
  };
  siText("link-period",start+" – "+end+" · Change filters");
@@ -189,17 +190,18 @@ function renderInsights(){
  const previous=insightRows.filter(p=>p.date_sast>=priorStart.toISOString().slice(0,10)&&p.date_sast<=priorEnd.toISOString().slice(0,10)&&(channel.value==="all"||p.platform===channel.value));
  
  siText("si-period-label",start+" – "+end+" · SAST");siText("si-posts",fmt(rows.length));siText("si-posts-note",period.value==="all"?"All verified history · no preceding cohort":previous.length?"Previous cohort: "+fmt(previous.length)+" verified posts":"Previous cohort: no verified records");
- for(const k of ["reactions","comments","link_clicks"]){const m=siSum(rows,k),id="si-"+k.replace("_","-");siText(id,fmt(m.value));siText(id+"-note",siNote(m));}
+ const nativeRows=nativeLinkRows(rows);
+ for(const k of ["reactions","comments","link_clicks"]){const m=siSum(k==="link_clicks"?nativeRows:rows,k),id="si-"+k.replace("_","-");siText(id,fmt(m.value));siText(id+"-note",siNote(m));}
  const exposure=exposureSummary(rows,channel.value);siText("si-exposure-label",exposure.label);siText("si-impressions",exposure.value);siText("si-impressions-note",exposure.note);
  const engagement=siRatio(rows,p=>{const r=siMetric(p,"reactions"),c=siMetric(p,"comments");return r===null||c===null?null:r+c;});
  siText("si-engagement",engagement.value===null?"N/A":engagement.value.toFixed(2)+"%");siText("si-engagement-note","(Reactions + comments) / impressions · "+siNote(engagement)+(engagement.available?"":" · Comparable impressions unavailable"));
- const linkMeasured=siSum(rows,"link_clicks").available>0,breakdowns=document.getElementById("link-breakdowns");
- if(breakdowns)breakdowns.hidden=!linkMeasured;
- for(const id of ["native-link-metrics","native-link-details"]){const tile=document.getElementById(id);if(tile)tile.dataset.viewEmpty=String(!linkMeasured);}
- const ctr=siRatio(rows,p=>siMetric(p,"link_clicks"));
- siText("si-ctr",ctr.value===null?"N/A":ctr.value.toFixed(2)+"%");siText("si-ctr-note","Matching link clicks and impressions · "+siNote(ctr));
+ const breakdowns=document.getElementById("link-breakdowns");
+ if(breakdowns)breakdowns.hidden=channel.value==="x";
+ for(const id of ["native-link-metrics","native-link-details"]){const tile=document.getElementById(id);if(tile)tile.dataset.viewEmpty=String(channel.value==="x");}
+ const ctr=siRatio(nativeRows,p=>siMetric(p,"link_clicks"));
+ siText("si-ctr",ctr.value===null?"N/A":ctr.value.toFixed(2)+"%");siText("si-ctr-note","Matching link clicks and impressions · "+siNote(ctr)+(ctr.available?"":" · comparable impressions unavailable"));
  renderLinkCoverage(rows,start,end);
- siBreakdown("si-link-series",[["Daily Rates","daily_rates"],["Why Swap","why_swap"],["Weekly Top Gainers","weekly_gainers"]].map(([label,k])=>[label,siSum(rows.filter(r=>r.campaign_key===k),"link_clicks")]));
+ siBreakdown("si-link-series",[["Daily Rates","daily_rates"],["Why Swap","why_swap"],["Weekly Top Gainers","weekly_gainers"]].map(([label,k])=>[label,siSum(nativeRows.filter(r=>r.campaign_key===k),"link_clicks")]),true);
 }
 if(period&&channel){
  updatePeriodControls();siWindow();
