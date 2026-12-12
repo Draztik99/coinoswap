@@ -59,7 +59,7 @@ def caption(coins, day=None, platform="facebook", *, format_version=5):
         result = result.replace("\n👉 https://www.coinoswap.com/\n", "\n\n👉 https://www.coinoswap.com/\n\n")
     if format_version >= 5 and platform in ('facebook','instagram','telegram'):
         from campaign_hashtags import apply_hashtags
-        result = apply_hashtags(result, 'weekly-gainers', ranked_assets=tuple(c['symbol'] for c in coins))
+        result = apply_hashtags(result, 'weekly-gainers', ranked_assets=tuple(c['symbol'] for c in coins), platform=platform, day=day)
     return retag(result,platform,'weekly-gainers',day) if format_version>=4 else result
 
 
