@@ -21,5 +21,8 @@
   "buffer_status": "sent",
   "verification": "BUFFER_AUTOMATIC_SENT_READBACK",
   "published_at_sast": "2026-12-12T14:58:45+02:00",
-  "public_url": "https://twitter.com/CoinoSwap/status/2131735507394568209"
+  "public_url": "https://twitter.com/CoinoSwap/status/2131735507394568209",
+  "owner_confirmed_deleted": true,
+  "archive_reason": "Owner deleted post because public Worker link looked suspicious",
+  "archived_at_sast": "2026-12-12T16:40:36.536812+02:00"
 }
