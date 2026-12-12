@@ -61,7 +61,7 @@ def _historical_caption(index, day=None, platform="facebook"):
             f"{action}\n\n"
             f"#{ticker} #CoinoSwap #CryptoSwap")
 
-CAPTION_FORMAT_VERSION = 6
+CAPTION_FORMAT_VERSION = 7
 # Short, deterministic asset-specific hooks; preserve the original QUEUE copy for historical manifests.
 ASSET_INTROS = {
     "SOL": ("Built for fast on-chain apps.", "Smart contracts at scale."),
@@ -167,10 +167,12 @@ def caption(index, day=None, platform="facebook", *, format_version=CAPTION_FORM
     cta_platform="facebook" if platform=="linkedin" else platform
     action=(f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
             else select_cta(day,cta_platform,"why-swap")+"\n\n👉 "+(campaign_url(platform,"why-swap",day,ticker) if format_version>=5 else "https://www.coinoswap.com/"))
+    if format_version >= 7 and day is not None and platform in ('facebook','linkedin','instagram'):
+        action=action.replace('👉 ',f'Swap for {ticker}: ',1)
     text = (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
             +"\n".join("✅ "+line for line in features(ticker,day,platform))
             +f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
-    if format_version >= 6 and platform in ('facebook','instagram','telegram'):
+    if format_version >= 6 and platform in ('facebook','instagram','telegram','linkedin'):
         from campaign_hashtags import apply_hashtags
         return apply_hashtags(text, 'why-swap', ticker=ticker, platform=platform, day=day)
     return text
@@ -184,7 +186,7 @@ def pinned_caption(data, index, day):
         return _historical_caption(index, day)
     if version == 3:
         return _v3_caption(index, day)
-    if version in (4,5,CAPTION_FORMAT_VERSION):
+    if version in (4,5,6,CAPTION_FORMAT_VERSION):
         return caption(index, day, format_version=version)
     raise Block("unknown Why Swap caption format")
 

@@ -47,6 +47,7 @@ class XPublishingPreflight(unittest.TestCase):
                 assert '\n\n\n' not in p
                 assert p.count('#') <= 1
                 assert '$'+ticker in p
+                assert 'Swap for '+ticker+': '+m['campaign_url']('x','why-swap',now.date(),ticker) in p
                 assert '\n'.join('✅ '+f for f in features(ticker,now.date(),'x',compact=True)) in p
                 assert p.count('✅ ')==4 and all('✅ '+feature in p for feature in features(ticker,now.date(),'x',compact=True))
             p=m['x_caption']('weekly-gainers',{'coins':[{'symbol':'LONGTICKER'*4,'gain':1234.5}]*5},None,now)

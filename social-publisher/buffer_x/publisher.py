@@ -122,15 +122,16 @@ def x_caption(series,audit,context,now):
         # Keep the verified previous-post URL unlabeled: X renders the current artwork below it.
         related='\n\n'+link
     url=campaign_url('x',series,now.date(),audit.get('ticker'))
-    footer='\n\n'+cta+'\n\n'+url+'\n\n#CoinoSwap'
+    destination=('Swap for '+audit['ticker']+': '+url) if series=='why-swap' else url
+    footer='\n\n'+cta+'\n\n'+destination+'\n\n#CoinoSwap'
     text=body+footer+related
     if weighted_length(text)>280 and series=='why-swap':
         # Preserve the asset hook, all four benefits and both links before optional footer copy.
         short_body=(f"Why swap {audit['coin_name']} (${audit['ticker']})?\n\n" + intro + '\n\n'
                     + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
         for candidate in (body,short_body):
-            for action in (cta, 'Swap for '+audit['ticker'], ''):
-                text='\n\n'.join(part for part in (candidate,action,url) if part)+related
+            for action in (cta, ''):
+                text='\n\n'.join(part for part in (candidate,action,destination) if part)+related
                 if weighted_length(text)<=280: break
             if weighted_length(text)<=280: break
     if weighted_length(text)>280 and series=='weekly-gainers':

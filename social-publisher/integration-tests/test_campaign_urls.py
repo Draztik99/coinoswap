@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit,parse_qs
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'social-publisher'),str(ROOT/'social-publisher/live')]
-from campaign_urls import campaign_url,direct_campaign_url,retag,PLATFORMS,SERIES
+from campaign_urls import campaign_url,direct_campaign_url,retag,PLATFORMS,SERIES,tracker_config
 from why_swap import QUEUE,caption
 class CampaignURLs(unittest.TestCase):
     @patch('campaign_urls.tracker_config',return_value={})
@@ -38,3 +38,11 @@ class CampaignURLs(unittest.TestCase):
             self.assertEqual(retag(url,"linkedin","why-swap","2026-12-11","GRAM"),origin+"/r/linkedin/why-swap/2026-12-11/gram")
         with patch("campaign_urls.tracker_config",return_value={"origin":"https://evil.test","platforms":["x"]}):
             self.assertEqual(campaign_url("x","daily-rates","2026-12-11"),direct_campaign_url("x","daily-rates","2026-12-11"))
+
+    def test_production_tracker_routes_remain_disabled(self):
+        self.assertEqual(tracker_config().get('platforms'),[])
+        for platform in PLATFORMS:
+            for series in SERIES:
+                ticker=QUEUE[0][0] if series=='why-swap' else None
+                self.assertEqual(campaign_url(platform,series,'2026-12-11',ticker),
+                                 direct_campaign_url(platform,series,'2026-12-11',ticker))
