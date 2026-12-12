@@ -99,7 +99,8 @@ def check_source(series, audit, png, now):
                 raise Block('Weekly Gainers quote expired')
     from campaign_urls import ticker_from_key
     ticker = ticker_from_key(audit['coin_key']) if series == 'why-swap' else None
-    return make_caption(audit['caption'], series=series, ticker=ticker)
+    ranked_assets = tuple(c.get('symbol', '') for c in audit['coins']) if series == 'weekly-gainers' else ()
+    return make_caption(audit['caption'], series=series, ticker=ticker, ranked_assets=ranked_assets)
 
 def prepare(series, now):
     day=now.date().isoformat()
