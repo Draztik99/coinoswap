@@ -35,6 +35,7 @@ CRYPTO_CONTEXT = re.compile(r'\b(?:crypto(?:currency)?|blockchain|coin|token|wal
 TECH_TERMS = {
     'Crypto': r'\bcrypto(?:currency)?\b',
     'CryptoMarket': r'\b(?:crypto(?:currency)? market|crypto prices|cryptocurrency prices)\b',
+    'MarketUpdate': r'\bcrypto(?:currency)? market update\b',
     'CryptoPrices': r'\b(?:crypto(?:currency)? prices|bitcoin price|ethereum price)\b',
     'DigitalMoney': r'\b(?:digital money|digital currency)\b',
     'SmartContracts': r'\bsmart contracts?\b', 'Web3': r'\bweb\s?3\b',

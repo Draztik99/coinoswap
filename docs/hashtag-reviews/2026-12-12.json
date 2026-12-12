@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "observed_on": "2026-12-12",
+  "method": "public_post_sample",
+  "selection": "Public LinkedIn publisher posts about recent crypto prices and market movements. Reviewed the original text for an explicit #Crypto hashtag, market context and spam. Convenience sample, not a platform-wide ranking.",
+  "records": [
+    {
+      "platform": "linkedin",
+      "campaign": "daily-rates",
+      "asset": "",
+      "tag": "Crypto",
+      "posts": [
+        {
+          "url": "https://fr.linkedin.com/posts/crypto-market-africa_marketpulse-bitcoin-crypto-activity-7535755423597912065-IwbN",
+          "account": "crypto-market-africa",
+          "published_on": "2026-12-07",
+          "relevant": true,
+          "spam": false
+        },
+        {
+          "url": "https://it.linkedin.com/posts/attimo-fuggente-editore_bitcoin-verso-i-48-mila-dollari-ma-standard-activity-7535618533238644736-pWHu",
+          "account": "attimo-fuggente-editore",
+          "published_on": "2026-12-07",
+          "relevant": true,
+          "spam": false
+        },
+        {
+          "url": "https://it.linkedin.com/posts/spaziocrypto_bitcoin-a-60-dal-record-dal-2017-%C3%A8-la-activity-7535976542175318016-M5Ub",
+          "account": "spaziocrypto",
+          "published_on": "2026-12-08",
+          "relevant": true,
+          "spam": false
+        },
+        {
+          "url": "https://it.linkedin.com/posts/finanzaflash_crypto-si-concentra-sui-segnali-della-fomc-activity-7536115327273951232-4XhL",
+          "account": "finanzaflash",
+          "published_on": "2026-12-08",
+          "relevant": true,
+          "spam": false
+        }
+      ]
+    }
+  ]
+}

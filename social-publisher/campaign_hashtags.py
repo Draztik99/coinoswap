@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 EVIDENCE_DIR = Path(__file__).resolve().parents[1] / 'docs' / 'hashtag-evidence'
 PLATFORMS = {'facebook', 'instagram', 'telegram', 'linkedin'}
-HOSTS = {'linkedin': {'linkedin.com','www.linkedin.com'},
+HOSTS = {'linkedin': {'linkedin.com','www.linkedin.com','fr.linkedin.com','it.linkedin.com'},
          'facebook': {'facebook.com','www.facebook.com','m.facebook.com'},
          'instagram': {'instagram.com','www.instagram.com'},
          'telegram': {'t.me','telegram.me'}}
@@ -32,6 +32,9 @@ ASSET_TOPICS = {
 # The same ticker can be ambiguous, so samples must explicitly concern its asset.
 GENERAL_TOPICS = ('Crypto','CryptoMarket','CryptoPrices','MarketUpdate')
 WEEKLY_TOPICS = ('CryptoGainers','CryptoMarket','CryptoPrices','MarketUpdate')
+BROAD_START = date(2026,12,13)
+BROAD_CANDIDATES = ('Crypto','CryptoPrices','MarketUpdate')
+BROAD_OFFSETS = {'facebook':0,'instagram':1,'telegram':2,'linkedin':3}
 TAG = re.compile(r'[A-Za-z0-9_]{1,30}')
 
 def as_day(day):
@@ -117,16 +120,18 @@ def own_performance(row, platform, day):
             group = p['group']
             url = p['url']
             exposure, interactions = p['exposure'], p['interactions']
+            action = p.get('interaction_metric', 'interactions')
             age = p['age_hours']
             posted = as_day(p['published_on'])
             if (group not in groups or url in seen or not direct_post(platform,url)
                 or p['campaign'] != row['campaign'] or p['metric'] not in ('views','reach')
-                or not isinstance(exposure,int) or not isinstance(interactions,int)
+                or action not in ('interactions', 'likes', 'reactions')
+                or type(exposure) is not int or type(interactions) is not int
                 or exposure <= 0 or interactions < 0 or not 20 <= age <= 28
                 or not posted or not 0 <= (day-posted).days <= 30
                 or not isinstance(p['source'],str) or not p['source'].startswith('https://github.com/Draztik99/coinoswap/')):
                 continue
-            groups[group].append((p['metric'],interactions/exposure))
+            groups[group].append(((p['metric'], action), interactions/exposure))
             seen.add(url)
         except (KeyError, TypeError, ValueError):
             continue
@@ -204,8 +209,15 @@ def market_signal(day, directory=None):
             obj = json.loads(path.read_text(encoding='utf-8'))
             if obj['source'] != 'https://api.coingecko.com/api/v3/search/trending' or obj['observed_on'] != path.stem:
                 return set()
-            return {tag for category in obj['categories'] if isinstance(category,str)
+            tags = {tag for category in obj['categories'] if isinstance(category,str)
                     for tag in CATEGORY_TAGS.get(category.casefold(),set())}
+            # A trending asset actually covered by Daily Prices supports a broad
+            # crypto-interest suggestion, not an assertion of price/hashtag volume.
+            covered = {'bitcoin':'BTC','ethereum':'ETH','monero':'XMR'}
+            if any(isinstance(item,dict) and covered.get(item.get('id')) == item.get('symbol')
+                   and item.get('id') in covered for item in obj.get('coins',[])):
+                tags.add('Crypto')
+            return tags
         except (OSError,ValueError,TypeError,KeyError):
             return set()
     return set()
@@ -255,6 +267,56 @@ def google_trends_signal(day, directory=None):
             return set()
     return set()
 
+def broad_hashtag_decision(platform, day, rows, market, google_trends):
+    """One optional broad tag; distinguish public usage, owned association,
+    search-interest suggestions and controlled contextual tests. No network.
+    One in four days is a baseline; one in four is a rotating trial.
+    """
+    offset = (day-BROAD_START).days + BROAD_OFFSETS[platform]
+    phase = offset % 4
+    if phase == 0:
+        return None, 'baseline'
+    candidates = []
+    for tag in BROAD_CANDIDATES:
+        matching = [r for r in rows if isinstance(r,dict) and
+                    (r.get('platform'),r.get('campaign'),r.get('asset'),str(r.get('tag','')).casefold())
+                    == (platform,'daily-rates','',tag.casefold())]
+        public = [v for r in matching
+                  if (v:=evidence_score(dict(r,performance=[]),platform,'daily-rates','',tag,day)) is not None]
+        # Only explicitly broad-owned measurements produced by the new refresh
+        # may contribute to experiments. Older mixed-scope records are excluded.
+        performance = [v for r in matching if r.get('method')=='owned_broad_performance'
+                       if (v:=own_performance(r,platform,day)) is not None]
+        owned = max(performance) if performance else None
+        search = google_trends.get(tag,0) if isinstance(google_trends,dict) else float(tag in google_trends)
+        if type(search) not in (int,float) or not 0<=search<=1:
+            search=0
+        coin = tag in market
+        # Missing sources contribute no evidence, not measured zeros.
+        score = .35*(owned if owned is not None else 0)+.30*(max(public) if public else 0)+.20*search+.15*coin
+        sources = []
+        if public: sources.append('reviewed_social_usage')
+        if owned is not None and owned>.5: sources.append('owned_engagement_association')
+        if search: sources.append('google_search_interest')
+        if coin: sources.append('coingecko_market_interest')
+        if owned is not None and owned<.5:
+            continue  # avoid promoting historically weaker observed combinations
+        candidates.append((tag,score,sources,owned))
+    if not candidates:
+        return None,'baseline'
+    if phase==1:
+        # Rotate only within this predefined relevant pool; prioritize untested
+        # tags. Each experiment changes one optional tag, not an entire set.
+        ordered=sorted(candidates,key=lambda x:(x[3] is not None,BROAD_CANDIDATES.index(x[0])))
+        untested=[x for x in ordered if x[3] is None] or ordered
+        tag,_,sources,_=untested[(offset//4)%len(untested)]
+        return tag,'contextual_trial'+('+'+'+'.join(sources) if sources else '')
+    supported=[x for x in candidates if x[2]]
+    if not supported:
+        return None,'baseline'
+    tag,_,sources,_=max(supported,key=lambda x:(x[1],-BROAD_CANDIDATES.index(x[0])))
+    return tag,'+'.join(sources)
+
 def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebook', day=None, evidence=None, market=None, google_trends=None):
     ticker = str(ticker or '').upper()
     if series == 'weekly-gainers':
@@ -281,6 +343,9 @@ def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebo
         rows = load_evidence(when) if evidence is None else evidence
         market = market_signal(when) if market is None else market
         google_trends = google_trends_signal(when) if google_trends is None else google_trends
+        if series == 'daily-rates' and not ticker and when >= BROAD_START:
+            tag, _ = broad_hashtag_decision(platform,when,rows,market,google_trends)
+            return '#CryptoMarket'+(' #'+tag if tag else '')
         scores = []
         for tag in candidates:
             values = [v for row in rows if isinstance(row,dict)
