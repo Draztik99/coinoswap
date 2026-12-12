@@ -1,0 +1,75 @@
+name: CoinoSwap X — Owner-authorized replacement 2026-12-12
+on:
+  pull_request:
+    paths:
+      - 'social-publisher/buffer_x/replace_daily_20261212.py'
+      - '.github/workflows/x-daily-replacement-20261212.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/x-daily-replacement-20261212.yml'
+permissions:
+  contents: read
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m py_compile social-publisher/buffer_x/replace_daily_20261212.py
+          python social-publisher/buffer_x/replace_daily_20261212.py --test
+  replace:
+    needs: safety
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Draztik99/coinoswap' && vars.COINOSWAP_X_BUFFER_PAUSED != 'true'
+    permissions:
+      contents: write
+    concurrency:
+      group: coinoswap-x-buffer-publisher
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Check authorized date
+        run: test "$(TZ=Africa/Johannesburg date +%F)" = '2026-12-12'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install approved artwork renderer
+        run: |
+          if [ ! -f /usr/share/fonts/truetype/lato/Lato-Black.ttf ]; then
+            sudo apt-get update -qq && sudo apt-get install -y fonts-lato
+          fi
+          pip install -r daily-rates/requirements.txt -r social-publisher/requirements-why-swap.txt
+      - name: Verify publishing contracts before any provider call
+        run: |
+          python -m unittest discover -s social-publisher/buffer_instagram/tests -v
+          python social-publisher/integration-tests/test_x_publishing_preflight.py
+          python social-publisher/buffer_x/replace_daily_20261212.py --test
+      - name: Archive deleted receipt and publish one fresh replacement
+        env:
+          COINOSWAP_BUFFER_API_KEY: ${{ secrets.COINOSWAP_BUFFER_API_KEY }}
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+        run: |
+          git config user.name 'CoinoSwap X Bot'
+          git config user.email 'coinoswap-x@users.noreply.github.com'
+          python social-publisher/buffer_x/replace_daily_20261212.py
+      - name: Preserve replacement evidence even on failure (NO RESEND)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: x-daily-replacement-20261212
+          path: |
+            docs/daily-rates/x-publications/2026-12-12.json
+            docs/daily-rates/x-superseded/2026-12-12-2131735507394568209.json
+          if-no-files-found: ignore
+          retention-days: 14
