@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "company_id": "104669673",
+  "source": "https://github.com/Draztik99/coinoswap/issues/123#issuecomment-7657107823",
+  "observations": [
+    {
+      "day": "2026-12-10",
+      "campaign": "daily_rates",
+      "receipt_url": "https://www.linkedin.com/feed/update/urn:li:share:7536731884995829761",
+      "activity_id": "7536731886652522496",
+      "observed_day": "2026-12-12",
+      "clicks": 1,
+      "impressions": 12
+    },
+    {
+      "day": "2026-12-10",
+      "campaign": "why_swap",
+      "receipt_url": "https://www.linkedin.com/feed/update/urn:li:share:7536709059006201856",
+      "activity_id": "7536709059953975296",
+      "observed_day": "2026-12-12",
+      "clicks": 2,
+      "impressions": 4
+    },
+    {
+      "day": "2026-12-11",
+      "campaign": "daily_rates",
+      "receipt_url": "https://www.linkedin.com/feed/update/urn:li:share:7537094181966520320",
+      "activity_id": "7537094183157882880",
+      "observed_day": "2026-12-12",
+      "clicks": 0,
+      "impressions": 12
+    },
+    {
+      "day": "2026-12-11",
+      "campaign": "why_swap",
+      "receipt_url": "https://www.linkedin.com/feed/update/urn:li:share:7537071406099025921",
+      "activity_id": "7537071407273410561",
+      "observed_day": "2026-12-12",
+      "clicks": 0,
+      "impressions": 12
+    }
+  ]
+}

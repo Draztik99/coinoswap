@@ -318,8 +318,47 @@ function refreshMeasuredCoverage(rows){
  const card=document.querySelector('.kpi[data-kpi="7"]'),value=card?.querySelector(".card-value");
  if(value)value.textContent=fmt(measured)+" / "+fmt(rows.length);
 }
+// Native company Clicks are generic post interactions, never outbound clicks.
+function linkedinPostClickSummary(rows,observations){
+ const group=rows.filter(p=>p.platform==="linkedin");
+ const known=new Map(observations.map(o=>[o.receipt_url,o]));
+ const measured=[];
+ for(const p of group){
+  const o=known.get(p.public_url);
+  const clickAt=p.metric_observed_at?.clicks||p.collected_at_sast;
+  const impressionAt=p.metric_observed_at?.impressions||p.collected_at_sast;
+  const sameSample=Number.isFinite(Date.parse(clickAt))&&Date.parse(clickAt)===Date.parse(impressionAt);
+  const bufferDay=Number.isFinite(Date.parse(clickAt))?siDate(new Date(clickAt)):null;
+  if(integer(p.clicks)&&bufferDay&&(!o||bufferDay>o.observed_day)){
+   measured.push({p,clicks:p.clicks,impressions:sameSample&&integer(p.impressions)?p.impressions:null,day:bufferDay,source:"Buffer"});
+  }else if(o&&integer(o.clicks)&&integer(o.impressions)){
+   measured.push({p,clicks:o.clicks,impressions:o.impressions,day:o.observed_day,source:"Native panel / export"});
+  }
+ }
+ const paired=measured.filter(o=>integer(o.impressions)&&o.impressions>0);
+ const sum=(items,k)=>items.reduce((n,o)=>n+o[k],0);
+ return {total:group.length,measured,paired:paired.length,clicks:measured.length?sum(measured,"clicks"):null,
+   ctr:paired.length?100*sum(paired,"clicks")/sum(paired,"impressions"):null,
+   latest:measured.map(o=>o.day).sort().at(-1)};
+}
+function renderLinkedinPostClicks(rows){
+ const root=document.getElementById("linkedin-post-clicks");if(!root)return;
+ let observations=[];try{observations=JSON.parse(root.dataset.observations||"[]");}catch{}
+ if(!Array.isArray(observations))return;
+ const m=linkedinPostClickSummary(rows,observations);
+ siText("li-post-clicks",fmt(m.clicks));siText("li-post-clicks-note",m.measured.length+" / "+m.total+" verified posts measured");
+ siText("li-post-ctr",m.ctr===null?"N/A":m.ctr.toFixed(2)+"%");siText("li-post-ctr-note",m.paired+" / "+m.total+" posts with matched impressions");
+ const manual=m.measured.filter(o=>o.source==="Native panel / export").length;
+ siText("li-click-source","All available publication history · "+manual+" native observations · "+(m.measured.length-manual)+" Buffer observations"+(m.latest?" · Latest measurement "+m.latest:"")+" · Native export refresh is manual; Buffer currently omits clicks. Not outbound URL clicks.");
+ const list=document.getElementById("li-click-rows");if(!list)return;
+ list.replaceChildren();
+ for(const o of m.measured.sort((a,b)=>b.p.date_sast.localeCompare(a.p.date_sast))){
+  const row=document.createElement("p");row.className="note";row.textContent=o.p.date_sast+" · "+(o.p.post_name||o.p.campaign_key)+" · "+fmt(o.clicks)+" clicks · "+fmt(o.impressions)+" impressions · "+o.source+" · measured "+o.day;list.append(row);
+ }
+}
 function refreshMergedPlatformCards(rows){
  refreshMeasuredCoverage(rows);
+ renderLinkedinPostClicks(rows);
  const fields={facebook:["unique_viewers","views","interactions"],instagram:["reach","views","likes"],telegram:["reach","views","interactions"],linkedin:["reach","impressions","reactions"],x:["impressions","likes","reposts"]};
  document.querySelectorAll(".platform-card").forEach((card,i)=>{
   const platform=platforms[i];if(!platform)return;
@@ -522,6 +561,7 @@ async function refresh(){
  }catch(_){healthUnavailable();status.textContent="Refresh unavailable · last values retained";status.className="hb-warn";updateHeader("warning","Heartbeat unavailable");}
  finally{busy=false;}
 }
+if(Array.isArray(insightRows))renderLinkedinPostClicks(insightRows);
 refresh();setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 if(typeof window!=="undefined"){window.addEventListener("pageshow",refresh);window.addEventListener("online",refresh);}
 })();

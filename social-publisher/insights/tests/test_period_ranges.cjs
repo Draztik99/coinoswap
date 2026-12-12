@@ -50,3 +50,17 @@ test("outbound link aggregates exclude X and preserve missing versus measured ze
  assert.match(src,/siSum\(nativeRows\.filter/);
  assert.match(src,/siRatio\(nativeRows,/);
 });
+
+test("LinkedIn native generic clicks use paired impressions, retain true zero and avoid double counting",()=>{
+ const ctx={integer:v=>Number.isSafeInteger(v)&&v>=0,siDate:d=>d.toISOString().slice(0,10),Date};
+ vm.createContext(ctx);
+ const a=src.indexOf("function linkedinPostClickSummary("),b=src.indexOf("function renderLinkedinPostClicks(",a);
+ vm.runInContext(src.slice(a,b)+";this.summary=linkedinPostClickSummary;",ctx);
+ const rows=[{platform:"linkedin",public_url:"a",clicks:null},{platform:"linkedin",public_url:"b",clicks:null},{platform:"linkedin",public_url:"c",clicks:null},{platform:"x",public_url:"d",clicks:50}];
+ const obs=[{receipt_url:"a",observed_day:"2026-12-12",clicks:1,impressions:12},{receipt_url:"b",observed_day:"2026-12-12",clicks:0,impressions:8}];
+ let m=ctx.summary(rows,obs);assert.equal(m.clicks,1);assert.equal(m.total,3);assert.equal(m.paired,2);assert.equal(m.ctr,5);
+ rows[0].clicks=3;rows[0].impressions=30;rows[0].collected_at_sast="2026-12-13T12:00:00Z";
+ m=ctx.summary(rows,obs);assert.equal(m.clicks,3);assert.equal(m.paired,2);assert.equal(m.ctr,300/38);
+ rows[0].metric_observed_at={clicks:"2026-12-13T12:00:00Z",impressions:"2026-12-12T12:00:00Z"};
+ m=ctx.summary(rows,obs);assert.equal(m.clicks,3);assert.equal(m.paired,1);assert.equal(m.ctr,0);
+});
