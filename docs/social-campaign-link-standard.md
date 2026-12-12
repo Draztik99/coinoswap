@@ -11,6 +11,14 @@ Owner instruction, 12 December 2026.
 - Preserve special network mappings including GRAM/TON and USDC and USDT/Ethereum. Never generate ChatGPT attribution.
 - Verify actual redirect destination, independent tracking event and rendering across platforms and campaigns before changing production routing. Existing tracker remains unchanged until a safe branded route is verified.
 
+## Public-facing hyperlink text (all campaigns and platforms)
+
+- All non-Why Swap campaign website CTAs must display only `https://coinoswap.com` (or the equivalent native display `coinoswap.com`), while linking to the verified campaign tracking destination.
+- Why Swap website CTAs must display `Swap for TICKER` (e.g. Swap for XLM, Swap for KAS, Swap for SOL), linked to the verified asset-specific tracked URL. Use the current asset ticker; preserve the approved mapping and the separate previous-post URL on X.
+- Where native custom link text is supported (e.g. Telegram text_link entities or HTML anchors), implement actual clickable anchors and verify the stored/published destination. Do not publish literal Markdown or HTML to plain-text platforms.
+- X standard posts and other plain-text-only captions cannot hide arbitrary URLs under custom anchor text. Use a plain CTA and a verified short CoinoSwap-branded tracking URL as the closest supported fallback; X controls the visible URL. Instagram captions may not offer clickable URLs; do not claim that a non-clickable caption CTA is a tracked link. Verify supported native link surfaces before using them.
+- Never bypass independent tracking, substitute an unrelated destination, or publish a fake hyperlink to achieve the visual format. Do not claim the branded route is active until DNS, redirect, attribution and platform rendering are verified.
+
 ## X Why Swap caption
 
 1. Why swap Full Asset Name ($TICKER) on CoinoSwap?
