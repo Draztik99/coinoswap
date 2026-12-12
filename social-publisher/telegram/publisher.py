@@ -106,167 +106,36 @@ ASSET_TOPICS = {
     'CC': ('CantonNetwork','OnChainFinance','Tokenization'),
 }
 
-def telegram_hashtags(series, *, ticker=None):
+def telegram_hashtags(series, *, ticker=None, ranked_assets=()):
     ticker = str(ticker or '').upper()
     if series == 'why-swap' or (series == 'daily-rates' and ticker in ASSET_TOPICS):
         if ticker not in ASSET_TOPICS:
             raise Block('Unknown featured asset for Telegram hashtags')
         tags = (ticker, *ASSET_TOPICS[ticker], 'Crypto')
     elif series == 'weekly-gainers':
-        tags = ('CryptoGainers','CryptoMarket','CryptoPrices','MarketUpdate')
+        tags = (*ranked_assets, 'CryptoGainers','CryptoMarket','CryptoPrices','MarketUpdate')
     elif series == 'daily-rates':
         tags = ('CryptoMarket','CryptoPrices','MarketUpdate','Crypto')
     else:
         raise Block('Unknown Telegram campaign for hashtags')
-    return ' '.join('#' + t for t in tags)
+    chosen = []
+    for raw in tags:
+        tag = str(raw).lstrip('$#')
+        if re.fullmatch(r'[A-Za-z0-9_]{1,30}', tag) and tag.lower() not in {t.lower() for t in chosen}:
+            chosen.append(tag)
+        if len(chosen) == 5:
+            break
+    return ' '.join('#' + tag for tag in chosen)
 
-def make_caption(text, *, series=None, ticker=None):
+def make_caption(text, *, series=None, ticker=None, ranked_assets=()):
     if not isinstance(text, str) or not text.strip():
         raise Block('source caption is missing')
     if series is not None:
-        # Replace existing hashtag-only footer paragraphs, never append a second set.
-        text = re.sub(r'(?m)^[ \t]*(?:#[A-Za-z0-9_]+[ \t]*)+
-    urls=re.findall(r'https://(?:www\.)?coinoswap\.com/\?[^\s<>]+|https://coinoswap-link-tracker\.[a-z0-9-]+\.workers\.dev/r/(?:telegram)/(?:daily-rates|weekly-gainers|why-swap)/\d{4}-\d{2}-\d{2}(?:/[a-z0-9]{1,12})?',text)
-    footer=FOOTER.replace('https://www.coinoswap.com/',html.escape(urls[0],quote=True),1) if urls else FOOTER
-    caption = html.escape(text.strip()).replace('Fear &amp; Greed:', '<a href="https://alternative.me/crypto/fear-and-greed-index/">Fear &amp; Greed</a>:') + '\n\n' + footer
-    # Match the user's manual layout: bold labels and percentage figures.
-    caption = re.sub(r'(?m)^(• )((?:Daily move|Short-term trend|Weekly picture|Bitcoin|Ethereum|Monero|Against Bitcoin|Against Ethereum|Against Monero):)',
-                     r'\1<b>\2</b>', caption)
-    caption = re.sub(r'(?<![A-Za-z0-9])([+−-]?\d+(?:\.\d+)?%)', r'<b>\1</b>', caption)
-    visible = text.strip() + '\n\n' + ' | '.join(label for label, _ in FOOTER_LINKS)
-    if len(visible.encode('utf-16-le')) // 2 > 1024:
-        raise Block('caption including footer exceeds Telegram photo limit; source needs shortening')
-    return caption
-
-
-def timestamp(value):
-    try:
-        result = datetime.fromisoformat(value)
-        if result.utcoffset() is None:
-            raise ValueError()
-        return result
-    except (ValueError, TypeError):
-        raise Block('invalid publication timestamp') from None
-
-
-def source_for(repo, series, receipt, now, upstream_run, *, caption_formatter=make_caption):
-    if receipt.get('status') != 'PUBLISHED' or receipt.get('verification') != 'META_PAGE_PHOTO_READBACK':
-        raise Block('verified Facebook receipt required')
-    if str(receipt.get('github_run_id')) != str(upstream_run):
-        return None
-    sent = timestamp(receipt.get('published_at_sast'))
-    if receipt.get('date_sast') != now.date().isoformat() or not timedelta(0) <= now - sent <= timedelta(minutes=10):
-        return None  # No history replay or stale price delivery after delayed runners.
-    sha = receipt.get('source_commit', '')
-    if not re.fullmatch('[0-9a-f]{40}', sha):
-        raise Block('immutable source commit required')
-    day = receipt['date_sast']
-    if series == 'why-swap':
-        key = receipt.get('coin_key', '')
-        if not re.fullmatch(r'[0-9]{2}-[A-Z]+', key):
-            raise Block('invalid Why Swap coin key')
-        source_path = f'docs/why-swap/assets/{day}-{key}.json'
-    else:
-        source_path = f'docs/{series}/{day}.json'
-    def at_commit(path):
-        try:
-            return subprocess.check_output(['git', 'show', f'{sha}:{path}'], cwd=repo, stderr=subprocess.DEVNULL, timeout=20)
-        except Exception:
-            raise Block('immutable source unavailable') from None
-    audit = json.loads(at_commit(source_path))
-    if audit.get('status') != 'VALIDATED' or audit.get('date_sast') != day:
-        raise Block('validated same-day source required')
-    image_path = str(Path(source_path).with_suffix('.png'))
-    image = at_commit(image_path)
-    digest = hashlib.sha256(image).hexdigest()
-    source_digest = audit.get('image', {}).get('sha256') or audit.get('image_sha256')
-    if digest != source_digest or digest != receipt.get('source_image_sha256'):
-        raise Block('image checksum does not match source and receipt')
-    if not image.startswith(b'\x89PNG\r\n\x1a\n') or len(image) > 10_000_000:
-        raise Block('source must be a Telegram-compatible PNG below 10 MB')
-    if series == 'daily-rates':
-        for coin in ('BTC', 'ETH', 'XMR'):
-            quote = audit['coins'][coin]['coinmarketcap']['updated_sast']
-            if not timedelta(0) <= now - timestamp(quote) <= timedelta(minutes=5):
-                raise Block('Daily Prices are now older than five minutes; no Telegram send')
-    return audit, image, caption_formatter(audit['caption'])
-
-
-def publish(repo, api, chat, series, receipt, source, now):
-    from schedule_policy import holiday, repeat_allowed
-    if holiday(now): raise Block('holiday blackout')
-    if series=='why-swap' and not repeat_allowed(Path(repo)/'docs/why-swap',source[0]['coin_key'],now.date()): raise Block('Why Swap repeat cooldown')
-    audit, image, caption = source
-    day = receipt['date_sast']
-    folder = repo / f'docs/{series}/telegram-publications'
-    output = folder / (day + '.json')
-    if output.exists():
-        print(f'{SERIES[series]}: already recorded; skipped')
-        return
-    tag = f'coinoswap-telegram-{series}-{day}'
-    exists = subprocess.run(['git', 'ls-remote', '--exit-code', '--refs', 'origin', 'refs/tags/' + tag], cwd=repo, capture_output=True, timeout=20)
-    if exists.returncode == 0:
-        print(f'{SERIES[series]}: already reserved; skipped (inspect prior run if receipt absent)')
-        return
-    if exists.returncode != 2:
-        raise Block('reservation lookup unavailable')
-    TagReservation(repo)._reserve_tag(tag, request_id=None)
-    # Durable reservation is pushed BEFORE the only send. Unknown outcome blocks retries.
-    result = api.call('sendPhoto', {'chat_id': chat['id'], 'caption': caption, 'parse_mode': 'HTML'}, image=image)
-    if (result.get('chat', {}).get('id') != chat['id'] or not result.get('message_id') or not result.get('photo')):
-        raise Block('unexpected send response; reservation retained, never resend automatically')
-    folder.mkdir(parents=True, exist_ok=True)
-    record = dict(status='PUBLISHED', platform='telegram', post_name=SERIES[series], date_sast=day,
-        provider_post_id=result['message_id'], source_commit=receipt['source_commit'],
-        source_image_sha256=receipt['source_image_sha256'], reservation_tag=tag,
-        published_at_sast=datetime.fromtimestamp(result['date'], SAST).isoformat(),
-        github_run_id=os.getenv('GITHUB_RUN_ID'), upstream_run_id=receipt['github_run_id'],
-        verification='TELEGRAM_SEND_RESPONSE', footer_links=[url for _, url in FOOTER_LINKS])
-    if receipt.get('mode') == 'INDEPENDENT_TELEGRAM':
-        record['mode'] = 'INDEPENDENT_TELEGRAM'
-        record['source_audit_path'] = receipt['source_audit_path']
-        record['upstream_run_id'] = None
-    if audit.get('coin_key'):
-        record['coin_key'] = audit['coin_key']
-    if audit.get('telegram_market_context'):
-        record['market_context'] = audit['telegram_market_context']
-        record['telegram_caption_html'] = caption
-    if chat.get('username'):
-        record['public_url'] = f"https://t.me/{chat['username']}/{result['message_id']}"
-    with output.open('x') as handle:
-        json.dump(record, handle, indent=2)
-    print(f'{SERIES[series]}: Telegram confirmed publication')
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--preflight', action='store_true')
-    parser.add_argument('--upstream-run', default='')
-    args = parser.parse_args()
-    api = Telegram(os.getenv('COINOSWAP_TELEGRAM_BOT_TOKEN'))
-    destination = os.getenv('COINOSWAP_TELEGRAM_CHAT_ID', '')
-    if not re.fullmatch(r'@[A-Za-z0-9_]+|-[0-9]+', destination):
-        raise Block('channel secret must be @username or negative numeric channel ID')
-    chat = preflight(api, destination)
-    print('Verified @coinoswapsocialbot and CoinoSwap news channel Post Messages permission')
-    if args.preflight:
-        print('Read-only connection check complete. No message sent.')
-        return
-    raise Block('Facebook-triggered Telegram publishing retired; use independent scheduled workflows')
-
-
-if __name__ == '__main__':
-    try:
-        main()
-    except (Block, ReservationBlocked) as exc:
-        print(f'::error::{exc}', file=sys.stderr)
-        sys.exit(1)
-    except Exception:
-        print('::error::Telegram processing failed. Inspect reservation and channel before any retry.', file=sys.stderr)
-        sys.exit(1)
-, '', text)
-        text = re.sub(r'\n[ \t]*\n(?:[ \t]*\n)+', '\n\n', text).strip()
-        tags = telegram_hashtags(series, ticker=ticker)
+        # Replace all existing hashtag tokens outside URLs; never append a second set.
+        text = re.sub(r'(?<!\S)#[A-Za-z0-9_]+\b', '', text)
+        text = '\n'.join(line.rstrip() for line in text.splitlines())
+        text = re.sub(r'\n{3,}', '\n\n', text).strip()
+        tags = telegram_hashtags(series, ticker=ticker, ranked_assets=ranked_assets)
         text += '\n\n' + tags
     # Use the same campaign destination for the Exchange footer, when present.
     urls=re.findall(r'https://(?:www\.)?coinoswap\.com/\?[^\s<>]+|https://coinoswap-link-tracker\.[a-z0-9-]+\.workers\.dev/r/(?:telegram)/(?:daily-rates|weekly-gainers|why-swap)/\d{4}-\d{2}-\d{2}(?:/[a-z0-9]{1,12})?',text)
