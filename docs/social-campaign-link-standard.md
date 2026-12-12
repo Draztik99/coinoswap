@@ -48,3 +48,10 @@ Use one of the following five CTAs in order, one per weekly publication, consist
 - Preserve platform-specific footers and limits. Do not add literal HTML or Markdown to plain-text social captions. Do not alter the mapped or tracked destinations to change spacing.
 - New Why Swap caption format 6 uses two concise technology/use-case introductions per queued asset, selected deterministically from the SAST date. Previous manifest formats retain their original wording. On X, shorten optional CTA and headline suffix before dropping any mandatory asset introduction, feature line or link.
 - Weekly Top Gainers format 5 separates its CTA, link and hashtags across platforms. Preserve previous manifest format handling.
+
+## Hashtag policy and future templates (owner instruction)
+
+- All existing and future campaign templates must follow the clean section spacing rules above. Facebook, Instagram and Telegram use four or five relevant hashtags, never more than five. Use the featured asset ticker plus its relevant use case or technology tags. Never mix unrelated or competing asset hashtags (for example #XLM with #ETH). For multi-asset daily market coverage use general market hashtags rather than mixing asset tags. For single-asset market coverage use only that asset's tags.
+- Weekly Top Gainers is the sole exception: use up to five hashtags for the actual ranked assets; no unrelated coins. All other future campaigns must use only one featured asset's tags or general topical tags. Prefer demonstrably trending relevant tags when reliable data is available; the shared curated topic list is a fallback, not a measured trend ranking. Never add unrelated popular tags.
+- X: use asset cashtags such as $XLM, $BTC and $KAS; at most one hashtag (typically #CoinoSwap), or none if needed for the character limit. The related Why Swap URL remains unlabeled.
+- Preserve the social footer on Telegram and tracked destinations on all platforms. Do not use a new template without these constraints and equivalent regression tests.
