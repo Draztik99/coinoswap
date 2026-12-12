@@ -37,6 +37,14 @@ test("SQLite aggregation is atomic, capped, private and uses click date",async()
  const report=async()=>await (await store.fetch(new Request("https://internal/report?period=7"))).json();
  assert.equal((await report()).rows[0].clicks,2);assert.equal((await report()).rows[0].platform,"telegram");
  db.prepare("UPDATE clicks SET n=1000").run();await record();assert.equal((await report()).rows[0].clicks,1000);
+ const custom=await (await store.fetch(new Request("https://internal/report?period=custom&start="+d+"&end="+d))).json();
+ assert.equal(custom.rows[0].clicks,1000);assert.equal(custom.start,d);assert.equal(custom.end,d);
+ const older=new Date(Date.parse(d)-180*86400000).toISOString().slice(0,10);
+ const wide=await (await store.fetch(new Request("https://internal/report?period=custom&start="+older+"&end="+d))).json();
+ assert.equal(wide.retention_limited,true);assert.equal(wide.rows[0].clicks,1000);assert.notEqual(wide.coverage_start,older);
+ const outside=await (await store.fetch(new Request("https://internal/report?period=custom&start="+older+"&end="+older))).json();
+ assert.equal(outside.coverage_start,null);assert.deepEqual(outside.rows,[]);
+ assert.equal((await store.fetch(new Request("https://internal/report?period=custom&start=2026-02-30&end="+d))).status,400);
  assert.equal((await store.fetch(new Request("https://internal/report?period=99"))).status,400);
  db.close();
 });
