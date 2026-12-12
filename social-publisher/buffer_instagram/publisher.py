@@ -63,14 +63,18 @@ def caption_for(audit, series, now, *, context=None):
     if series == 'daily-rates':
         if context is None:
             raise Block('Fresh market context required for Daily Prices')
-        from market_context import market_caption, cta_for_day
+        from market_context import market_caption, cta_for_day, select_focus
         text = market_caption(context, now).replace(cta_for_day(now.date()), select_cta(now.date(), 'instagram', series), 1)
     else:
         text = adapt_caption(audit['caption'], now.date(), 'instagram', series, original_cta=audit.get('cta_text'))
     # Instagram caption links aren't clickable. Preserve story and use the bio CTA.
     text = re.sub(r'(?m)^.*https://(?:www\.)?coinoswap\.com\S*.*$', '', text)
     text = re.sub(r'\n{3,}', '\n\n', text).strip()
-    text += '\n\nExplore CoinoSwap via the link in our bio.\nCopy this campaign URL into your browser:\n'+campaign_url('instagram',series,now.date(),ticker_from_key(audit['coin_key']) if series=='why-swap' else None)+'\n\n#CoinoSwap #Crypto'
+    text += '\n\nExplore CoinoSwap via the link in our bio.\nCopy this campaign URL into your browser:\n'+campaign_url('instagram',series,now.date(),ticker_from_key(audit['coin_key']) if series=='why-swap' else None)
+    from campaign_hashtags import apply_hashtags
+    ticker = ticker_from_key(audit['coin_key']) if series == 'why-swap' else select_focus(context['coins']) if series == 'daily-rates' else None
+    ranked = tuple(c.get('symbol','') for c in audit.get('coins', [])) if series == 'weekly-gainers' else ()
+    text = apply_hashtags(text, series, ticker=ticker, ranked_assets=ranked)
     if not text or len(text.encode('utf-16-le')) // 2 > 2200:
         raise Block('Instagram caption exceeds feed limit')
     return text
