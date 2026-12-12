@@ -1,5 +1,9 @@
 name: CoinoSwap Hashtag Market Evidence (NO POST)
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'social-publisher/google_trends_refresh.py'
   schedule:
     - cron: '23 4 * * *'
   workflow_dispatch:
@@ -10,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   snapshot:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -40,3 +44,18 @@ jobs:
           git commit -m "Record daily market, search and social hashtag evidence"
           git pull --rebase origin main
           git push origin HEAD:main
+  google-trends-probe:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate live public RSS coverage without modifying evidence
+        run: python social-publisher/google_trends_refresh.py --probe

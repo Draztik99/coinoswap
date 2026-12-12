@@ -9,7 +9,7 @@ from datetime import date, timedelta
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from campaign_hashtags import campaign_hashtags, apply_hashtags, load_evidence, market_signal, google_trends_signal, broad_hashtag_decision, BROAD_START
 from hashtag_market_refresh import snapshot
-from google_trends_refresh import parse_feed, snapshot as trends_snapshot, feed_url, MARKETS
+from google_trends_refresh import scan_feed, classify_query, collect_market, parse_feed, snapshot as trends_snapshot, feed_url, MARKETS
 
 DAY=date(2026,12,18)
 def sample(tag='CrossBorderPayments', platform='telegram', asset='XLM', n=5):
@@ -136,3 +136,48 @@ class BroadHashtagsTests(unittest.TestCase):
             (root/'2026-12-17.json').write_text(json.dumps(record))
             self.assertEqual(market_signal(DAY,root),{'Crypto'})
             self.assertFalse(market_signal(DAY+timedelta(days=3),root))
+
+
+class ExpandedGoogleTrendsTests(unittest.TestCase):
+    def test_scan_beyond_twenty_and_record_coverage(self):
+        titles = ['Unrelated sports event '+str(i) for i in range(35)]
+        titles += ['Bitcoin price today','Crypto market update','Bitcoin price today','Celebrity news']
+        feed = ('<rss><channel>'+''.join('<item><title>'+t+'</title></item>' for t in titles)+'</channel></rss>').encode()
+        rows, stats = scan_feed(feed,'US')
+        self.assertEqual([r['query_rank'] for r in rows],[36,37])
+        self.assertEqual(stats,dict(feed_entries=39,examined=39,matched=2,rejected=36,duplicates=1,scan_truncated=False,matches_truncated=False))
+        self.assertIn('CryptoPrices',rows[0]['topic_tags'])
+        self.assertIn('MarketUpdate',rows[1]['topic_tags'])
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            rec=trends_snapshot({'US':dict(status='ok',feed=feed_url('US'),crypto_related=rows,coverage=stats)},'2026-12-17')
+            (root/'2026-12-17.json').write_text(json.dumps(rec))
+            scores=google_trends_signal(DAY,root)
+            self.assertGreater(scores['CryptoPrices'],0)
+            self.assertGreater(scores['MarketUpdate'],0)
+            self.assertEqual(broad_hashtag_decision('facebook',BROAD_START+timedelta(days=2),[],set(),{'CryptoPrices':scores['CryptoPrices']})[0],'CryptoPrices')
+
+    def test_multilingual_and_ambiguous_terms(self):
+        for query in ('Bitcoin Kurs heute','prix bitcoin','preço bitcoin','criptomonedas precios','crypto prices','比特币价格','बिटकॉइन की कीमत'):
+            self.assertIn('CryptoPrices',classify_query(query)[1],query)
+        for query in ('Stellar alignment','Tron movie','ETH Zurich','gold price','near the market','Tether a horse','market update','gram flour price'):
+            self.assertEqual(classify_query(query),((),()),query)
+        self.assertIn('Crypto',classify_query('cryptomonnaies')[1])
+        self.assertIn('MarketUpdate',classify_query('mercado de criptomoedas notícias')[1])
+
+    def test_limits_and_empty_feeds(self):
+        feed=('<rss><channel>'+''.join('<item><title>Bitcoin price '+str(i)+'</title></item>' for i in range(505))+'</channel></rss>').encode()
+        rows, stats=scan_feed(feed,'US')
+        self.assertEqual(stats['examined'],500)
+        self.assertEqual(stats['matched'],500)
+        self.assertEqual(len(rows),50)
+        self.assertTrue(stats['scan_truncated'])
+        self.assertTrue(stats['matches_truncated'])
+        with self.assertRaises(ValueError):
+            scan_feed(b'<rss><channel/></rss>','US')
+
+    def test_quiet_feed_distinct_from_empty(self):
+        rows, stats = scan_feed(b'<rss><channel><item><title>Celebrity news</title></item></channel></rss>','GB')
+        self.assertEqual(rows,[])
+        self.assertEqual(stats['examined'],1)
+        self.assertEqual(stats['rejected'],1)
