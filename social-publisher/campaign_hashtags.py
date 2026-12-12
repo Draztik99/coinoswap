@@ -282,7 +282,7 @@ def broad_hashtag_decision(platform, day, rows, market, google_trends):
                     (r.get('platform'),r.get('campaign'),r.get('asset'),str(r.get('tag','')).casefold())
                     == (platform,'daily-rates','',tag.casefold())]
         public = [v for r in matching
-                  if (v:=evidence_score(r,platform,'daily-rates','',tag,day)) is not None]
+                  if (v:=evidence_score(dict(r,performance=[]),platform,'daily-rates','',tag,day)) is not None]
         # Only explicitly broad-owned measurements produced by the new refresh
         # may contribute to experiments. Older mixed-scope records are excluded.
         performance = [v for r in matching if r.get('method')=='owned_broad_performance'
