@@ -1,0 +1,78 @@
+{
+  "campaign_key": "weekly_gainers",
+  "post_name": "Weekly Top Gainers",
+  "date_sast": "2026-12-11",
+  "published_at_sast": "2026-12-11T15:10:57+02:00",
+  "public_url": "https://www.instagram.com/p/DgzzhB1oXAM/",
+  "schema_version": 1,
+  "platform": "instagram",
+  "provider_post_id": "buffer:6b1bf5a8c8ba57817f85f057",
+  "buffer_post_id": "6b1bf5a8c8ba57817f85f057",
+  "collected_at_sast": "2026-12-12T13:25:50+02:00",
+  "fetched_at_sast": "2026-12-12T17:00:39+02:00",
+  "source": "Buffer API / verified automatic Instagram publication",
+  "metrics": {
+    "reach": 1,
+    "unique_viewers": null,
+    "views": 2,
+    "reactions": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "saves": null,
+    "interactions": null,
+    "link_clicks": null
+  },
+  "raw_metrics": [
+    {
+      "type": "reactions",
+      "name": "Reactions",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "comments",
+      "name": "Comments",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "engagementRate",
+      "name": "Eng. Rate",
+      "value": 0,
+      "unit": "percentage"
+    },
+    {
+      "type": "views",
+      "name": "Views",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "type": "shares",
+      "name": "Shares",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "saves",
+      "name": "Saves",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "follows",
+      "name": "Follows",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "type": "reach",
+      "name": "Reach",
+      "value": 1,
+      "unit": "count"
+    }
+  ],
+  "metric_status": "partial",
+  "metric_note": "Daily provider refresh. Zero-filled Buffer values are ambiguous and remain N/A; raw provider values retained."
+}
