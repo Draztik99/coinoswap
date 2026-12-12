@@ -71,7 +71,7 @@ def main():
         raise Block('Invalid Telegram image')
     digest = hashlib.sha256(image).hexdigest()
     caption_text = market_caption(context, now)
-    caption = make_caption(caption_text, series='daily-rates', ticker=select_focus(context['coins']))
+    caption = make_caption(caption_text, series='daily-rates', ticker=select_focus(context['coins']), day=now.date())
     audit = dict(status='VALIDATED', date_sast=day, checked_at_sast=datetime.now(SAST).isoformat(),
                  coins=audit_coins, display_prices=strings, mode='INDEPENDENT_TELEGRAM',
                  image=dict(filename=image_path.name, sha256=digest, width=OUTPUT_SIZE[0], height=OUTPUT_SIZE[1]),
