@@ -69,3 +69,5 @@ Scoring: 35% independent-account usage, 30% recent activity, 20% sample quality,
 ## Cross-platform final rendering
 
 LinkedIn uses the same evidence-gated hashtag selector, with LinkedIn-specific post evidence only. Telegram uses native clickable text for mapped campaign URLs: `Swap for TICKER` for Why Swap and `https://coinoswap.com` for other campaigns; preserve the tracked target and the existing social footer. Plain-text platforms cannot conceal arbitrary URLs; existing tracker destinations remain in use pending the owner-deferred branded cutover. Instagram continues to identify its bio link and copyable campaign URL without promising a clickable caption URL. All five platforms preserve their independent publication paths, artwork, analytics and scheduling.
+
+Why Swap format 7 adds a plain `Swap for TICKER:` label next to the actual mapped URL on Facebook and LinkedIn; X uses the same label within its length guard, and Instagram uses a plain asset CTA plus its existing bio/copy instruction. Historical caption formats remain supported. Telegram alone uses native hidden anchor targets. The branded URL change remains deferred.
