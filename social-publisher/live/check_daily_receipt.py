@@ -14,7 +14,9 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 SAST = ZoneInfo("Africa/Johannesburg")
-PAGE = "108130358772133"
+PAGE = "1585634904622925"
+LEGACY_PAGE_IDS = {"108130358772133"}
+PAGE_IDS = {PAGE} | LEGACY_PAGE_IDS
 SOURCE = Path("docs/daily-rates")
 
 class MissingVerifiedPublication(ValueError):
@@ -69,12 +71,12 @@ def inspect(day: str, root: Path = SOURCE) -> dict:
             or posted.get("platform")!="facebook"
             or posted.get("status")!="PUBLISHED"
             or posted.get("verification")!="META_PAGE_PHOTO_READBACK"
-            or posted.get("page_id")!=PAGE
+            or posted.get("page_id") not in PAGE_IDS
             or posted.get("reservation_tag")!="coinoswap-facebook-daily-rates-"+day
             or posted.get("source_image_sha256")!=digest):
         raise MissingVerifiedPublication("FACEBOOK_RECEIPT_MISMATCH")
     post=posted.get("provider_post_id")
-    if not isinstance(post,str) or re.fullmatch(re.escape(PAGE)+r"_[0-9]+",post) is None:
+    if not isinstance(post,str) or re.fullmatch(re.escape(posted["page_id"])+r"_[0-9]+",post) is None:
         raise MissingVerifiedPublication("FACEBOOK_POST_ID_INVALID")
     link=posted.get("public_url")
     if not isinstance(link,str):

@@ -1,6 +1,7 @@
 # CoinoSwap — Facebook manual release checklist (NO GO until complete)
 
-**Scope:** Page 108130358772133, official BTC/ETH/XMR Daily Rates only.
+**Scope:** Page 1585634904622925, official BTC/ETH/XMR Daily Rates only.
+**Page update:** The former Page ID 108130358772133 is archive-only; retain its existing publication receipts and analytics.
 
 ## Deployed and verified
 - GitHub generator reliability fix PR #3 merged to main (24 Nov 2026).
@@ -22,7 +23,7 @@
 - No workflow in this development branch can access Facebook secrets; `direct-social-tests.yml` has only repository read permission and mocked requests.
 - The manual workflow has no `schedule`, `push` or `pull_request` trigger; its job is restricted to `refs/heads/main`.
 - Only an explicit approval phrase, protected production environment, Page secret, disabled-Metricool declaration and immutable image can start a send.
-- Single fixed URL `https://graph.facebook.com/v27.0/108130358772133/photos`; bearer token appears only in HTTP Authorization header.
+- Single fixed URL `https://graph.facebook.com/v27.0/1585634904622925/photos`; bearer token appears only in HTTP Authorization header.
 - GitHub tag reservations: `coinoswap-facebook-daily-rates-YYYY-MM-DD` are append-only. Existing tags prevent duplicate sends.
 - The Meta POST is never retried, including on timeout; unknown outcomes need manual review.
 

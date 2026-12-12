@@ -11,7 +11,9 @@ POST_NAMES = {
     'why_swap': 'Why Swap',
 }
 FOLDERS = {'daily_rates': 'daily-rates', 'weekly_gainers': 'weekly-gainers', 'why_swap': 'why-swap'}
-PAGE_ID = '108130358772133'
+PAGE_ID = '1585634904622925'
+LEGACY_PAGE_IDS = frozenset({"108130358772133"})
+PAGE_IDS = frozenset({PAGE_ID}) | LEGACY_PAGE_IDS
 SAST = ZoneInfo('Africa/Johannesburg')
 
 
@@ -67,12 +69,15 @@ def load_receipts(sources):
                 stamp = datetime.fromisoformat(item['published_at_sast'])
                 if stamp.tzinfo is None or stamp.astimezone(SAST).date().isoformat() != day:
                     raise ValueError('timestamp')
+                page_id = item.get('page_id')
+                provider_post_id = item.get('provider_post_id')
                 if (item.get('status') != 'PUBLISHED'
                         or item.get('verification') != 'META_PAGE_PHOTO_READBACK'
-                        or item.get('page_id') != PAGE_ID
+                        or page_id not in PAGE_IDS
                         or item.get('platform', 'facebook' if key != 'daily_rates' else None) != 'facebook'
                         or item.get('campaign_key', key) != key
-                        or re.fullmatch(PAGE_ID+r'_[0-9]+', item['provider_post_id']) is None):
+                        or not isinstance(provider_post_id, str)
+                        or re.fullmatch(re.escape(page_id)+r'_[0-9]+', provider_post_id) is None):
                     raise ValueError('identity')
                 if key == 'why_swap':
                     if item.get('coin_key') != path.stem:

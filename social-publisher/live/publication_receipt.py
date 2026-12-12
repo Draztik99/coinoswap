@@ -17,7 +17,9 @@ from urllib.parse import parse_qsl, urlsplit
 from zoneinfo import ZoneInfo
 
 SAST = ZoneInfo("Africa/Johannesburg")
-PAGE_ID = "108130358772133"
+PAGE_ID = "1585634904622925"
+LEGACY_PAGE_IDS = {"108130358772133"}
+PAGE_IDS = {PAGE_ID} | LEGACY_PAGE_IDS
 BASE_PATH = Path("docs/daily-rates/facebook-publications")
 RECEIPT_VERSION = 1
 VERIFICATION = "META_PAGE_PHOTO_READBACK"
@@ -36,10 +38,11 @@ def verified_receipt(
         raise ReceiptRejected("missing provider result or source audit")
     if provider_result.get("status") != "PUBLISHED" or provider_result.get("reason") != REASON:
         raise ReceiptRejected("Facebook publication was not verified")
-    if provider_result.get("page_id") != PAGE_ID:
+    page_id = provider_result.get("page_id")
+    if page_id not in PAGE_IDS:
         raise ReceiptRejected("Facebook Page identity mismatch")
     post_id = provider_result.get("provider_post_id")
-    if not isinstance(post_id, str) or re.fullmatch(PAGE_ID + r"_[0-9]+", post_id) is None:
+    if not isinstance(post_id, str) or re.fullmatch(re.escape(page_id) + r"_[0-9]+", post_id) is None:
         raise ReceiptRejected("wrong Page post ID")
     date_sast = source_audit.get("date_sast")
     try:
@@ -103,7 +106,7 @@ def verified_receipt(
         "platform": "facebook",
         "status": "PUBLISHED",
         "verification": VERIFICATION,
-        "page_id": PAGE_ID,
+        "page_id": page_id,
         "provider_post_id": post_id,
         "public_url": link,
         "published_at_sast": stamp.isoformat(timespec="seconds"),

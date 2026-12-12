@@ -29,15 +29,15 @@ class Transport:
     def open(self, req, timeout):
         self.calls.append(req)
         if req.full_url == GRAPH_ME_URL:
-            return Reply({"id":"108130358772133", "name":"Coinoswap"})
+            return Reply({"id":"1585634904622925", "name":"Coinoswap"})
         if req.full_url == PAGE_POSTS_URL:
-            return Reply({"data":[{"id":"108130358772133_55", "message": MESSAGE}] if self.duplicate else []})
+            return Reply({"data":[{"id":"1585634904622925_55", "message": MESSAGE}] if self.duplicate else []})
         if req.get_method()=="POST":
             if self.error_on_post: raise TimeoutError("private Meta exception")
-            return Reply({"id":"108130358772133_456"})
+            return Reply({"id":"1585634904622925_456"})
         return Reply({
-            "id":"108130358772133_456", "message":MESSAGE,
-            "from":{"id":"999" if self.wrong_owner else "108130358772133"},
+            "id":"1585634904622925_456", "message":MESSAGE,
+            "from":{"id":"999" if self.wrong_owner else "1585634904622925"},
             "permalink_url":"https://www.facebook.com/Coinoswap/posts/456"})
 
 
@@ -62,7 +62,7 @@ class SingleLiveTestSafety(unittest.TestCase):
     def test_real_post_attempt_once_after_reservation(self):
         result,calls,ledger=self.run_test(Transport())
         self.assertEqual(result.status,"VERIFIED")
-        self.assertEqual(result.provider_post_id,"108130358772133_456")
+        self.assertEqual(result.provider_post_id,"1585634904622925_456")
         self.assertEqual(sum(req.get_method()=="POST" for req in calls),1)
         self.assertEqual([req.full_url for req in calls if req.get_method()=="POST"],[FEED_URL])
         ledger.return_value.reserve_one_time_test.assert_called_once()

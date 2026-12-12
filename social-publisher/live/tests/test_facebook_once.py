@@ -57,18 +57,18 @@ class FakeMeta:
                 raise TimeoutError("private provider details")
             return Reply({"id":"123456"})
         if req.full_url == GRAPH_ME_URL:
-            return Reply({"id":"108130358772133","name":"Coinoswap"})
+            return Reply({"id":"1585634904622925","name":"Coinoswap"})
         if req.full_url == published_posts_date_scoped_url(DAY):
             if self.duplicate:
                 return Reply({"data":[{
-                    "id":"108130358772133_789","message":"BTC ETH XMR",
+                    "id":"1585634904622925_789","message":"BTC ETH XMR",
                     "created_time":"2026-11-25T10:30:00+00:00"}]})
             return Reply({"data":[]})
         if self.bad_readback:
             return Reply({"id":"123456","page_story_id":"999_789","from":{"id":"999"},
                           "link":"https://www.facebook.com/elsewhere"})
-        return Reply({"id":"123456","page_story_id":"108130358772133_789",
-                      "from":{"id":"108130358772133"},
+        return Reply({"id":"123456","page_story_id":"1585634904622925_789",
+                      "from":{"id":"1585634904622925"},
                       "link":"https://www.facebook.com/coinoswap/posts/789"})
 
 
@@ -169,7 +169,7 @@ class FacebookOnceTests(unittest.TestCase):
         ledger.reserve.return_value="coinoswap-facebook-daily-rates-"+DAY
         r=self.send(meta,ledger)
         self.assertEqual(r.status,"PUBLISHED")
-        self.assertEqual(r.provider_post_id,"108130358772133_789")
+        self.assertEqual(r.provider_post_id,"1585634904622925_789")
         self.assertEqual(r.public_url,"https://www.facebook.com/coinoswap/posts/789")
         post=[req for req,_ in meta.requests if req.get_method()=="POST"]
         self.assertEqual(len(post),1)

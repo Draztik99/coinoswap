@@ -1,6 +1,7 @@
 # CoinoSwap — Manual fresh Daily Rates first photo post
 
-**Scope:** Facebook Page 108130358772133 only. **No schedule.**  
+**Scope:** Facebook Page 1585634904622925 only. **No schedule.**  
+**Page update:** The former Page ID 108130358772133 is archive-only; retain its existing publication receipts and analytics.
 **Prerequisites:** the Page token must already exist as the GitHub `facebook-live` environment secret `COINOSWAP_FB_PAGE_ACCESS_TOKEN`, and CoinMarketCap key as `CMC_API_KEY` accessible to the generator. Facebook delivery for the Daily Rates campaign must be disabled on Metricool; do not touch Metricool Instagram.
 
 ## When to use

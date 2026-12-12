@@ -1,5 +1,7 @@
 # CoinoSwap — Facebook-only deployment readiness / handoff
 
+> **Archived report (24 November 2026).** It describes the former Page ID 108130358772133 and earlier access state. The active Page is now 1585634904622925. Read the current Meta recovery runbook before making changes; do not repeat the blocked Graph API Explorer route.
+
 **Updated:** 2026-11-24 (Africa/Johannesburg)
 **Scope:** Facebook Page `108130358772133` ONLY.
 **Repository:** `Draztik99/coinoswap`, development branch `feature/direct-social-publishing`.
