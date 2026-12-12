@@ -43,5 +43,6 @@ class CampaignURLs(unittest.TestCase):
         self.assertEqual(tracker_config().get('platforms'),[])
         for platform in PLATFORMS:
             for series in SERIES:
-                self.assertEqual(campaign_url(platform,series,'2026-12-11'),
-                                 direct_campaign_url(platform,series,'2026-12-11'))
+                ticker=QUEUE[0][0] if series=='why-swap' else None
+                self.assertEqual(campaign_url(platform,series,'2026-12-11',ticker),
+                                 direct_campaign_url(platform,series,'2026-12-11',ticker))
