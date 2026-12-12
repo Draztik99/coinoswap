@@ -7,6 +7,15 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'social-publisher'))
 
 class XPublishingPreflight(unittest.TestCase):
+    def test_weekly_cta_rotation(self):
+        from datetime import date, timedelta
+        from cta import select_cta, WEEKLY_GAINERS_CTAS, PLATFORM_OFFSETS
+        start = date(2026, 12, 18)
+        self.assertEqual(len(set(WEEKLY_GAINERS_CTAS)), 5)
+        for platform in PLATFORM_OFFSETS:
+            actual = [select_cta(start + timedelta(weeks=i), platform, 'weekly-gainers') for i in range(10)]
+            self.assertEqual(actual, list(WEEKLY_GAINERS_CTAS) * 2)
+
     def test_direct_and_tracked_urls(self):
         from campaign_urls import direct_campaign_url
         for cfg in ({},{'origin':'https://coinoswap-link-tracker.example.workers.dev','platforms':['x']}):
@@ -36,6 +45,8 @@ class XPublishingPreflight(unittest.TestCase):
                 assert p.count('✅ ')==4 and all('✅ '+feature in p for feature in features(ticker,now.date(),'x',compact=True))
             p=m['x_caption']('weekly-gainers',{'coins':[{'symbol':'LONGTICKER'*4,'gain':1234.5}]*5},None,now)
             assert m['weighted_length'](p)<=280 and m['campaign_url']('x','weekly-gainers',now.date()) in p
+            from cta import select_cta
+            assert select_cta(now.date(),'x','weekly-gainers') in p
         import tempfile,json
         from pathlib import Path
         with tempfile.TemporaryDirectory() as tmp:

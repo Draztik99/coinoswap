@@ -23,6 +23,16 @@ SHORT_CTAS = (
     "Compare providers. Choose your swap.",
     "One platform. Multiple exchange offers.",
 )
+WEEKLY_GAINERS_CTAS = (
+    "Swap for any of this week's Top 5 Gainers.",
+    "Compare swap rates for this week's Top 5 Gainers.",
+    "Which of this week's Top 5 Gainers would you swap for?",
+    "Swap into this week's Top 5 Gainers.",
+    "Explore this week's Top 5 Gainers on CoinoSwap.",
+)
+# Start with the first approved CTA on the next scheduled Friday.
+WEEKLY_GAINERS_START = date(2026, 12, 18)
+
 PLATFORM_OFFSETS = {"facebook": 0, "telegram": 3, "instagram": 6, "x": 9}
 SERIES_OFFSETS = {"daily-rates": 0, "why-swap": 4, "weekly-gainers": 8}
 
@@ -37,6 +47,9 @@ def select_cta(day, platform="facebook", series="daily-rates"):
     platform = {"twitter": "x"}.get(platform.lower(), platform.lower())
     if platform not in PLATFORM_OFFSETS or series not in SERIES_OFFSETS:
         raise ValueError("unknown CTA platform or series")
+    if series == "weekly-gainers":
+        week = (day - WEEKLY_GAINERS_START).days // 7
+        return WEEKLY_GAINERS_CTAS[week % len(WEEKLY_GAINERS_CTAS)]
     choices = SHORT_CTAS if platform == "x" else CTA_VARIANTS
     index = day.toordinal() + PLATFORM_OFFSETS[platform] + SERIES_OFFSETS[series]
     return choices[index % len(choices)]

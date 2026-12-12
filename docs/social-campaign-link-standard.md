@@ -29,3 +29,13 @@ Owner instruction, 12 December 2026.
 6. Verified previous Why Swap X post URL alone, without the words "Previous Why Swap:" or another heading above the current artwork. Omit this URL when no eligible previous post exists.
 
 The attached artwork is always the current asset's approved artwork. Do not introduce a caption label that implies it belongs to an earlier post. Preserve the verified related-post URL and the existing weighted-length guard. Regression tests must verify the label is absent and the related URL remains the final caption element.
+
+## Weekly Top Gainers CTA rotation
+
+Use one of the following five CTAs in order, one per weekly publication, consistently across platforms. Start 18 December 2026 and repeat every five calendar weeks; retain the approved tracking link immediately after the CTA. Do not modify the other series' CTA rotations.
+
+1. Swap for any of this week's Top 5 Gainers.
+2. Compare swap rates for this week's Top 5 Gainers.
+3. Which of this week's Top 5 Gainers would you swap for?
+4. Swap into this week's Top 5 Gainers.
+5. Explore this week's Top 5 Gainers on CoinoSwap.
