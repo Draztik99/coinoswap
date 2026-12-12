@@ -23,3 +23,11 @@ Buffer may zero-fill unavailable fields. Keep ambiguous zero-filled fields unava
 ## Operational boundaries
 
 Preserve publication formats, mapped URLs, historical measurements, existing credentials, spend limits and schedules. The private X collector selects up to five eligible IDs in one daily batch. Its data stays in the private store and authenticated dashboard, outside the public repository, heartbeat, logs and CSV. Do not trigger extra paid reads to populate the view. Retain previously issued redirect routes and report those observations separately.
+
+## Presentation and LinkedIn verification
+
+The five-platform outbound table must retain explicit N/A labels even if the general dashboard preference hides unavailable metrics. Non-X link totals, campaign breakdowns and CTR must exclude X from both numerator and denominator. Show measured/eligible counts by campaign, and the latest actual measurement date on each native platform tile; label measurements older than 48 hours refresh overdue, rather than implying that a recent heartbeat refreshed the clicks. Views are not interchangeable with impressions for CTR.
+
+On 12 December, the owner-authorized native LinkedIn company-post inspection and XLS export confirmed only generic Clicks, CTR and Offsite Views. See [the four verified post-panel links and export findings](https://github.com/Draztik99/coinoswap/issues/123#issuecomment-7657107823). Preserve existing LinkedIn impressions, reach and engagement collection. Do not import those fields as outbound link clicks or repeat the same authorization/export experiments without a newly documented distinct company-post URL-click metric. Historical snapshots remain unchanged.
+
+All new public campaign destinations continue to use https://www.coinoswap.com/ with existing UTM values. No go.coinoswap.com, workers.dev, or other redirect destination for new posts. Preserve historically issued links and their distinct measurement records; a display label must not conceal an unrelated redirect destination.
