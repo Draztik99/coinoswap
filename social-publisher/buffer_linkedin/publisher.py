@@ -65,12 +65,24 @@ def why_source(now, folder):
     return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day,platform='linkedin')),png,None
 
 def linkedin_caption(series,audit,context,now):
+    from campaign_hashtags import apply_hashtags
+    ticker=None
+    ranked=()
     if series=='daily-rates':
-        from market_context import market_caption
+        from market_context import market_caption, select_focus
         text=market_caption(context,now)
         text=text.replace(select_cta(now.date(),'telegram',series),select_cta(now.date(),'facebook',series),1)
-        return retag(text.strip(),'linkedin',series,now.date())+'\n\n#CoinoSwap #Crypto'
-    return retag(audit['caption'].strip(),'linkedin',series,now.date(),ticker_from_key(audit['coin_key']) if series=='why-swap' else None)
+        ticker=select_focus(context['coins'])
+    elif series=='why-swap':
+        text=audit['caption']
+        ticker=ticker_from_key(audit['coin_key'])
+    else:
+        text=audit['caption']
+        ranked=tuple(c['symbol'] for c in audit['coins'])
+    # Use the exact mapped campaign destination; plain LinkedIn captions cannot hide links.
+    text=retag(text.strip(),'linkedin',series,now.date(),ticker if series=='why-swap' else None)
+    return apply_hashtags(text,series,ticker=ticker,ranked_assets=ranked,platform='linkedin',day=now.date())
+
 
 def prepare(series,now):
     day=now.date().isoformat()
