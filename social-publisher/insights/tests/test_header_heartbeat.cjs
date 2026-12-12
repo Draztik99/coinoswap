@@ -25,9 +25,7 @@ async function run({age=0,fail=false,older=false,account=false,telegram=false,bu
  if(buffer){
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
   const end=parts.year+'-'+parts.month+'-'+parts.day,start=new Date(Date.parse(end+'T00:00:00Z')-29*86400000).toISOString().slice(0,10);
-  const fields=Object.fromEntries(['[data-buffer-period]','[data-buffer-values]','[data-buffer-updated]'].map(k=>[k,{textContent:'Build value'}]));
-  ids['buffer-card-instagram']={dataset:{observedAt:new Date(Date.parse(data.generated_at)+(newerBuffer?500: -500)).toISOString()},querySelector:k=>fields[k],fields};
-  ids['buffer-row-instagram']={cells:Array.from({length:10},()=>({textContent:'Build value'})),querySelectorAll(){return this.cells;}};
+  ids['buffer-row-instagram']={dataset:{observedAt:new Date(Date.parse(data.generated_at)+(newerBuffer?500: -500)).toISOString()},cells:Array.from({length:10},()=>({textContent:'Build value'})),querySelectorAll(){return this.cells;}};
   data.buffer_summaries={instagram:{platform:'instagram',start,end,collected_at:data.generated_at,metrics:{postCount:5,engagementRate:11.11,reactions:2,comments:0}}};
  }
  if(telegram){for(const id of ['tg-subscriber-tile','tg-subscribers','tg-subscriber-status'])ids[id]={textContent:'',hidden:true};data.telegram_account={subscribers:344,at:data.generated_at,status:'ok',source:'Telegram public channel preview'};}
