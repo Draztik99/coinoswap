@@ -1,0 +1,29 @@
+{
+  "campaign_key": "why_swap",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-11",
+  "published_at_sast": "2026-12-11T14:41:22+02:00",
+  "public_url": "https://www.instagram.com/p/DgzwI6zm-f9/",
+  "schema_version": 1,
+  "platform": "instagram",
+  "provider_post_id": "buffer:6b1bef6843afa77c53396fc1",
+  "buffer_post_id": "6b1bef6843afa77c53396fc1",
+  "collected_at_sast": "2026-12-11T14:41:12+02:00",
+  "fetched_at_sast": "2026-12-12T12:30:54+02:00",
+  "source": "Buffer API / verified automatic Instagram publication",
+  "metrics": {
+    "reach": null,
+    "unique_viewers": null,
+    "views": null,
+    "reactions": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "saves": null,
+    "interactions": null,
+    "link_clicks": null
+  },
+  "raw_metrics": null,
+  "metric_status": "awaiting_initial_sync",
+  "metric_note": "Daily provider refresh. Zero-filled Buffer values are ambiguous and remain N/A; raw provider values retained."
+}
