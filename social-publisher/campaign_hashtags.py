@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 EVIDENCE_DIR = Path(__file__).resolve().parents[1] / 'docs' / 'hashtag-evidence'
 PLATFORMS = {'facebook', 'instagram', 'telegram', 'linkedin'}
-HOSTS = {'linkedin': {'linkedin.com','www.linkedin.com'},
+HOSTS = {'linkedin': {'linkedin.com','www.linkedin.com','fr.linkedin.com','it.linkedin.com'},
          'facebook': {'facebook.com','www.facebook.com','m.facebook.com'},
          'instagram': {'instagram.com','www.instagram.com'},
          'telegram': {'t.me','telegram.me'}}
