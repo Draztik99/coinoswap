@@ -34,18 +34,18 @@ class TelegramSafety(unittest.TestCase):
         import re
         for ticker in p.ASSET_TOPICS:
             tags = p.telegram_hashtags('why-swap', ticker=ticker).split()
-            self.assertEqual(len(tags), 5)
+            self.assertEqual(tags, ['#'+ticker])
             self.assertIn('#'+ticker, tags)
             competing = {'#'+t for t in p.ASSET_TOPICS if t != ticker}
             self.assertFalse(competing.intersection(tags))
         caption = p.make_caption('Why swap XLM?\n\n#ETH #BTC #XLM', series='why-swap', ticker='XLM')
         self.assertNotIn('#ETH', caption)
         self.assertNotIn('#BTC', caption)
-        self.assertEqual(len(re.findall(r'#[A-Za-z0-9_]+', caption)), 5)
+        self.assertEqual(len(re.findall(r'#[A-Za-z0-9_]+', caption)), 1)
         weekly = p.telegram_hashtags('weekly-gainers', ranked_assets=('XLM','ETH','BTC','SOL','KAS','XMR'))
         self.assertEqual(weekly, '#XLM #ETH #BTC #SOL #KAS')
         daily = p.telegram_hashtags('daily-rates')
-        self.assertEqual(len(daily.split()), 4)
+        self.assertEqual(daily, '#CryptoMarket')
         self.assertFalse({'#BTC','#ETH','#XMR'}.intersection(daily.split()))
 
     def test_caption_limit_fails_without_truncation(self):
