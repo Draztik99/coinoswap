@@ -1,4 +1,5 @@
 """Best-effort daily Google Trends RSS evidence. Search interest is not hashtag use."""
+import argparse
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -183,9 +184,12 @@ def snapshot(markets, day):
     return {'schema': 1, 'source': SOURCE, 'observed_on': valid_day, 'markets': clean}
 
 def main():
+    parser = argparse.ArgumentParser(description='Collect Google Trends public RSS evidence')
+    parser.add_argument('--probe', action='store_true', help='Read feeds and report coverage without writing evidence')
+    args = parser.parse_args()
     day = datetime.now(ZoneInfo('Africa/Johannesburg')).date().isoformat()
     path = ROOT / (day + '.json')
-    if path.exists():
+    if path.exists() and not args.probe:
         print('Daily Google Trends evidence already recorded.')
         return
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -198,9 +202,10 @@ def main():
     except (ValueError, TypeError):
         print('Google Trends RSS unavailable; no snapshot written, no retry or paid API use.')
         return
-    ROOT.mkdir(parents=True, exist_ok=True)
-    with path.open('x', encoding='utf-8') as out:
-        out.write(encoded)
+    if not args.probe:
+        ROOT.mkdir(parents=True, exist_ok=True)
+        with path.open('x', encoding='utf-8') as out:
+            out.write(encoded)
     available = sum(result['status'] == 'ok' for result in results.values())
     matched = sum(len(result['crypto_related']) for result in results.values())
     for geo,result in results.items():
@@ -212,7 +217,12 @@ def main():
         else:
             print(f'{geo}: feed unavailable or empty')
     scanned = sum((result.get('coverage') or {}).get('examined',0) for result in results.values())
-    print(f'Recorded Google Trends search evidence for {available}/{len(MARKETS)} markets ({scanned} examined, {matched} retained crypto queries); not social hashtag popularity.')
+    label = 'Probe (no write)' if args.probe else 'Recorded'
+    print(f'{label} Google Trends search evidence for {available}/{len(MARKETS)} markets ({scanned} examined, {matched} retained crypto queries); not social hashtag popularity.')
+    broad = {'Crypto','CryptoPrices','MarketUpdate'}
+    suggestions = sorted({tag for result in results.values() for item in result['crypto_related']
+                          for tag in item['topic_tags'] if tag in broad})
+    print('Broad search-interest suggestions: '+(', '.join('#'+tag for tag in suggestions) or 'none'))
 
 if __name__ == '__main__':
     main()
