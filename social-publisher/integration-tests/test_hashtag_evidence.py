@@ -7,8 +7,9 @@ from pathlib import Path
 from datetime import date, timedelta
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from campaign_hashtags import campaign_hashtags, apply_hashtags, load_evidence, market_signal
+from campaign_hashtags import campaign_hashtags, apply_hashtags, load_evidence, market_signal, google_trends_signal
 from hashtag_market_refresh import snapshot
+from google_trends_refresh import parse_feed, snapshot as trends_snapshot, feed_url, MARKETS
 
 DAY=date(2026,12,18)
 def sample(tag='CrossBorderPayments', platform='telegram', asset='XLM', n=5):
@@ -46,6 +47,44 @@ class EvidenceTests(unittest.TestCase):
             (root/'2026-12-17.json').write_text(json.dumps(record))
             self.assertEqual(market_signal(DAY,root),{'CryptoPayments'})
             self.assertFalse(market_signal(DAY+timedelta(days=3),root))
+
+    def test_google_trends_search_signal_is_separate_and_fresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            record=trends_snapshot({'US':{'status':'ok','feed':feed_url('US'),'crypto_related':[
+                {'query':'Stellar XLM cross-border payments','approx_searches':'20K+','published_at':'Wed, 17 Dec 2026 10:00:00 GMT',
+                 'asset_matches':['XLM'],'topic_tags':['CrossBorderPayments','CryptoMarket']}]},
+                'GB':{'status':'unavailable','feed':feed_url('GB'),'crypto_related':[]}},'2026-12-17')
+            (root/'2026-12-17.json').write_text(json.dumps(record))
+            self.assertEqual(google_trends_signal(DAY,root),{'CrossBorderPayments','CryptoMarket'})
+            self.assertFalse(google_trends_signal(DAY+timedelta(days=3),root))
+    def test_google_trends_only_adds_socially_supported_tags(self):
+        rows=[sample('CrossBorderPayments',n=4),sample('CryptoPayments',n=4)]
+        with_tag=campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,
+                                   evidence=rows,market=set(),google_trends={'CryptoPayments'})
+        self.assertEqual(with_tag,'#XLM #CryptoPayments #CrossBorderPayments')
+        self.assertNotIn('#ETH',with_tag)
+        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,
+                                           evidence=[],market=set(),google_trends={'ETH','Ethereum'}),'#XLM')
+    def test_rss_parser_filters_unrelated_and_competing_asset_queries(self):
+        feed=b'''<?xml version="1.0"?><rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
+          <item><title>Stellar XLM crypto cross-border payments</title><ht:approx_traffic>20K+</ht:approx_traffic><pubDate>Wed, 17 Dec 2026 10:00:00 GMT</pubDate></item>
+          <item><title>Ethereum price today</title><ht:approx_traffic>50K+</ht:approx_traffic></item>
+          <item><title>Celebrity news</title><ht:approx_traffic>100K+</ht:approx_traffic></item>
+        </channel></rss>'''
+        result=parse_feed(feed,'US')
+        self.assertEqual([row['query'] for row in result],['Stellar XLM crypto cross-border payments','Ethereum price today'])
+        self.assertEqual(result[0]['asset_matches'],['XLM'])
+        self.assertIn('CrossBorderPayments',result[0]['topic_tags'])
+        self.assertEqual(result[1]['asset_matches'],['ETH'])
+        self.assertNotIn('Ethereum',result[0]['topic_tags'])
+        self.assertEqual(len(MARKETS),12)
+        self.assertEqual(parse_feed(b'<rss><channel><item><title>Stellar alignment</title></item></channel></rss>','US'),[])
+        with self.assertRaises(ValueError):
+            parse_feed(b'<!DOCTYPE rss [<!ENTITY e "boom">]><rss/>','US')
+    def test_google_trends_snapshot_requires_successful_market(self):
+        with self.assertRaises(ValueError):
+            trends_snapshot({'ZA':{'status':'unavailable','feed':feed_url('ZA'),'crypto_related':[]}},'2026-12-17')
     def test_legacy_tag_removal(self):
         text=apply_hashtags('Why swap $XLM?\n\n#ETH #BTC', 'why-swap',ticker='XLM',day=DAY,evidence=[])
         self.assertEqual(text,'Why swap $XLM?\n\n#XLM')

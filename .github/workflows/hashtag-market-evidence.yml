@@ -12,19 +12,24 @@ jobs:
   snapshot:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python social-publisher/hashtag_market_refresh.py
+      - name: Collect CoinGecko market interest
+        run: python social-publisher/hashtag_market_refresh.py
+      - name: Collect Google Trends RSS search interest
+        run: python social-publisher/google_trends_refresh.py
       - name: Record new market evidence only
         run: |
-          if [ -z "$(git status --porcelain -- docs/hashtag-market/)" ]; then exit 0; fi
+          if [ -z "$(git status --porcelain -- docs/hashtag-market/ docs/hashtag-google-trends/)" ]; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- docs/hashtag-market/
-          git commit -m "Record CoinGecko daily hashtag market evidence"
+          for path in docs/hashtag-market docs/hashtag-google-trends; do
+            if [ -d "$path" ]; then git add -- "$path"; fi
+          done
+          git commit -m "Record daily hashtag market and search evidence"
           git pull --rebase origin main
           git push origin HEAD:main

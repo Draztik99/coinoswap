@@ -175,6 +175,7 @@ def evidence_score(row, platform, campaign, ticker, tag, day):
 # CoinGecko category search trends are a market-interest tie-break only.
 # An exact category mapping cannot authorize an otherwise unverified social tag.
 MARKET_DIR = EVIDENCE_DIR.parent / 'hashtag-market'
+TRENDS_DIR = EVIDENCE_DIR.parent / 'hashtag-google-trends'
 CATEGORY_TAGS = {
     'artificial intelligence (ai)': {'AI','DecentralizedAI'},
     'artificial intelligence': {'AI','DecentralizedAI'},
@@ -209,7 +210,38 @@ def market_signal(day, directory=None):
             return set()
     return set()
 
-def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebook', day=None, evidence=None, market=None):
+def google_trends_signal(day, directory=None):
+    """Google search interest is a small supplemental signal, never hashtag usage."""
+    day = as_day(day)
+    if not day:
+        return set()
+    root = Path(directory) if directory is not None else TRENDS_DIR
+    for path in sorted(root.glob('????-??-??.json'), reverse=True):
+        try:
+            observed = date.fromisoformat(path.stem)
+            if observed >= day:
+                continue
+            if (day-observed).days > 2 or path.is_symlink() or path.stat().st_size > 500000:
+                return set()
+            obj = json.loads(path.read_text(encoding='utf-8'))
+            if obj.get('schema') != 1 or obj.get('observed_on') != path.stem or obj.get('source') != 'https://trends.google.com/trending/rss':
+                return set()
+            tags = set()
+            for market in obj.get('markets', {}).values():
+                if not isinstance(market, dict):
+                    continue
+                for item in market.get('crypto_related', []):
+                    if not isinstance(item, dict):
+                        continue
+                    for tag in item.get('topic_tags', []):
+                        if isinstance(tag, str) and TAG.fullmatch(tag):
+                            tags.add(tag)
+            return tags
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return set()
+    return set()
+
+def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebook', day=None, evidence=None, market=None, google_trends=None):
     ticker = str(ticker or '').upper()
     if series == 'weekly-gainers':
         # Only actual ranked assets may mix. No padding with unrelated tags.
@@ -234,12 +266,16 @@ def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebo
     if platform in PLATFORMS and when is not None:
         rows = load_evidence(when) if evidence is None else evidence
         market = market_signal(when) if market is None else market
+        google_trends = google_trends_signal(when) if google_trends is None else google_trends
         scores = []
         for tag in candidates:
             values = [v for row in rows if isinstance(row,dict)
                       if (v:=evidence_score(row,platform,series,ticker,tag,when)) is not None]
             if values:
-                scores.append((0.95*max(values)+0.05*(tag in market),tag))
+                # Social evidence stays dominant (90%); search interest from
+                # CoinGecko and Google Trends contributes 5% each. Neither is
+                # counted as native or observed hashtag usage.
+                scores.append((0.90*max(values)+0.05*(tag in market)+0.05*(tag in google_trends),tag))
         tags.extend(tag for _,tag in sorted(scores,key=lambda x:(-x[0],x[1].casefold())))
     chosen = []
     for raw in tags:
