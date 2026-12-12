@@ -91,11 +91,11 @@ def preflight(api, destination):
 
 from campaign_hashtags import ASSET_TOPICS, campaign_hashtags as telegram_hashtags, apply_hashtags
 
-def make_caption(text, *, series=None, ticker=None, ranked_assets=()):
+def make_caption(text, *, series=None, ticker=None, ranked_assets=(), day=None):
     if not isinstance(text, str) or not text.strip():
         raise Block('source caption is missing')
     if series is not None:
-        text = apply_hashtags(text, series, ticker=ticker, ranked_assets=ranked_assets)
+        text = apply_hashtags(text, series, ticker=ticker, ranked_assets=ranked_assets, platform='telegram', day=day)
     # Use the same campaign destination for the Exchange footer, when present.
     urls=re.findall(r'https://(?:www\.)?coinoswap\.com/\?[^\s<>]+|https://coinoswap-link-tracker\.[a-z0-9-]+\.workers\.dev/r/(?:telegram)/(?:daily-rates|weekly-gainers|why-swap)/\d{4}-\d{2}-\d{2}(?:/[a-z0-9]{1,12})?',text)
     footer=FOOTER.replace('https://www.coinoswap.com/',html.escape(urls[0],quote=True),1) if urls else FOOTER
@@ -199,9 +199,10 @@ def publish(repo, api, chat, series, receipt, source, now):
         record['upstream_run_id'] = None
     if audit.get('coin_key'):
         record['coin_key'] = audit['coin_key']
+    record['telegram_caption_html'] = caption
+    record['hashtags'] = re.findall(r'(?<!\S)#[A-Za-z0-9_]+', caption)
     if audit.get('telegram_market_context'):
         record['market_context'] = audit['telegram_market_context']
-        record['telegram_caption_html'] = caption
     if chat.get('username'):
         record['public_url'] = f"https://t.me/{chat['username']}/{result['message_id']}"
     with output.open('x') as handle:
