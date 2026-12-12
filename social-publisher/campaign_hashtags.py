@@ -169,7 +169,44 @@ def evidence_score(row, platform, campaign, ticker, tag, day):
     weighted=35*popularity+30*momentum+20*quality
     return weighted/85 if perf is None else (weighted+15*perf)/100
 
-def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebook', day=None, evidence=None):
+# CoinGecko category search trends are a market-interest tie-break only.
+# An exact category mapping cannot authorize an otherwise unverified social tag.
+MARKET_DIR = EVIDENCE_DIR.parent / 'hashtag-market'
+CATEGORY_TAGS = {
+    'artificial intelligence (ai)': {'AI','DecentralizedAI'},
+    'artificial intelligence': {'AI','DecentralizedAI'},
+    'ai': {'AI','DecentralizedAI'},
+    'smart contract platform': {'SmartContracts'},
+    'proof of work (pow)': {'ProofOfWork'},
+    'proof of stake (pos)': {'ProofOfStake'},
+    'privacy coins': {'Privacy'},
+    'stablecoins': {'Stablecoins'},
+    'real world assets (rwa)': {'Tokenization'},
+    'payment solutions': {'CryptoPayments'},
+}
+
+def market_signal(day, directory=None):
+    day = as_day(day)
+    if not day:
+        return set()
+    root = Path(directory) if directory is not None else MARKET_DIR
+    for path in sorted(root.glob('????-??-??.json'), reverse=True):
+        try:
+            observed = date.fromisoformat(path.stem)
+            if observed >= day:
+                continue
+            if (day-observed).days > 2 or path.is_symlink() or path.stat().st_size > 100000:
+                return set()
+            obj = json.loads(path.read_text(encoding='utf-8'))
+            if obj['source'] != 'https://api.coingecko.com/api/v3/search/trending' or obj['observed_on'] != path.stem:
+                return set()
+            return {tag for category in obj['categories'] if isinstance(category,str)
+                    for tag in CATEGORY_TAGS.get(category.casefold(),set())}
+        except (OSError,ValueError,TypeError,KeyError):
+            return set()
+    return set()
+
+def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebook', day=None, evidence=None, market=None):
     ticker = str(ticker or '').upper()
     if series == 'weekly-gainers':
         # Only actual ranked assets may mix. No padding with unrelated tags.
@@ -193,12 +230,13 @@ def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebo
     when = as_day(day)
     if platform in PLATFORMS and when is not None:
         rows = load_evidence(when) if evidence is None else evidence
+        market = market_signal(when) if market is None else market
         scores = []
         for tag in candidates:
             values = [v for row in rows if isinstance(row,dict)
                       if (v:=evidence_score(row,platform,series,ticker,tag,when)) is not None]
             if values:
-                scores.append((max(values),tag))
+                scores.append((0.95*max(values)+0.05*(tag in market),tag))
         tags.extend(tag for _,tag in sorted(scores,key=lambda x:(-x[0],x[1].casefold())))
     chosen = []
     for raw in tags:
