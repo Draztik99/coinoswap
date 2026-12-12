@@ -226,17 +226,31 @@ def google_trends_signal(day, directory=None):
             obj = json.loads(path.read_text(encoding='utf-8'))
             if obj.get('schema') != 1 or obj.get('observed_on') != path.stem or obj.get('source') != 'https://trends.google.com/trending/rss':
                 return set()
-            tags = set()
-            for market in obj.get('markets', {}).values():
+            successful = []
+            hits = {}
+            for geo, market in obj.get('markets', {}).items():
                 if not isinstance(market, dict):
                     continue
+                if market.get('status') != 'ok':
+                    continue
+                successful.append(geo)
                 for item in market.get('crypto_related', []):
                     if not isinstance(item, dict):
                         continue
+                    rank = item.get('query_rank')
+                    if type(rank) is not int or not 1 <= rank <= 20:
+                        continue
+                    rank_score = (21-rank)/20
                     for tag in item.get('topic_tags', []):
                         if isinstance(tag, str) and TAG.fullmatch(tag):
-                            tags.add(tag)
-            return tags
+                            per_market = hits.setdefault(tag, {})
+                            per_market[geo] = max(per_market.get(geo, 0), rank_score)
+            if not successful:
+                return {}
+            # Combine within-feed query rank and cross-market breadth. This is
+            # search interest only; the social evidence gate remains mandatory.
+            return {tag: 0.5*(sum(values.values())/len(values)) + 0.5*(len(values)/len(successful))
+                    for tag, values in hits.items()}
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             return set()
     return set()
@@ -275,7 +289,11 @@ def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebo
                 # Social evidence stays dominant (90%); search interest from
                 # CoinGecko and Google Trends contributes 5% each. Neither is
                 # counted as native or observed hashtag usage.
-                scores.append((0.90*max(values)+0.05*(tag in market)+0.05*(tag in google_trends),tag))
+                trend_weight = (google_trends.get(tag, 0) if isinstance(google_trends, dict)
+                                else (1.0 if tag in google_trends else 0.0))
+                if type(trend_weight) not in (int, float) or not 0 <= trend_weight <= 1:
+                    trend_weight = 0.0
+                scores.append((0.90*max(values)+0.05*(tag in market)+0.05*trend_weight,tag))
         tags.extend(tag for _,tag in sorted(scores,key=lambda x:(-x[0],x[1].casefold())))
     chosen = []
     for raw in tags:

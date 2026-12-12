@@ -52,11 +52,13 @@ class EvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             record=trends_snapshot({'US':{'status':'ok','feed':feed_url('US'),'crypto_related':[
-                {'query':'Stellar XLM cross-border payments','approx_searches':'20K+','published_at':'Wed, 17 Dec 2026 10:00:00 GMT',
+                {'query':'Stellar XLM cross-border payments','approx_searches':'20K+','published_at':'Wed, 17 Dec 2026 10:00:00 GMT','query_rank':1,
                  'asset_matches':['XLM'],'topic_tags':['CrossBorderPayments','CryptoMarket']}]},
                 'GB':{'status':'unavailable','feed':feed_url('GB'),'crypto_related':[]}},'2026-12-17')
             (root/'2026-12-17.json').write_text(json.dumps(record))
-            self.assertEqual(google_trends_signal(DAY,root),{'CrossBorderPayments','CryptoMarket'})
+            scores=google_trends_signal(DAY,root)
+            self.assertEqual(set(scores),{'CrossBorderPayments','CryptoMarket'})
+            self.assertEqual(scores['CrossBorderPayments'],1.0)
             self.assertFalse(google_trends_signal(DAY+timedelta(days=3),root))
     def test_google_trends_only_adds_socially_supported_tags(self):
         rows=[sample('CrossBorderPayments',n=4),sample('CryptoPayments',n=4)]
@@ -75,6 +77,7 @@ class EvidenceTests(unittest.TestCase):
         result=parse_feed(feed,'US')
         self.assertEqual([row['query'] for row in result],['Stellar XLM crypto cross-border payments','Ethereum price today'])
         self.assertEqual(result[0]['asset_matches'],['XLM'])
+        self.assertEqual(result[0]['query_rank'],1)
         self.assertIn('CrossBorderPayments',result[0]['topic_tags'])
         self.assertEqual(result[1]['asset_matches'],['ETH'])
         self.assertNotIn('Ethereum',result[0]['topic_tags'])
@@ -82,6 +85,19 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(parse_feed(b'<rss><channel><item><title>Stellar alignment</title></item></channel></rss>','US'),[])
         with self.assertRaises(ValueError):
             parse_feed(b'<!DOCTYPE rss [<!ENTITY e "boom">]><rss/>','US')
+    def test_google_trends_score_uses_rank_and_market_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            record=trends_snapshot({
+                'US':{'status':'ok','feed':feed_url('US'),'crypto_related':[
+                    {'query':'Crypto market','query_rank':1,'topic_tags':['CryptoMarket']},
+                    {'query':'Smart contract blockchain','query_rank':10,'topic_tags':['SmartContracts']}]},
+                'GB':{'status':'ok','feed':feed_url('GB'),'crypto_related':[
+                    {'query':'Crypto market','query_rank':3,'topic_tags':['CryptoMarket']}]},
+                'ZA':{'status':'unavailable','feed':feed_url('ZA'),'crypto_related':[]}},'2026-12-17')
+            (root/'2026-12-17.json').write_text(json.dumps(record))
+            scores=google_trends_signal(DAY,root)
+            self.assertGreater(scores['CryptoMarket'],scores['SmartContracts'])
     def test_google_trends_snapshot_requires_successful_market(self):
         with self.assertRaises(ValueError):
             trends_snapshot({'ZA':{'status':'unavailable','feed':feed_url('ZA'),'crypto_related':[]}},'2026-12-17')

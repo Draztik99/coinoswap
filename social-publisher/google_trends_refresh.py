@@ -88,9 +88,9 @@ def parse_feed(payload, geo):
     if _local_name(root.tag).casefold() != 'rss':
         raise ValueError('Unexpected Google Trends feed format')
     results = []
-    for item in root.iter():
-        if _local_name(item.tag) != 'item':
-            continue
+    for source_rank, item in enumerate((node for node in root.iter() if _local_name(node.tag) == 'item'), start=1):
+        if source_rank > MAX_ITEMS_PER_MARKET:
+            break
         fields = {_local_name(child.tag): (child.text or '').strip() for child in item}
         title = unescape(fields.get('title', '')).strip()
         assets, topics = classify_query(title)
@@ -103,6 +103,7 @@ def parse_feed(payload, geo):
             'query': title[:240],
             'approx_searches': traffic,
             'published_at': fields.get('pubDate', '')[:80],
+            'query_rank': source_rank,
             'asset_matches': list(assets),
             'topic_tags': list(topics),
         })
