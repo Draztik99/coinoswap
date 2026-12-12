@@ -117,16 +117,18 @@ def own_performance(row, platform, day):
             group = p['group']
             url = p['url']
             exposure, interactions = p['exposure'], p['interactions']
+            action = p.get('interaction_metric', 'interactions')
             age = p['age_hours']
             posted = as_day(p['published_on'])
             if (group not in groups or url in seen or not direct_post(platform,url)
                 or p['campaign'] != row['campaign'] or p['metric'] not in ('views','reach')
-                or not isinstance(exposure,int) or not isinstance(interactions,int)
+                or action not in ('interactions', 'likes', 'reactions')
+                or type(exposure) is not int or type(interactions) is not int
                 or exposure <= 0 or interactions < 0 or not 20 <= age <= 28
                 or not posted or not 0 <= (day-posted).days <= 30
                 or not isinstance(p['source'],str) or not p['source'].startswith('https://github.com/Draztik99/coinoswap/')):
                 continue
-            groups[group].append((p['metric'],interactions/exposure))
+            groups[group].append(((p['metric'], action), interactions/exposure))
             seen.add(url)
         except (KeyError, TypeError, ValueError):
             continue
