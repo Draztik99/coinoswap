@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from campaign_hashtags import ASSET_TOPICS, GENERAL_TOPICS, BROAD_CANDIDATES, direct_post, evidence_score, broad_hashtag_decision, market_signal, google_trends_signal
+from campaign_hashtags import ASSET_TOPICS, GENERAL_TOPICS, BROAD_CANDIDATES, BROAD_BASE, direct_post, evidence_score, broad_hashtag_decision, market_signal, google_trends_signal
 
 SAST = timezone(timedelta(hours=2))
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
@@ -198,22 +198,24 @@ def build(docs, now):
     owned = owned_posts(docs, now)
     # Only broad recurring market posts are comparable for the new trials.
     # Do not compare one-off assets or multi-tag combinations to single-tag trials.
+    baseline = {tag.lower() for tag in BROAD_BASE}
     broad_owned = [item for item in owned if item['broad'] and item['campaign']=='daily-rates'
-                   and set(item['tags']) <= {'cryptomarket', 'crypto', 'cryptoprices', 'marketupdate'}
-                   and 'cryptomarket' in item['tags'] and len(item['tags']) <= 2]
+                   and baseline <= set(item['tags'])
+                   and set(item['tags']) <= baseline | {tag.lower() for tag in BROAD_CANDIDATES}
+                   and len(item['tags']) <= len(baseline)+1]
     for row in rows:
         row['performance'] = []
         if row['campaign']=='daily-rates' and not row['asset']:
             row['performance'] = [
                 dict(item, group='with' if row['tag'].lower() in item['tags'] else 'without')
                 for item in broad_owned if item['platform']==row['platform']
-                and set(item['tags']) <= {'cryptomarket',row['tag'].lower()}
+                and set(item['tags']) <= baseline | {row['tag'].lower()}
             ]
     for platform in SOURCES:
         for tag in BROAD_CANDIDATES:
             comparisons = [dict(item,group='with' if tag.lower() in item['tags'] else 'without')
                            for item in broad_owned if item['platform']==platform
-                           and set(item['tags']) <= {'cryptomarket',tag.lower()}]
+                           and set(item['tags']) <= baseline | {tag.lower()}]
             if comparisons:
                 rows.append(dict(platform=platform,campaign='daily-rates',asset='',tag=tag,
                                  method='owned_broad_performance',posts=[],performance=comparisons))
