@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "source": "https://trends.google.com/trending/rss",
+  "observed_on": "2026-12-12",
+  "markets": {
+    "US": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=US",
+      "crypto_related": []
+    },
+    "GB": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=GB",
+      "crypto_related": []
+    },
+    "CA": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=CA",
+      "crypto_related": []
+    },
+    "AU": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=AU",
+      "crypto_related": []
+    },
+    "ZA": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=ZA",
+      "crypto_related": []
+    },
+    "IN": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=IN",
+      "crypto_related": []
+    },
+    "NG": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=NG",
+      "crypto_related": []
+    },
+    "KE": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=KE",
+      "crypto_related": []
+    },
+    "DE": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=DE",
+      "crypto_related": []
+    },
+    "FR": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=FR",
+      "crypto_related": []
+    },
+    "BR": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=BR",
+      "crypto_related": []
+    },
+    "SG": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=SG",
+      "crypto_related": []
+    }
+  }
+}
