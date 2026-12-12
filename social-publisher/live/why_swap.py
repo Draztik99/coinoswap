@@ -172,7 +172,7 @@ def caption(index, day=None, platform="facebook", *, format_version=CAPTION_FORM
             +f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
     if format_version >= 6 and platform in ('facebook','instagram','telegram'):
         from campaign_hashtags import apply_hashtags
-        return apply_hashtags(text, 'why-swap', ticker=ticker)
+        return apply_hashtags(text, 'why-swap', ticker=ticker, platform=platform, day=day)
     return text
 
 def pinned_caption(data, index, day):
