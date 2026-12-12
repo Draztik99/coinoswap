@@ -97,7 +97,9 @@ def check_source(series, audit, png, now):
             age=now-datetime.fromisoformat(c['quote_updated_at'])
             if not timedelta(seconds=-60)<=age<=timedelta(minutes=15):
                 raise Block('Weekly Gainers quote expired')
-    return make_caption(audit['caption'])
+    from campaign_urls import ticker_from_key
+    ticker = ticker_from_key(audit['coin_key']) if series == 'why-swap' else None
+    return make_caption(audit['caption'], series=series, ticker=ticker)
 
 def prepare(series, now):
     day=now.date().isoformat()
