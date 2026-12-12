@@ -48,6 +48,20 @@ class TelegramSafety(unittest.TestCase):
         self.assertEqual(daily, '#CryptoMarket')
         self.assertFalse({'#BTC','#ETH','#XMR'}.intersection(daily.split()))
 
+    def test_native_clickable_campaign_labels_preserve_target(self):
+        import html
+        from campaign_urls import campaign_url, direct_campaign_url
+        for series,ticker in [('why-swap','XLM'),('daily-rates',None),('weekly-gainers',None)]:
+            for url in (campaign_url('telegram',series,self.now.date(),ticker),
+                        direct_campaign_url('telegram',series,self.now.date(),ticker)):
+                text=p.make_caption('Test campaign\n\n'+url,series=series,ticker=ticker,day=self.now.date())
+                label='Swap for XLM' if ticker else 'https://coinoswap.com'
+                self.assertIn('<a href="'+html.escape(url,quote=True)+'">'+label+'</a>',text)
+                self.assertEqual(text.count('href="'+html.escape(url,quote=True)+'"'),2)
+                self.assertNotIn('\n\n\n',text)
+                self.assertIn('https://x.com/CoinoSwap',text)
+                self.assertIn('https://www.youtube.com/@coinoswap',text)
+
     def test_caption_limit_fails_without_truncation(self):
         with self.assertRaises(p.Block): p.make_caption('a' * 1024)
     def test_same_day_source_verified_by_both_checksums(self):
