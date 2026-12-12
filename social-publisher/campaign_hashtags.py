@@ -84,7 +84,21 @@ def load_evidence(day, directory=None):
                 return []
             if (day-observed).days > 14 or not isinstance(snapshot['records'],list):
                 return []
-            return snapshot['records']
+            records = []
+            for row in snapshot['records']:
+                if not isinstance(row, dict):
+                    continue
+                clean = dict(row)
+                for key in ('posts','performance'):
+                    clean[key] = []
+                    for item in row.get(key, []):
+                        try:
+                            if as_day(item['published_on']) <= observed:
+                                clean[key].append(item)
+                        except (TypeError,ValueError,KeyError):
+                            continue
+                records.append(clean)
+            return records
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             # Do not silently reuse older data after an invalid current snapshot.
             return []
@@ -126,7 +140,7 @@ def evidence_score(row, platform, campaign, ticker, tag, day):
         return None
     if row.get('method') not in ('native_search_sample','public_post_sample'):
         return None
-    samples, accounts, recent, all_posts = set(),set(),0,0
+    samples, accounts, recent, all_posts, good = set(),set(),0,0,0
     for p in row.get('posts',[]):
         try:
             posted = as_day(p['published_on'])
@@ -140,13 +154,12 @@ def evidence_score(row, platform, campaign, ticker, tag, day):
             samples.add(url)
             all_posts += 1
             if p['relevant'] and not p['spam']:
-                accounts.add(account.casefold())
+                accounts.add(account.strip().casefold())
+                good += 1
                 recent += age <= 7
         except (KeyError, TypeError, ValueError):
             continue
     # A minimum independent sample and recent activity are mandatory.
-    good = sum(1 for p in row.get('posts',[]) if isinstance(p,dict) and p.get('url') in samples and p.get('relevant') is True and p.get('spam') is False)
-    good = min(good,all_posts)
     if len(accounts)<3 or recent<2 or all_posts<3 or good/all_posts<0.8:
         return None
     popularity=min(1,len(accounts)/10)
