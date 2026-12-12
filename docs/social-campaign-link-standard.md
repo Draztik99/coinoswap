@@ -22,11 +22,12 @@ Owner instruction, 12 December 2026.
 ## X Why Swap caption
 
 1. Why swap Full Asset Name ($TICKER) on CoinoSwap?
-2. Four approved feature lines with check marks.
-3. Rotating approved CTA.
-4. Current asset's mapped campaign link.
-5. #CoinoSwap where length permits.
-6. Verified previous Why Swap X post URL alone, without the words "Previous Why Swap:" or another heading above the current artwork. Omit this URL when no eligible previous post exists.
+2. Short asset-specific technology or use-case introduction, rotated deterministically.
+3. Four approved feature lines with check marks.
+4. Rotating approved CTA, shortened if necessary on X.
+5. Current asset's mapped campaign link.
+6. #CoinoSwap where length permits.
+7. Verified previous Why Swap X post URL alone, without the words "Previous Why Swap:" or another heading above the current artwork. Omit this URL when no eligible previous post exists.
 
 The attached artwork is always the current asset's approved artwork. Do not introduce a caption label that implies it belongs to an earlier post. Preserve the verified related-post URL and the existing weighted-length guard. Regression tests must verify the label is absent and the related URL remains the final caption element.
 
@@ -39,3 +40,11 @@ Use one of the following five CTAs in order, one per weekly publication, consist
 3. Which of this week's Top 5 Gainers would you swap for?
 4. Swap into this week's Top 5 Gainers.
 5. Explore this week's Top 5 Gainers on CoinoSwap.
+
+## Caption spacing (all social campaigns)
+
+- Use exactly one empty line between distinct content sections: headline, asset intro (Why Swap), prices/ranking/features, market commentary, CTA, campaign link, hashtags and related X post URL where applicable.
+- Keep individual price, ranking and feature rows adjacent with one newline; do not insert blank lines between each row. Market analysis may use separate paragraphs for readability.
+- Preserve platform-specific footers and limits. Do not add literal HTML or Markdown to plain-text social captions. Do not alter the mapped or tracked destinations to change spacing.
+- New Why Swap caption format 6 uses two concise technology/use-case introductions per queued asset, selected deterministically from the SAST date. Previous manifest formats retain their original wording. On X, shorten optional CTA and headline suffix before dropping any mandatory asset introduction, feature line or link.
+- Weekly Top Gainers format 5 separates its CTA, link and hashtags across platforms. Preserve previous manifest format handling.
