@@ -195,7 +195,6 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
     heartbeat_version=hashlib.sha256(Path(__file__).with_name('heartbeat.js').read_bytes()).hexdigest()[:16]
     page = page.replace("</body>", '<script src="/assets/heartbeat.js?v='+heartbeat_version+'" defer></script></body>', 1)
     if private_ui:
-        page = page.replace("Selected-period link clicks", "Native post link clicks · excluding private X", 1).replace("Post link CTR", "Native post link CTR", 1)
         marker = '</article></section>\n<section id="insights" data-view-group="diagnostics">'
         if page.count(marker) != 1:
             raise ValueError("unexpected traffic section template")

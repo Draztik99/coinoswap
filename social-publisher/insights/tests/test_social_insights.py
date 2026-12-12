@@ -15,4 +15,12 @@ class InsightsTests(unittest.TestCase):
         self.assertNotIn('id="si-follower-tile"',html)
         self.assertNotIn('Completed swaps from social',html)
         self.assertNotIn('Website traffic</div>',html)
+    def test_outbound_scope_and_unavailable_labels(self):
+        html=render(posts=[],now=datetime.fromisoformat('2026-12-12T19:00:00+02:00'))
+        self.assertIn('Native post link clicks · excluding X',html)
+        self.assertIn('Post link CTR · excluding X',html)
+        self.assertIn('N/A means no usable count, not zero',html)
+        self.assertNotIn('body[data-hide-unavailable="true"] .link-platforms b[data-missing="true"]',html)
+        for platform in ('facebook','instagram','linkedin','telegram'):
+            self.assertIn('id="link-'+platform+'-value">N/A</b>',html)
 if __name__=='__main__':unittest.main()
