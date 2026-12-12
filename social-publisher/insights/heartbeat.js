@@ -561,6 +561,7 @@ async function refresh(){
  }catch(_){healthUnavailable();status.textContent="Refresh unavailable · last values retained";status.className="hb-warn";updateHeader("warning","Heartbeat unavailable");}
  finally{busy=false;}
 }
+if(Array.isArray(insightRows))renderLinkedinPostClicks(insightRows);
 refresh();setInterval(refresh,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 if(typeof window!=="undefined"){window.addEventListener("pageshow",refresh);window.addEventListener("online",refresh);}
 })();
