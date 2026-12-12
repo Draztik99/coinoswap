@@ -167,9 +167,13 @@ def caption(index, day=None, platform="facebook", *, format_version=CAPTION_FORM
     cta_platform="facebook" if platform=="linkedin" else platform
     action=(f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
             else select_cta(day,cta_platform,"why-swap")+"\n\n👉 "+(campaign_url(platform,"why-swap",day,ticker) if format_version>=5 else "https://www.coinoswap.com/"))
-    return (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
+    text = (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
             +"\n".join("✅ "+line for line in features(ticker,day,platform))
             +f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
+    if format_version >= 6 and platform in ('facebook','instagram','telegram'):
+        from campaign_hashtags import apply_hashtags
+        return apply_hashtags(text, 'why-swap', ticker=ticker)
+    return text
 
 def pinned_caption(data, index, day):
     # Historical immutable manifests must remain valid for receipt reconciliation.
