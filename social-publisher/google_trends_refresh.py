@@ -201,6 +201,8 @@ def main():
             raise ValueError('Google Trends evidence exceeds size limit')
     except (ValueError, TypeError):
         print('Google Trends RSS unavailable; no snapshot written, no retry or paid API use.')
+        if args.probe:
+            raise SystemExit(1)
         return
     if not args.probe:
         ROOT.mkdir(parents=True, exist_ok=True)
