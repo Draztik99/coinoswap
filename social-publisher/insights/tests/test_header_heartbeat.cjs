@@ -88,8 +88,8 @@ test('feed unavailable marks collection status unverified',async()=>{const ids=a
 
 test('Telegram subscriber count is a distinct live channel metric',async()=>{const ids=await run({telegram:true});assert.equal(ids['tg-subscriber-tile'].hidden,false);assert.equal(ids['tg-subscribers'].textContent,'344');assert.match(ids['tg-subscriber-status'].textContent,/Observed/);});
 
-test('Buffer channel aggregates refresh without a dashboard rebuild',async()=>{const ids=await run({buffer:true});assert.match(ids['buffer-card-instagram'].fields['[data-buffer-values]'].textContent,/11.11%/);assert.equal(ids['buffer-row-instagram'].cells[4].textContent,'0');assert.equal(ids['buffer-row-instagram'].cells[6].textContent,'N/A');});
-test('Older Buffer observation cannot replace a newer build value',async()=>{const ids=await run({buffer:true,newerBuffer:true});assert.equal(ids['buffer-card-instagram'].fields['[data-buffer-values]'].textContent,'Build value');});
+test('Buffer channel aggregates refresh without a dashboard rebuild',async()=>{const ids=await run({buffer:true});assert.equal(ids['buffer-row-instagram'].cells[5].textContent,'11.11%');assert.equal(ids['buffer-row-instagram'].cells[4].textContent,'0');assert.equal(ids['buffer-row-instagram'].cells[6].textContent,'N/A');});
+test('Older Buffer observation cannot replace a newer build value',async()=>{const ids=await run({buffer:true,newerBuffer:true});assert.equal(ids['buffer-row-instagram'].cells[5].textContent,'Build value');});
 
 test('newer feed coverage uses reconciled post inventory',async()=>{const ids=await run({account:true});assert.equal(ids.coverage.textContent,'1 / 1');});
 
@@ -139,3 +139,25 @@ test('newer X observations replace stale per-field stamps, preserve valid zero a
 
 test('fully measured X budget exhaustion is not a collector outage',async()=>{const ids=await run({fullBudget:true});assert.equal(ids["health-x"].textContent,"Budget-limited sample");assert.match(ids["hb-x"].textContent,/Budget checked:/);});
 test('Facebook token failure has an actionable label',async()=>{const ids=await run({facebookAuth:true});assert.equal(ids["health-facebook"].textContent,"Reauthorization required");});
+
+test('layout switches persist, reset, hide disabled tracker and leave core health intact',()=>{
+ const events={},storage={},el=(id)=>({dataset:{viewToggle:id},checked:true,addEventListener(k,v){events[id+':'+k]=v;},closest(){return {hidden:false};}});
+ const controls=['publishing','tracked-clicks','diagnostics'].map(el);
+ const targets=Object.fromEntries(controls.map(c=>[c.dataset.viewToggle,{dataset:{}}]));
+ const links=Object.fromEntries(controls.map(c=>[c.dataset.viewToggle,{hidden:false}]));
+ const unavailable=el('unavailable'),reset=el('reset');
+ const ids={'dashboard-view-settings':{querySelectorAll:()=>controls},'view-hide-unavailable':unavailable,'view-reset':reset};
+ const document={body:{dataset:{}},getElementById:k=>ids[k]||null,querySelectorAll:s=>{const k=s.match(/(?:data-view-group="|href="#)([^"]+)"/)?.[1];return k?(s.startsWith('#')?[links[k]]:[targets[k]]):[];}};
+ const localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v};
+ vm.runInNewContext(script,{document,localStorage});
+ assert.equal(targets['tracked-clicks'].dataset.viewHidden,'true');
+ assert.equal(targets.diagnostics.dataset.viewHidden,'true');
+ assert.equal(targets.publishing.dataset.viewHidden,'false');
+ assert.equal(document.body.dataset.hideUnavailable,'true');
+ controls[0].checked=false;events['publishing:change']();
+ assert.equal(targets.publishing.dataset.viewHidden,'true');assert.equal(links.publishing.hidden,true);
+ unavailable.checked=false;events['unavailable:change']();
+ vm.runInNewContext(script,{document,localStorage});
+ assert.equal(controls[0].checked,false);assert.equal(document.body.dataset.hideUnavailable,'false');
+ events['reset:click']();assert.equal(controls[0].checked,true);assert.equal(document.body.dataset.hideUnavailable,'true');
+});
