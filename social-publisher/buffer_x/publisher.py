@@ -118,8 +118,8 @@ def x_caption(series,audit,context,now):
         link=audit['related_post_url']
         if not re.fullmatch(r'https://x\.com/CoinoSwap/status/[0-9]{1,25}',link):
             raise Block('Invalid related X post URL')
-        # Link the verified previous Why Swap post in the public X caption.
-        related='\n\nPrevious Why Swap: '+link
+        # Keep the verified previous-post URL unlabeled: X renders the current artwork below it.
+        related='\n\n'+link
     url=campaign_url('x',series,now.date(),audit.get('ticker'))
     footer='\n\n'+cta+'\n\n'+url+'\n\n#CoinoSwap'
     text=body+footer+related
