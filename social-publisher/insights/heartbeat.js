@@ -50,11 +50,52 @@ let insightRows=null;
 const period=document.getElementById("si-period"),channel=document.getElementById("si-channel");
 function siText(id,text){const el=document.getElementById(id);if(el)el.textContent=text;}
 function siDate(d){const parts=Object.fromEntries(sastISO.formatToParts(d).map(p=>[p.type,p.value]));return parts.year+"-"+parts.month+"-"+parts.day;}
-function siWindow(){
- const today=siDate(new Date()),end=new Date(today+"T00:00:00Z"),start=new Date(end);
- if(period?.value==="mtd")start.setUTCDate(1);else start.setUTCDate(start.getUTCDate()-(period?.value==="7"?6:29));
- return [start.toISOString().slice(0,10),today];
+// Calendar arithmetic uses UTC date-only values, with today's date derived in SAST.
+const siFrom=document.getElementById("si-from"),siTo=document.getElementById("si-to"),siCustom=document.getElementById("si-custom"),siApply=document.getElementById("si-apply"),siError=document.getElementById("si-range-error");
+let customRange=null;
+const dateISO=d=>d.toISOString().slice(0,10);
+const dayShift=(day,n)=>dateISO(new Date(Date.parse(day+"T00:00:00Z")+n*86400000));
+function validDate(day){return /^\d{4}-\d{2}-\d{2}$/.test(day||"")&&Number.isFinite(Date.parse(day+"T00:00:00Z"))&&dateISO(new Date(day+"T00:00:00Z"))===day;}
+function resolvePeriod(value,today,custom,earliest){
+ const d=new Date(today+"T00:00:00Z"),y=d.getUTCFullYear(),m=d.getUTCMonth(),q=m-m%3;
+ const first=(year,month)=>dateISO(new Date(Date.UTC(year,month,1)));
+ if(["1","7","14","30","60","90","180","365"].includes(value))return [dayShift(today,1-Number(value)),today];
+ switch(value){
+ case "yesterday":return [dayShift(today,-1),dayShift(today,-1)];
+ case "wtd":return [dayShift(today,-((d.getUTCDay()+6)%7)),today];
+ case "mtd":return [first(y,m),today];
+ case "last-month":return [first(y,m-1),dayShift(first(y,m),-1)];
+ case "qtd":return [first(y,q),today];
+ case "last-quarter":return [first(y,q-3),dayShift(first(y,q),-1)];
+ case "ytd":return [first(y,0),today];
+ case "last-year":return [first(y-1,0),dayShift(first(y,0),-1)];
+ case "all":return [validDate(earliest)&&earliest<=today?earliest:today,today];
+ case "custom":if(custom&&validDate(custom[0])&&validDate(custom[1])&&custom[0]>= "2000-01-01"&&custom[0]<=custom[1]&&custom[1]<=today)return custom.slice();break;
+ }
+ return [dayShift(today,-29),today];
 }
+function siWindow(){
+ const today=siDate(new Date());
+ const history=(insightRows||[]).map(p=>p.date_sast).filter(validDate);
+ const [start,end]=resolvePeriod(period?.value||"30",today,customRange,history.sort()[0]);
+ if(period?.dataset){period.dataset.start=start;period.dataset.end=end;}
+ return [start,end];
+}
+function updatePeriodControls(){
+ const today=siDate(new Date());
+ if(siFrom)siFrom.max=today;if(siTo)siTo.max=today;
+ if(siCustom)siCustom.hidden=period?.value!=="custom";
+ if(period?.value==="custom"&&!customRange){
+  customRange=resolvePeriod("30",today);
+  if(siFrom)siFrom.value=customRange[0];if(siTo)siTo.value=customRange[1];
+ }
+ if(siError)siError.hidden=true;
+}
+function refreshPeriod(){
+ siWindow();renderInsights();renderXAccount();
+ if(typeof CustomEvent==="function")document.dispatchEvent(new CustomEvent("coinoswap-period-change"));
+}
+
 const exposureFields={facebook:"views",instagram:"views",telegram:"views",linkedin:"impressions",x:"impressions"};
 function exposureValue(p){const field=exposureFields[p.platform];return field==="impressions"?p.impressions:p.metrics?.views;}
 function exposureLabel(p){const v=exposureValue(p),unit=exposureFields[p.platform],observed=Date.parse(p.metric_observed_at?.impressions||p.collected_at_sast);if(integer(v)){const stale=p.platform==="x"&&Number.isFinite(observed)&&Date.now()-observed>=48*3600000;return fmt(v)+" "+(v===1?unit.slice(0,-1):unit)+(stale?" · Old sample":"");}return Date.now()-Date.parse(p.published_at_sast)<(p.platform==="linkedin"?48:24)*3600000?"Pending":"Unavailable";}
@@ -87,7 +128,7 @@ function renderInsights(){
  const priorStart=new Date(priorEnd);priorStart.setUTCDate(priorStart.getUTCDate()-Math.round((Date.parse(end)-Date.parse(start))/86400000));
  const previous=insightRows.filter(p=>p.date_sast>=priorStart.toISOString().slice(0,10)&&p.date_sast<=priorEnd.toISOString().slice(0,10)&&(channel.value==="all"||p.platform===channel.value));
  
- siText("si-period-label",start+" – "+end+" · SAST");siText("si-posts",fmt(rows.length));siText("si-posts-note",previous.length?"Previous cohort: "+fmt(previous.length)+" verified posts":"Previous cohort: no verified records");
+ siText("si-period-label",start+" – "+end+" · SAST");siText("si-posts",fmt(rows.length));siText("si-posts-note",period.value==="all"?"All verified history · no preceding cohort":previous.length?"Previous cohort: "+fmt(previous.length)+" verified posts":"Previous cohort: no verified records");
  for(const k of ["reactions","comments","link_clicks"]){const m=siSum(rows,k),id="si-"+k.replace("_","-");siText(id,fmt(m.value));siText(id+"-note",siNote(m));}
  const exposure=exposureSummary(rows,channel.value);siText("si-exposure-label",exposure.label);siText("si-impressions",exposure.value);siText("si-impressions-note",exposure.note);
  const engagement=siRatio(rows,p=>{const r=siMetric(p,"reactions"),c=siMetric(p,"comments");return r===null||c===null?null:r+c;});
@@ -99,7 +140,20 @@ function renderInsights(){
  siBreakdown("si-link-platforms",platforms.filter(p=>channel.value==="all"||channel.value===p).map(p=>[labels[p],siSum(rows.filter(r=>r.platform===p),"link_clicks")]));
  siBreakdown("si-link-series",[["Daily Rates","daily_rates"],["Why Swap","why_swap"],["Weekly Top Gainers","weekly_gainers"]].map(([label,k])=>[label,siSum(rows.filter(r=>r.campaign_key===k),"link_clicks")]));
 }
-if(period&&channel){period.addEventListener("change",()=>{renderInsights();renderXAccount();});channel.addEventListener("change",()=>{renderInsights();renderXAccount();});try{const initial=JSON.parse(document.getElementById("social-insights").dataset.posts);if(Array.isArray(initial)){insightRows=initial;renderInsights();}}catch(_){/* Wait for the verified live feed. */}}
+if(period&&channel){
+ updatePeriodControls();siWindow();
+ period.addEventListener("change",()=>{updatePeriodControls();refreshPeriod();});
+ channel.addEventListener("change",refreshPeriod);
+ siApply?.addEventListener("click",()=>{
+  const start=siFrom?.value,end=siTo?.value,today=siDate(new Date());
+  if(!validDate(start)||!validDate(end)||start<"2000-01-01"||start>end||end>today){
+   if(siError){siError.textContent="Choose valid dates, with From on or before To and no future dates.";siError.hidden=false;}
+   return;
+  }
+  customRange=[start,end];if(siError)siError.hidden=true;refreshPeriod();
+ });
+ try{const initial=JSON.parse(document.getElementById("social-insights").dataset.posts);if(Array.isArray(initial)){insightRows=initial;renderInsights();}}catch(_){/* Wait for the verified live feed. */}
+}
 
 
 let xAccountState=null;
