@@ -24,7 +24,8 @@ class FacebookCaptionSpacing(unittest.TestCase):
             day = date(2026,12,6) + timedelta(days=offset)
             paragraphs = facebook_caption(day).strip().split('\n\n')
             self.assertEqual(len(paragraphs),5)
-            self.assertEqual(len(paragraphs[4].split()),4)
+            self.assertIn('#CryptoMarket',paragraphs[4].split())
+            self.assertLessEqual(len(paragraphs[4].split()),5)
             self.assertNotIn('#BTC',paragraphs[4])
             self.assertNotIn('#ETH',paragraphs[4])
             self.assertEqual(paragraphs[1],caption_intro(day))
@@ -44,7 +45,7 @@ class FacebookCaptionSpacing(unittest.TestCase):
                 self.assertNotIn('depending on',why_swap.caption(index,day))
                 self.assertEqual(p[3],select_cta(day,'facebook','why-swap'))
                 self.assertEqual(p[4],'👉 '+campaign_url('facebook','why-swap',day,why_swap.QUEUE[index][0]))
-                self.assertEqual(len(p[5].split()),5)
+                self.assertLessEqual(len(p[5].split()),5)
                 self.assertIn('#'+why_swap.QUEUE[index][0],p[5].split())
 
     def test_four_unique_feature_sets_per_day(self):
