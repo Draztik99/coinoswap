@@ -22,11 +22,12 @@ Owner instruction, 12 December 2026.
 ## X Why Swap caption
 
 1. Why swap Full Asset Name ($TICKER) on CoinoSwap?
-2. Four approved feature lines with check marks.
-3. Rotating approved CTA.
-4. Current asset's mapped campaign link.
-5. #CoinoSwap where length permits.
-6. Verified previous Why Swap X post URL alone, without the words "Previous Why Swap:" or another heading above the current artwork. Omit this URL when no eligible previous post exists.
+2. Short asset-specific technology or use-case introduction, rotated deterministically.
+3. Four approved feature lines with check marks.
+4. Rotating approved CTA, shortened if necessary on X.
+5. Current asset's mapped campaign link.
+6. #CoinoSwap where length permits.
+7. Verified previous Why Swap X post URL alone, without the words "Previous Why Swap:" or another heading above the current artwork. Omit this URL when no eligible previous post exists.
 
 The attached artwork is always the current asset's approved artwork. Do not introduce a caption label that implies it belongs to an earlier post. Preserve the verified related-post URL and the existing weighted-length guard. Regression tests must verify the label is absent and the related URL remains the final caption element.
 
@@ -39,3 +40,28 @@ Use one of the following five CTAs in order, one per weekly publication, consist
 3. Which of this week's Top 5 Gainers would you swap for?
 4. Swap into this week's Top 5 Gainers.
 5. Explore this week's Top 5 Gainers on CoinoSwap.
+
+## Caption spacing (all social campaigns)
+
+- Use exactly one empty line between distinct content sections: headline, asset intro (Why Swap), prices/ranking/features, market commentary, CTA, campaign link, hashtags and related X post URL where applicable.
+- Keep individual price, ranking and feature rows adjacent with one newline; do not insert blank lines between each row. Market analysis may use separate paragraphs for readability.
+- Preserve platform-specific footers and limits. Do not add literal HTML or Markdown to plain-text social captions. Do not alter the mapped or tracked destinations to change spacing.
+- New Why Swap caption format 6 uses two concise technology/use-case introductions per queued asset, selected deterministically from the SAST date. Previous manifest formats retain their original wording. On X, shorten optional CTA and headline suffix before dropping any mandatory asset introduction, feature line or link.
+- Weekly Top Gainers format 5 separates its CTA, link and hashtags across platforms. Preserve previous manifest format handling.
+
+## Hashtag policy and future templates (owner instruction)
+
+- All existing and future campaign templates must follow the clean section spacing rules above. Facebook, Instagram and Telegram use at most five relevant hashtags; fewer are required when evidence is insufficient. Use the featured asset ticker plus its relevant use case or technology tags. Never mix unrelated or competing asset hashtags (for example #XLM with #ETH). For multi-asset daily market coverage use general market hashtags rather than mixing asset tags. For single-asset market coverage use only that asset's tags.
+- Weekly Top Gainers is the sole exception: use up to five hashtags for the actual ranked assets; no unrelated coins. All other future campaigns must use only one featured asset's tags or general topical tags. Require dated, platform-specific usage evidence for optional topic tags. The candidate list is not a popularity ranking. With no verified evidence, use only the featured ticker (or a general market topic for broad market coverage). Never add unrelated popular tags.
+- X: use asset cashtags such as $XLM, $BTC and $KAS; at most one hashtag (typically #CoinoSwap), or none if needed for the character limit. The related Why Swap URL remains unlabeled.
+- Preserve the social footer on Telegram and tracked destinations on all platforms. Do not use a new template without these constraints and equivalent regression tests.
+
+## Evidence-based hashtag selection
+
+The shared selector ranks only asset-relevant candidates with dated public or native-platform post samples. Minimum three distinct non-spam relevant accounts, at least two relevant posts in the past seven days, and at least 80% relevant non-spam samples over 30 days. Normalize duplicate posts; require direct source URLs. Optional comparable own-post engagement is a tie-break, not causal attribution. No competitor tags or arbitrary trend padding.
+
+Evidence snapshots: docs/hashtag-evidence/YYYY-MM-DD.json, schema 1, effective_from matching filename and observed_on strictly earlier. Immutable append-only snapshots; no backdating or rewriting historical selections. The selector rejects evidence older than 14 days. Each record uses platform, campaign (why-swap or daily-rates), asset (ticker or empty string for general market), tag, method (native_search_sample or public_post_sample), and posts containing url, account, published_on, relevant and spam. Optional performance samples include URL, source GitHub evidence URL, campaign, metric (views or reach), exposure, interactions, age_hours, published_on and group (with or without). Require at least three comparable posts per group at 20–28 hours. No inferred or fabricated observations.
+
+CoinGecko: daily independent no-post workflow fetches /search/trending, saves observed-on market snapshot under docs/hashtag-market/. Only prior-day snapshots up to two days old are used. Category matches provide a maximum 5% supplemental score only for already socially evidenced tags. Trending assets never add unrelated hashtags or override Why Swap scheduling. No new paid API or publishing-time HTTP call; unavailable public endpoint is nonblocking. CoinGecko search interest is not social hashtag popularity.
+
+Scoring: 35% independent-account usage, 30% recent activity, 20% sample quality, 15% comparable owned-post engagement when available (renormalized if absent). CoinGecko is a small additional 5% blend. Weekly gainers use actual ranked tickers only, at most five. X retains 0–1 hashtag and cashtags. No unsourced trend claims.

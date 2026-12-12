@@ -61,7 +61,37 @@ def _historical_caption(index, day=None, platform="facebook"):
             f"{action}\n\n"
             f"#{ticker} #CoinoSwap #CryptoSwap")
 
-CAPTION_FORMAT_VERSION = 5
+CAPTION_FORMAT_VERSION = 6
+# Short, deterministic asset-specific hooks; preserve the original QUEUE copy for historical manifests.
+ASSET_INTROS = {
+    "SOL": ("Built for fast on-chain apps.", "Smart contracts at scale."),
+    "TAO": ("Decentralized AI networks.", "AI powered by open networks."),
+    "LYX": ("Digital identity on-chain.", "Built for digital ownership."),
+    "ZEC": ("Privacy through cryptography.", "Shielded payment options."),
+    "XLM": ("Low-cost cross-border payments.", "Built for global transfers."),
+    "GRAM": ("Formerly Toncoin (TON), native to TON.", "Formerly Toncoin (TON), powers TON apps."),
+    "DGB": ("Multi-algorithm proof-of-work.", "Built for digital payments."),
+    "KAS": ("Proof-of-work meets blockDAG.", "A blockDAG-based network."),
+    "BDX": ("Privacy-first digital tools.", "Privacy-focused blockchain."),
+    "TRX": ("Built for on-chain transfers.", "Powering smart contracts."),
+    "USDC": ("A US dollar stablecoin.", "Dollar-linked digital money."),
+    "USDT": ("Tether for dollar-linked transfers.", "Dollar-linked digital transfers."),
+    "DCR": ("Hybrid PoW and PoS consensus.", "On-chain community governance."),
+    "LTC": ("Built for everyday payments.", "Proof-of-work digital money."),
+    "ARRR": ("Shielded digital payments.", "Privacy-focused digital cash."),
+    "ALGO": ("Pure proof-of-stake consensus.", "Proof-of-stake smart contracts."),
+    "DOGE": ("Community-driven digital money.", "Proof-of-work digital cash."),
+    "NEAR": ("A sharded smart contract chain.", "Built for decentralized apps."),
+    "CC": ("Built for on-chain finance.", "Privacy-aware financial apps."),
+}
+
+def asset_intro(ticker, day=None):
+    if day is None: day = date(2026, 12, 8)
+    if isinstance(day, str): day = date.fromisoformat(day)
+    if isinstance(day, datetime): day = day.date()
+    variants = ASSET_INTROS[ticker]
+    return variants[day.toordinal() % len(variants)]
+
 from campaign_urls import campaign_url
 
 def _v3_features(ticker, compact=False):
@@ -131,14 +161,19 @@ def features(ticker, day=None, platform="facebook", compact=False):
         )
     return tuple(pool[i] for i in group)
 
-def caption(index, day=None, platform="facebook", *, format_version=5):
+def caption(index, day=None, platform="facebook", *, format_version=CAPTION_FORMAT_VERSION):
     ticker,name,hook=QUEUE[index]
+    if format_version >= 6: hook = asset_intro(ticker, day)
     cta_platform="facebook" if platform=="linkedin" else platform
     action=(f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
             else select_cta(day,cta_platform,"why-swap")+"\n\n👉 "+(campaign_url(platform,"why-swap",day,ticker) if format_version>=5 else "https://www.coinoswap.com/"))
-    return (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
+    text = (f"Why swap {name} (${ticker}) on CoinoSwap? ⚡\n\n{hook}\n\n"
             +"\n".join("✅ "+line for line in features(ticker,day,platform))
             +f"\n\n{action}\n\n#{ticker} #CoinoSwap #CryptoSwap")
+    if format_version >= 6 and platform in ('facebook','instagram','telegram'):
+        from campaign_hashtags import apply_hashtags
+        return apply_hashtags(text, 'why-swap', ticker=ticker, platform=platform, day=day)
+    return text
 
 def pinned_caption(data, index, day):
     # Historical immutable manifests must remain valid for receipt reconciliation.
@@ -149,7 +184,7 @@ def pinned_caption(data, index, day):
         return _historical_caption(index, day)
     if version == 3:
         return _v3_caption(index, day)
-    if version in (4,CAPTION_FORMAT_VERSION):
+    if version in (4,5,CAPTION_FORMAT_VERSION):
         return caption(index, day, format_version=version)
     raise Block("unknown Why Swap caption format")
 

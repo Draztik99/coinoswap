@@ -26,13 +26,17 @@ CAPTION_INTROS=(
 def caption_intro(day):
     return CAPTION_INTROS[day.toordinal() % len(CAPTION_INTROS)]
 
-def facebook_caption(day):
+def facebook_caption(day, *, format_version=4):
     """Keep the introduction, rotating CTA and website as separate paragraphs."""
-    return (f"Your {day.day} {day.strftime('%B')} crypto price check 📊\n"
+    text = (f"Your {day.day} {day.strftime('%B')} crypto price check 📊\n"
             "$BTC, $ETH and $XMR.\n\n"
             f"{caption_intro(day)}\n\n"
             f"{select_cta(day, 'facebook', 'daily-rates')}\n\n"
             f"👉 {campaign_url('facebook','daily-rates',day)}\n\n")
+    if format_version >= 4:
+        from campaign_hashtags import apply_hashtags
+        return apply_hashtags(text, 'daily-rates', platform='facebook', day=day)
+    return text
 
 SESSION=requests.Session()
 SESSION.headers.update({'User-Agent':'CoinoSwap-Daily-Rates/1.0'})
@@ -233,7 +237,7 @@ def main():
                 'target_sast':target.isoformat(timespec='seconds'),'coins':audits,
                 'experiment':{'slot_sast':f'{slot_for_date(now.date())[0]:02}:{slot_for_date(now.date())[1]:02}', 'week_start_sast':(now.date()-timedelta(days=now.weekday())).isoformat(), 'eligible':not emergency, 'mode':'MANUAL_RECOVERY' if emergency else 'RANDOMIZED'},
                 'image':{'filename':img.name,'sha256':image_hash,'width':OUTPUT_SIZE[0],'height':OUTPUT_SIZE[1]},
-                'display_prices':strings,'caption':text,'caption_format_version':3,
+                'display_prices':strings,'caption':text,'caption_format_version':4,
                 'cta_text':select_cta(now.date(),'facebook','daily-rates')}
         if auto_recovery:
             record['recovery_trigger']='AUTOMATIC_FRESH_RETRY'

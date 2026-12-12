@@ -30,6 +30,24 @@ class TelegramSafety(unittest.TestCase):
         self.assertIn('&lt;BTC&gt; &amp; ETH', text)
         for _, url in p.FOOTER_LINKS:
             self.assertEqual(text.count('href="' + url + '"'), 1)
+    def test_hashtag_campaign_policy(self):
+        import re
+        for ticker in p.ASSET_TOPICS:
+            tags = p.telegram_hashtags('why-swap', ticker=ticker).split()
+            self.assertEqual(tags, ['#'+ticker])
+            self.assertIn('#'+ticker, tags)
+            competing = {'#'+t for t in p.ASSET_TOPICS if t != ticker}
+            self.assertFalse(competing.intersection(tags))
+        caption = p.make_caption('Why swap XLM?\n\n#ETH #BTC #XLM', series='why-swap', ticker='XLM')
+        self.assertNotIn('#ETH', caption)
+        self.assertNotIn('#BTC', caption)
+        self.assertEqual(len(re.findall(r'#[A-Za-z0-9_]+', caption)), 1)
+        weekly = p.telegram_hashtags('weekly-gainers', ranked_assets=('XLM','ETH','BTC','SOL','KAS','XMR'))
+        self.assertEqual(weekly, '#XLM #ETH #BTC #SOL #KAS')
+        daily = p.telegram_hashtags('daily-rates')
+        self.assertEqual(daily, '#CryptoMarket')
+        self.assertFalse({'#BTC','#ETH','#XMR'}.intersection(daily.split()))
+
     def test_caption_limit_fails_without_truncation(self):
         with self.assertRaises(p.Block): p.make_caption('a' * 1024)
     def test_same_day_source_verified_by_both_checksums(self):
