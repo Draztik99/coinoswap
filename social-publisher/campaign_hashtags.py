@@ -7,8 +7,9 @@ from statistics import median
 from urllib.parse import urlsplit
 
 EVIDENCE_DIR = Path(__file__).resolve().parents[1] / 'docs' / 'hashtag-evidence'
-PLATFORMS = {'facebook', 'instagram', 'telegram'}
-HOSTS = {'facebook': {'facebook.com','www.facebook.com','m.facebook.com'},
+PLATFORMS = {'facebook', 'instagram', 'telegram', 'linkedin'}
+HOSTS = {'linkedin': {'linkedin.com','www.linkedin.com'},
+         'facebook': {'facebook.com','www.facebook.com','m.facebook.com'},
          'instagram': {'instagram.com','www.instagram.com'},
          'telegram': {'t.me','telegram.me'}}
 ASSET_TOPICS = {
@@ -52,6 +53,8 @@ def direct_post(platform, value):
             return False
         if platform == 'telegram':
             return bool(re.fullmatch(r'/(?:s/)?[A-Za-z0-9_]+/[0-9]+/?',u.path))
+        if platform == 'linkedin':
+            return bool(re.fullmatch(r'/feed/update/urn:li:(?:activity|ugcPost|share):[0-9]+/?',u.path) or re.fullmatch(r'/posts/[^/]+/?',u.path))
         if platform == 'instagram':
             return bool(re.fullmatch(r'/(?:p|reel)/[A-Za-z0-9_-]+/?',u.path))
         return bool(re.search(r'/posts/|/videos/|/reel/|/share/|/permalink/',u.path) or
