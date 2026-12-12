@@ -54,11 +54,16 @@ export class LinkTrackerStore{
   }
   if(u.pathname==="/report"&&req.method==="GET"){
    const period=u.searchParams.get("period")||"30";
-   if(!["7","30","mtd"].includes(period))return json({error:"bad_period"},400);
-   const start=period==="mtd"?day.slice(0,7)+"-01":sastDay(now-(Number(period)-1)*DAY);
-   const rows=[...this.sql.exec("SELECT platform,series,SUM(n) AS clicks FROM clicks WHERE day BETWEEN ? AND ? GROUP BY platform,series ORDER BY platform,series",start,day)];
-   const capped_days=[...this.sql.exec("SELECT COUNT(*) AS n FROM daily WHERE day BETWEEN ? AND ? AND n>=2000",start,day)][0]?.n||0;
-   return json({schema:1,period,start,end:day,generated_at:new Date(now).toISOString(),rows,capped_days});
+   if(!["7","30","mtd","custom"].includes(period))return json({error:"bad_period"},400);
+   const valid=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+"T00:00:00Z"))&&new Date(d+"T00:00:00Z").toISOString().slice(0,10)===d;
+   const start=period==="custom"?u.searchParams.get("start"):period==="mtd"?day.slice(0,7)+"-01":sastDay(now-(Number(period)-1)*DAY);
+   const end=period==="custom"?u.searchParams.get("end"):day;
+   if(!valid(start)||!valid(end)||start<"2000-01-01"||start>end||end>day)return json({error:"bad_range"},400);
+   const cutoff=sastDay(now-90*DAY),coverage_start=start<cutoff?cutoff:start;
+   const available=end>=coverage_start;
+   const rows=available?[...this.sql.exec("SELECT platform,series,SUM(n) AS clicks FROM clicks WHERE day BETWEEN ? AND ? GROUP BY platform,series ORDER BY platform,series",coverage_start,end)]:[];
+   const capped_days=available?([...this.sql.exec("SELECT COUNT(*) AS n FROM daily WHERE day BETWEEN ? AND ? AND n>=2000",coverage_start,end)][0]?.n||0):0;
+   return json({schema:1,period,start,end,coverage_start:available?coverage_start:null,coverage_end:available?end:null,retention_limited:start<cutoff,generated_at:new Date(now).toISOString(),rows,capped_days});
   }
   return json({error:"not_found"},404);
  }
