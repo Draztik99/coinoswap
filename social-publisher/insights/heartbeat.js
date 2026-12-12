@@ -16,6 +16,44 @@ if(menuButton&&menuNav&&menuLabel){
   window.addEventListener("hashchange",markActive);markActive();
  }
 }
+// Presentation preferences are local only and never affect data collection.
+function initDashboardView(){
+ const settings=document.getElementById("dashboard-view-settings");
+ if(!settings)return;
+ const key="coinoswap.dashboard.view.v1";
+ const switches=[...settings.querySelectorAll("[data-view-toggle]")];
+ const unavailable=document.getElementById("view-hide-unavailable");
+ const reset=document.getElementById("view-reset");
+ let saved={};
+ try{const raw=JSON.parse(localStorage.getItem(key)||"{}");if(raw&&typeof raw==="object"&&!Array.isArray(raw))saved=raw;}catch{}
+ const groups=new Map();
+ for(const control of switches){
+  const id=control.dataset.viewToggle;
+  const targets=[...document.querySelectorAll('[data-view-group="'+id+'"]')];
+  const wrapper=control.closest("[data-view-control]");
+  if(!targets.length){if(wrapper)wrapper.hidden=true;continue;}
+  const defaultOn=id!=="diagnostics"&&(id!=="tracked-clicks"||targets.some(el=>!!el.dataset.enabled));
+  groups.set(id,{control,targets,defaultOn});
+ }
+ function apply(){
+  const hide=typeof saved.hideUnavailable==="boolean"?saved.hideUnavailable:true;
+  if(unavailable)unavailable.checked=hide;
+  document.body.dataset.hideUnavailable=String(hide);
+  for(const [id,{control,targets,defaultOn}] of groups){
+   const visible=typeof saved[id]==="boolean"?saved[id]:defaultOn;
+   control.checked=visible;
+   for(const target of targets)target.dataset.viewHidden=String(!visible);
+   for(const link of document.querySelectorAll('#dashboard-navigation a[href="#'+id+'"]'))link.hidden=!visible;
+  }
+ }
+ function persistView(){try{localStorage.setItem(key,JSON.stringify(saved));}catch{}}
+ for(const [id,{control}] of groups)control.addEventListener("change",()=>{saved[id]=control.checked;persistView();apply();});
+ unavailable?.addEventListener("change",()=>{saved.hideUnavailable=unavailable.checked;persistView();apply();});
+ reset?.addEventListener("click",()=>{saved={};persistView();apply();});
+ apply();
+}
+initDashboardView();
+
 const url="https://raw.githubusercontent.com/Draztik99/coinoswap/dashboard-heartbeat/heartbeat.json";
 const platforms=["facebook","instagram","telegram","linkedin","x"];
 const colors=[["#367cf5","#e9498d","#22b5dd","#7aa6e8","#979ba2"],["#f5b942","#d99128","#7960d8","#737d88"],["#e9ae43","#545a65"]];
@@ -134,6 +172,7 @@ function renderInsights(){
  const engagement=siRatio(rows,p=>{const r=siMetric(p,"reactions"),c=siMetric(p,"comments");return r===null||c===null?null:r+c;});
  siText("si-engagement",engagement.value===null?"N/A":engagement.value.toFixed(2)+"%");siText("si-engagement-note","(Reactions + comments) / impressions · "+siNote(engagement)+(engagement.available?"":" · Comparable impressions unavailable"));
  const linkMeasured=siSum(rows,"link_clicks").available>0,breakdowns=document.getElementById("link-breakdowns"),empty=document.getElementById("link-empty");if(breakdowns)breakdowns.hidden=!linkMeasured;if(empty)empty.hidden=linkMeasured;
+ for(const id of ["native-link-metrics","native-link-details"]){const tile=document.getElementById(id);if(tile)tile.dataset.viewEmpty=String(!linkMeasured);}
  const ctr=siRatio(rows,p=>siMetric(p,"link_clicks"));
  siText("si-ctr",ctr.value===null?"N/A":ctr.value.toFixed(2)+"%");siText("si-ctr-note","Matching link clicks and impressions · "+siNote(ctr));
  const labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"};
@@ -318,6 +357,7 @@ function renderAudience(d){
   const fallback=p==="x"?{count:d.x_account?.profile?.metrics?.followers_count,at:d.x_account?.profile?.at}:p==="telegram"?{count:d.telegram_account?.subscribers,at:d.telegram_account?.at}:null;
   const v=a?.latest||fallback,at=Date.parse(v?.at),valid=integer(v?.count)&&Number.isFinite(at)&&at<=Date.now()+60000;
   if(valid&&at>=(audienceSeen[p]||0)){
+   const tile=document.getElementById("audience-"+p);if(tile)tile.dataset.viewEmpty="false";
    audienceSeen[p]=at;el.textContent=fmt(v.count);
    const g=a?.growth_30,known=Number.isSafeInteger(g);
    siText("audience-growth-"+p,known?"30-day growth: "+(g>0?"+":"")+g.toLocaleString("en-ZA"):"30-day growth: awaiting history");
@@ -340,19 +380,13 @@ function renderBufferSummaries(d){
  for(const p of ["instagram","linkedin"]){
   const s=d.buffer_summaries?.[p],at=Date.parse(s?.collected_at),start=Date.parse(s?.start+"T00:00:00Z"),end=Date.parse(s?.end+"T00:00:00Z");
   if(s?.platform!==p||!Number.isFinite(at)||at>Date.now()+60000||!Number.isFinite(start)||end-start!==29*86400000||!integer(s.metrics?.postCount))continue;
-  const card=document.getElementById("buffer-card-"+p),row=document.getElementById("buffer-row-"+p);
-  const renderedAt=Date.parse(card?.dataset?.observedAt||"");
+  const row=document.getElementById("buffer-row-"+p);
+  const renderedAt=Date.parse(row?.dataset?.observedAt||"");
   if(at<(bufferSeen[p]||0)||(Number.isFinite(renderedAt)&&at<renderedAt))continue;
   bufferSeen[p]=at;
   const m=s.metrics,period=s.start+" – "+s.end,observed=date(s.collected_at);
   const format=k=>k==="engagementRate"?(typeof m[k]==="number"&&Number.isFinite(m[k])&&m[k]>=0&&m[k]<=1e12?m[k].toFixed(2)+"%":"N/A"):fmt(m[k]);
-  if(card){
-   const values=[["Engagement","engagementRate"],["Reactions","reactions"],["Comments","comments"]].map(([label,k])=>[label,format(k)]).filter(x=>x[1]!=="N/A").map(([label,v])=>label+" "+v);
-   const fields=[["[data-buffer-period]",period],["[data-buffer-values]",values.join(" · ")||"Engagement not supplied"],["[data-buffer-updated]","Updated: "+observed+(Date.now()-at>36*3600000?" · retained / stale":"")]];
-   for(const [selector,value] of fields){const el=card.querySelector(selector);if(el)el.textContent=value;}
-   card.dataset.observedAt=s.collected_at;
-  }
-  if(row){const vals=[p==="instagram"?"Instagram":"LinkedIn",period,...["postCount","reactions","comments","engagementRate","impressions","reach","views"].map(format),observed];row.querySelectorAll("td").forEach((el,i)=>{if(i<vals.length)el.textContent=vals[i];});}
+  if(row){if(row.dataset)row.dataset.observedAt=s.collected_at;const vals=[p==="instagram"?"Instagram":"LinkedIn",period,...["postCount","reactions","comments","engagementRate","impressions","reach","views"].map(format),observed];row.querySelectorAll("td").forEach((el,i)=>{if(i<vals.length)el.textContent=vals[i];});}
  }
 }
 

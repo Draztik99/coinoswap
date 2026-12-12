@@ -74,6 +74,9 @@ class CloudflareDeployTests(unittest.TestCase):
         self.assertNotIn("PRIVATE_TOKEN_NEVER_EXPORTED",csv_data)
         html=(self.out/"index.html").read_text()
         self.assertIn("Download post report",html)
+        self.assertEqual(html.count("Buffer channel totals — full 30-day provider report"),1)
+        self.assertNotIn('id="buffer-card-instagram"',html)
+        self.assertIn('data-view-group="provider-totals"',html)
         from dashboard import LOGO_SOURCE
         self.assertEqual((self.out/"assets/coinoswap-logo.png").read_bytes(),LOGO_SOURCE.read_bytes())
         self.assertIn('src="assets/coinoswap-logo.png"',html)
