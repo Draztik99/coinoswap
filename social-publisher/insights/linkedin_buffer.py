@@ -98,7 +98,8 @@ def snapshot(r,post,now):
     if not observed or not isinstance(raw,list) or not raw: return None
     stamp=datetime.fromisoformat(observed.replace('Z','+00:00'))
     if stamp.utcoffset() is None or stamp>now+timedelta(minutes=1): raise AnalyticsError('Invalid LinkedIn metrics timestamp')
-    mapping={'reach':'reach','views':'views','reactions':'reactions','likes':'likes','comments':'comments','shares':'shares','saves':'saves','impressions':'impressions','reposts':'reposts','clicks':'clicks'}
+    mapping={'reach':'reach','views':'views','reactions':'reactions','likes':'likes','comments':'comments','shares':'shares','saves':'saves','impressions':'impressions','reposts':'reposts','clicks':'clicks',
+             'linkClicks':'link_clicks'}
     extra={k:None for k in ('impressions','reposts','clicks')}
     for item in raw:
         k=mapping.get(item.get('type'))

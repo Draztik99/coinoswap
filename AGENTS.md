@@ -1,5 +1,9 @@
 # Repository operating instructions
 
+## Social link clicks
+
+For social analytics, campaign links or dashboard work, follow [the owner’s click measurement decision](docs/social-analytics/outgoing-link-measurement.md) and [issue #123](https://github.com/Draztik99/coinoswap/issues/123). Measure outbound clicks reported on the social platforms using the current CoinoSwap URLs. Preserve direct destinations, UTM values, publishing schedules, history and API limits. Do not introduce a redirect, new branded domain or shortener to obtain click counts. Report coverage across all five channels, distinguish missing from zero, and keep private X counts out of public feeds and exports.
+
 ## Facebook authentication — mandatory
 
 Before any Facebook token repair, read [the authoritative Meta recovery runbook](docs/direct-social/META_TOKEN_RECOVERY.md). The owner explicitly forbids repeating the blocked Graph API Explorer user-token authorization/Page selection route on the restricted account. Preserve direct Meta, use the existing Business Suite/Business Settings asset route first, and stop if the CoinoSwap Facebook Page is not assigned. Do not create a replacement app, switch to Buffer/Metricool, or request the owner repeat known failed procedures. Only resume after legitimate Page access has been confirmed. Never expose credentials or publish test/duplicate posts. This applies to all agents, automation maintenance and future chats working in this repository.

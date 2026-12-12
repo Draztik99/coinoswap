@@ -101,7 +101,8 @@ def snapshot(row, post, now):
     # original values in raw_metrics, but show unconfirmed zero values as N/A.
     if observed and isinstance(raw, list):
         mapping = {'views': 'views', 'reach': 'reach', 'reactions': 'likes',
-                   'comments': 'comments', 'shares': 'shares', 'saves': 'saves', 'likes': 'likes'}
+                   'comments': 'comments', 'shares': 'shares', 'saves': 'saves', 'likes': 'likes',
+                   'linkClicks': 'link_clicks'}
         for item in raw:
             if item.get('type') not in mapping or item.get('unit') != 'count':
                 continue

@@ -159,6 +159,28 @@ function siBreakdown(id,groups){
  for(const [name,m] of groups){const row=document.createElement("div"),label=document.createElement("span"),bar=document.createElement("div"),fill=document.createElement("div"),num=document.createElement("strong");
  label.textContent=name;bar.className="track";fill.className="fill";fill.style.width=100*(m.value??0)/max+"%";bar.append(fill);num.textContent=fmt(m.value);num.title=siNote(m);row.append(label,bar,num);el.append(row);}
 }
+// The private X script owns its own tile. Never copy owner data into post rows,
+// sums, the public heartbeat or the CSV.
+function renderLinkCoverage(rows,start,end){
+ const descriptions={
+  facebook:["Meta · single CoinoSwap link","No verified link breakdown"],
+  instagram:["Instagram · post link clicks","No post link count supplied by Instagram via Buffer"],
+  linkedin:["LinkedIn · post link clicks","No post link count supplied by LinkedIn via Buffer"],
+  telegram:["Telegram · post link clicks","Telegram reports views and reactions here, without link counts"]
+ };
+ siText("link-period",start+" – "+end+" · Change filters");
+ for(const platform of platforms){
+  const tile=document.getElementById("link-"+platform);
+  if(!tile)continue;
+  tile.hidden=channel.value!=="all"&&channel.value!==platform;
+  if(tile.hidden||platform==="x")continue;
+  const counts=siSum(rows.filter(p=>p.platform===platform),"link_clicks");
+  const value=document.getElementById("link-"+platform+"-value");
+  if(value){value.textContent=fmt(counts.value);value.dataset.missing=String(counts.value===null);}
+  siText("link-"+platform+"-note",counts.total?siNote(counts):"No posts in this period");
+  siText("link-"+platform+"-source",counts.total?descriptions[platform][counts.available?0:1]:"");
+ }
+}
 function renderInsights(){
  if(!insightRows||!period||!channel)return;
  const [start,end]=siWindow(),rows=insightRows.filter(p=>p.date_sast>=start&&p.date_sast<=end&&(channel.value==="all"||p.platform===channel.value));
@@ -171,12 +193,12 @@ function renderInsights(){
  const exposure=exposureSummary(rows,channel.value);siText("si-exposure-label",exposure.label);siText("si-impressions",exposure.value);siText("si-impressions-note",exposure.note);
  const engagement=siRatio(rows,p=>{const r=siMetric(p,"reactions"),c=siMetric(p,"comments");return r===null||c===null?null:r+c;});
  siText("si-engagement",engagement.value===null?"N/A":engagement.value.toFixed(2)+"%");siText("si-engagement-note","(Reactions + comments) / impressions · "+siNote(engagement)+(engagement.available?"":" · Comparable impressions unavailable"));
- const linkMeasured=siSum(rows,"link_clicks").available>0,breakdowns=document.getElementById("link-breakdowns"),empty=document.getElementById("link-empty");if(breakdowns)breakdowns.hidden=!linkMeasured;if(empty)empty.hidden=linkMeasured;
+ const linkMeasured=siSum(rows,"link_clicks").available>0,breakdowns=document.getElementById("link-breakdowns");
+ if(breakdowns)breakdowns.hidden=!linkMeasured;
  for(const id of ["native-link-metrics","native-link-details"]){const tile=document.getElementById(id);if(tile)tile.dataset.viewEmpty=String(!linkMeasured);}
  const ctr=siRatio(rows,p=>siMetric(p,"link_clicks"));
  siText("si-ctr",ctr.value===null?"N/A":ctr.value.toFixed(2)+"%");siText("si-ctr-note","Matching link clicks and impressions · "+siNote(ctr));
- const labels={facebook:"Facebook",instagram:"Instagram",telegram:"Telegram",linkedin:"LinkedIn",x:"X"};
- siBreakdown("si-link-platforms",platforms.filter(p=>channel.value==="all"||channel.value===p).map(p=>[labels[p],siSum(rows.filter(r=>r.platform===p),"link_clicks")]));
+ renderLinkCoverage(rows,start,end);
  siBreakdown("si-link-series",[["Daily Rates","daily_rates"],["Why Swap","why_swap"],["Weekly Top Gainers","weekly_gainers"]].map(([label,k])=>[label,siSum(rows.filter(r=>r.campaign_key===k),"link_clicks")]));
 }
 if(period&&channel){

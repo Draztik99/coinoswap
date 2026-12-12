@@ -1,5 +1,7 @@
 # CoinoSwap Social Analytics — operational sources (7 December 2026)
 
+See [the social platform link click decision](outgoing-link-measurement.md) before changing outbound metrics or campaign URLs.
+
 ## Active providers
 
 - Facebook: Meta Graph API GET-only metrics for verified Page receipts.
@@ -23,5 +25,5 @@ All measurements must be tied to verified publication identities. Missing, unsup
 
 - Native post link metrics and independent redirect counts are different measurements; do not sum them. The tracker records only eligible navigations on issued tracker URLs, never backfills earlier direct links, and does not verify website arrivals or swaps.
 - The private X owner collector may attribute the single approved production X tracker URL to CoinoSwap, with strict route, asset, date, and host validation. Any additional or conflicting URL remains unattributable. No extra X API calls or new credentials are required.
-- Facebook reauthorization and replacement Page migration remain isolated in PR #110. Its tracker activation must be coordinated with the successful Page cutover; do not change Facebook credentials, publication routes or historical records during this analytics audit.
+- Facebook reauthorization and replacement Page migration remain isolated in PR #110. A Page cutover does not authorize tracker activation. Preserve publication routes and historical records.
 - Existing audience authorization limitations are not post-metric failures: Instagram/LinkedIn manual observations are retained and labelled, not represented as current automated counts.

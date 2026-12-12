@@ -4,20 +4,20 @@ Owner instruction, 12 December 2026.
 
 ## Campaign links
 
-- Use recognizable official CoinoSwap branding in public links. The target format is https://www.coinoswap.com/ with campaign-specific parameters. Never expose workers.dev URLs after verified branded tracking cutover.
-- Preserve independent click counting, platform/campaign/date/asset attribution, UTM parameters, and historical receipts. Do not silently bypass the tracker by replacing tracked links with direct UTM URLs. X does not support arbitrary hyperlink display text in ordinary captions. Where supported, display the official domain as hyperlink text with the verified tracking URL as target.
+- Keep the existing direct https://www.coinoswap.com/ campaign URLs. Measure social platform link clicks using the [outgoing click policy](social-analytics/outgoing-link-measurement.md). Do not add a branded redirect, Worker URL or shortener for analytics.
+- Preserve platform, campaign, date and asset parameters, swap destinations, historical receipts and previously issued links. Keep prior redirect reports separate from social platform measurements.
 - Daily Rates and Weekly Top Gainers resolve to the homepage with UTMs. Example: https://www.coinoswap.com/?utm_source=x&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261211
 - Why Swap must preserve the asset-specific mapping from social-publisher/campaign_urls.py, including target asset and network, USDT/TRON source, sell=500, amount=500, direction=direct, and ticker/date UTM content. Example: https://www.coinoswap.com/?to=kas&toNetwork=kas&from=usdt&fromNetwork=trx&sell=500&amount=500&direction=direct&utm_source=x&utm_medium=social&utm_campaign=why_swap&utm_content=kas_20261211
 - Preserve special network mappings including GRAM/TON and USDC and USDT/Ethereum. Never generate ChatGPT attribution.
-- Verify actual redirect destination, independent tracking event and rendering across platforms and campaigns before changing production routing. Existing tracker remains unchanged until a safe branded route is verified.
+- Leave the independent tracker disabled for new public links. A missing social metric is not permission to change the destination.
 
 ## Public-facing hyperlink text (all campaigns and platforms)
 
 - All non-Why Swap campaign website CTAs must display only `https://coinoswap.com` (or the equivalent native display `coinoswap.com`), while linking to the verified campaign tracking destination.
-- Why Swap website CTAs must display `Swap for TICKER` (e.g. Swap for XLM, Swap for KAS, Swap for SOL), linked to the verified asset-specific tracked URL. Use the current asset ticker; preserve the approved mapping and the separate previous-post URL on X.
+- Why Swap website CTAs must display `Swap for TICKER` (e.g. Swap for XLM, Swap for KAS, Swap for SOL), linked to the verified asset-specific CoinoSwap URL. Use the current asset ticker; preserve the approved mapping and the separate previous-post URL on X.
 - Where native custom link text is supported (e.g. Telegram text_link entities or HTML anchors), implement actual clickable anchors and verify the stored/published destination. Do not publish literal Markdown or HTML to plain-text platforms.
-- X standard posts and other plain-text-only captions cannot hide arbitrary URLs under custom anchor text. Use a plain CTA and a verified short CoinoSwap-branded tracking URL as the closest supported fallback; X controls the visible URL. Instagram captions may not offer clickable URLs; do not claim that a non-clickable caption CTA is a tracked link. Verify supported native link surfaces before using them.
-- Never bypass independent tracking, substitute an unrelated destination, or publish a fake hyperlink to achieve the visual format. Do not claim the branded route is active until DNS, redirect, attribution and platform rendering are verified.
+- X standard posts and other plain-text-only captions cannot hide arbitrary URLs under custom anchor text. Use a plain CTA and the existing direct CoinoSwap URL; X controls the visible URL. Instagram captions may not offer clickable URLs; do not claim that a non-clickable caption CTA is a tracked link. Verify supported native link surfaces before using them.
+- Do not substitute an unrelated destination or publish a fake hyperlink to achieve the visual format.
 
 ## X Why Swap caption
 
@@ -74,7 +74,7 @@ Each output is effective the following SAST day. Duplicate links count once. Own
 
 ## Cross-platform final rendering
 
-LinkedIn uses the same evidence-gated hashtag selector, with LinkedIn-specific post evidence only. Telegram uses native clickable text for mapped campaign URLs: `Swap for TICKER` for Why Swap and `https://coinoswap.com` for other campaigns; preserve the tracked target and the existing social footer. Plain-text platforms cannot conceal arbitrary URLs; existing tracker destinations remain in use pending the owner-deferred branded cutover. Instagram continues to identify its bio link and copyable campaign URL without promising a clickable caption URL. All five platforms preserve their independent publication paths, artwork, analytics and scheduling.
+LinkedIn uses the same evidence-gated hashtag selector, with LinkedIn-specific post evidence only. Telegram uses native clickable text for mapped campaign URLs: `Swap for TICKER` for Why Swap and `https://coinoswap.com` for other campaigns; preserve the mapped destination and the existing social footer. Plain-text platforms cannot conceal arbitrary URLs; keep the existing direct URLs. Instagram continues to identify its bio link and copyable campaign URL without promising a clickable caption URL. All five platforms preserve their independent publication paths, artwork, analytics and scheduling.
 
 Why Swap format 7 adds a plain `Swap for TICKER:` label next to the actual mapped URL on Facebook and LinkedIn; X uses the same label within its length guard, and Instagram uses a plain asset CTA plus its existing bio/copy instruction. Historical caption formats remain supported. Telegram alone uses native hidden anchor targets. The branded URL change remains deferred.
 
