@@ -7,7 +7,7 @@ from pathlib import Path
 from datetime import date, timedelta
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from campaign_hashtags import campaign_hashtags, apply_hashtags, load_evidence, market_signal, google_trends_signal
+from campaign_hashtags import campaign_hashtags, apply_hashtags, load_evidence, market_signal, google_trends_signal, broad_hashtag_decision, BROAD_START
 from hashtag_market_refresh import snapshot
 from google_trends_refresh import parse_feed, snapshot as trends_snapshot, feed_url, MARKETS
 
@@ -20,7 +20,7 @@ def sample(tag='CrossBorderPayments', platform='telegram', asset='XLM', n=5):
 class EvidenceTests(unittest.TestCase):
     def test_fallback_not_padding(self):
         self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,evidence=[],market={'CryptoPayments'}),'#XLM')
-        self.assertEqual(campaign_hashtags('daily-rates',day=DAY,evidence=[]),'#CryptoMarket')
+        self.assertEqual(campaign_hashtags('daily-rates',day=BROAD_START,evidence=[],market=set(),google_trends={}),'#CryptoMarket')
         self.assertEqual(campaign_hashtags('weekly-gainers',ranked_assets=('XLM','ETH','KAS','SOL','BTC','XMR')),'#XLM #ETH #KAS #SOL #BTC')
     def test_rank_only_eligible_platform_and_asset(self):
         rows=[sample(),sample('CryptoPayments',n=3),sample('Stellar',asset='ETH'),sample('ETH')]
@@ -104,3 +104,35 @@ class EvidenceTests(unittest.TestCase):
     def test_legacy_tag_removal(self):
         text=apply_hashtags('Why swap $XLM?\n\n#ETH #BTC', 'why-swap',ticker='XLM',day=DAY,evidence=[])
         self.assertEqual(text,'Why swap $XLM?\n\n#XLM')
+
+class BroadHashtagsTests(unittest.TestCase):
+    def test_only_recurring_broad_posts_explore(self):
+        for i in range(12):
+            d=BROAD_START+timedelta(days=i)
+            signals={'Crypto','CryptoPrices','MarketUpdate','ETH','Solana','YieldFarming'}
+            self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=d,evidence=[],market=signals,google_trends=signals),'#XLM')
+            self.assertEqual(campaign_hashtags('daily-rates',ticker='XMR',platform='telegram',day=d,evidence=[],market=signals,google_trends=signals),'#XMR')
+            self.assertEqual(campaign_hashtags('weekly-gainers',ranked_assets=['BTC','ETH'],platform='telegram',day=d,evidence=[],market=signals,google_trends=signals),'#BTC #ETH')
+            self.assertEqual(campaign_hashtags('daily-rates',platform='x',day=d,evidence=[],market=signals,google_trends=signals),'#CoinoSwap')
+
+    def test_baseline_and_rotating_trials_with_no_data(self):
+        got=[broad_hashtag_decision('facebook',BROAD_START+timedelta(days=i),[],set(),{}) for i in range(12)]
+        self.assertEqual([got[i] for i in (0,4,8)],[(None,'baseline')]*3)
+        self.assertEqual([got[i][0] for i in (1,5,9)],['Crypto','CryptoPrices','MarketUpdate'])
+        self.assertTrue(all(got[i][1]=='contextual_trial' for i in (1,5,9)))
+        self.assertEqual(got[2],(None,'baseline'))
+
+    def test_search_signals_can_suggest_broad_tags_without_social_samples(self):
+        d=BROAD_START+timedelta(days=2)
+        self.assertEqual(broad_hashtag_decision('facebook',d,[],{'Crypto'},{}),('Crypto','coingecko_market_interest'))
+        self.assertEqual(broad_hashtag_decision('facebook',d,[],set(),{'CryptoPrices':.9}),('CryptoPrices','google_search_interest'))
+        self.assertEqual(broad_hashtag_decision('facebook',d,[],{'ETH','YieldFarming'},{'Bitcoin':1,'AI':1}),(None,'baseline'))
+        self.assertEqual(campaign_hashtags('daily-rates',day=d,evidence=[],market={'Crypto'},google_trends={'CryptoPrices':1}),'#CryptoMarket #CryptoPrices')
+
+    def test_coingecko_covered_coin_can_suggest_crypto_not_asset_hashtag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            record=snapshot({'coins':[{'item':{'id':'bitcoin','name':'Bitcoin','symbol':'BTC'}}],'categories':[{'name':'Yield Farming'}]},'2026-12-17')
+            (root/'2026-12-17.json').write_text(json.dumps(record))
+            self.assertEqual(market_signal(DAY,root),{'Crypto'})
+            self.assertFalse(market_signal(DAY+timedelta(days=3),root))
