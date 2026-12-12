@@ -35,7 +35,7 @@ def facebook_caption(day, *, format_version=4):
             f"👉 {campaign_url('facebook','daily-rates',day)}\n\n")
     if format_version >= 4:
         from campaign_hashtags import apply_hashtags
-        return apply_hashtags(text, 'daily-rates')
+        return apply_hashtags(text, 'daily-rates', platform='facebook', day=day)
     return text
 
 SESSION=requests.Session()
