@@ -1,0 +1,75 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-12",
+  "checked_at_sast": "2026-12-12T14:15:57+02:00",
+  "target_sast": "2026-12-12T14:18:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47661.62,
+      "coinmarketcap": {
+        "usd": 47661.61890105184,
+        "updated_sast": "2026-12-12T14:15:03+02:00",
+        "age_seconds": 47.3
+      },
+      "kraken": {
+        "usd": 47653.4,
+        "updated_sast": "2026-12-12T14:15:44+02:00",
+        "age_seconds": 5.9
+      },
+      "deviation_pct": 0.01724,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1464.08,
+      "coinmarketcap": {
+        "usd": 1464.07712194387,
+        "updated_sast": "2026-12-12T14:15:03+02:00",
+        "age_seconds": 47.3
+      },
+      "kraken": {
+        "usd": 1463.59,
+        "updated_sast": "2026-12-12T14:15:46+02:00",
+        "age_seconds": 3.7
+      },
+      "deviation_pct": 0.03327,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 334.87,
+      "coinmarketcap": {
+        "usd": 334.8673926687802,
+        "updated_sast": "2026-12-12T14:15:03+02:00",
+        "age_seconds": 47.3
+      },
+      "kraken": {
+        "usd": 333.42,
+        "updated_sast": "2026-12-12T14:15:41+02:00",
+        "age_seconds": 9.4
+      },
+      "deviation_pct": 0.43223,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "14:00",
+    "week_start_sast": "2026-12-07",
+    "eligible": false,
+    "mode": "MANUAL_RECOVERY"
+  },
+  "image": {
+    "filename": "2026-12-12.png",
+    "sha256": "70404fde645bfcf28ec27dc9827a3c13e69bdfd3562fcdef2f404fcfe7d573d2",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$47,661.62",
+    "ETH": "$1,464.08",
+    "XMR": "$334.87"
+  },
+  "caption": "Your 12 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nA simpler way to check the market before you swap.\n\nSkip the exchange hopping.\nFind your swap options together on CoinoSwap.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261212\n\n",
+  "caption_format_version": 3,
+  "cta_text": "Skip the exchange hopping.\nFind your swap options together on CoinoSwap.",
+  "recovery_trigger": "AUTOMATIC_FRESH_RETRY"
+}
