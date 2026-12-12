@@ -3,6 +3,8 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+import unicodedata
 from html import unescape
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
@@ -16,8 +18,9 @@ SOURCE = BASE_URL
 ROOT = Path(__file__).resolve().parents[1] / 'docs' / 'hashtag-google-trends'
 # CoinoSwap's established audience/partner markets, sampled independently once daily.
 MARKETS = ('US', 'GB', 'CA', 'AU', 'ZA', 'IN', 'NG', 'KE', 'DE', 'FR', 'BR', 'SG')
-MAX_BYTES = 300_000
-MAX_ITEMS_PER_MARKET = 20
+MAX_BYTES = 2_000_000
+MAX_ITEMS_PER_MARKET = 500  # safety ceiling, not a top-20 filter
+MAX_MATCHES_PER_MARKET = 50
 MAX_RECORD_BYTES = 500_000
 
 ASSET_ALIASES = {
@@ -31,7 +34,12 @@ ASSET_ALIASES = {
     'DOGE': ('dogecoin', 'doge'), 'NEAR': ('near protocol', 'near'),
     'CC': ('canton network', 'canton coin'),
 }
-CRYPTO_CONTEXT = re.compile(r'\b(?:crypto(?:currency)?|blockchain|coin|token|wallet|defi|web3|digital asset|altcoin|trading|trader|price|market|swap|airdrop|bitcoin|ethereum|monero|solana|litecoin|dogecoin|tether|stablecoin)\b', re.I)
+# Specific terminology, including the main languages of configured markets.
+# Generic "market", "price", "coin", "wallet" alone are not crypto evidence.
+CRYPTO_CONTEXT = re.compile(r'\b(?:crypto(?:currency|currencies|s)?|cryptomonnaies?|kryptow[aä]hrungen?|krypto|criptomoedas?|criptomonedas?|blockchains?|defi|web\s?3|digital assets?|actifs num[eé]riques|ativos digitais|activos digitales|altcoins?|stablecoins?|bitcoin|ethereum|monero|solana|litecoin|dogecoin|tokeni[sz]ation)\b|क्रिप्टो|बिटकॉइन|एथेरियम|加密货币|加密貨幣|比特币|比特幣', re.I)
+PRICE_CONTEXT = re.compile(r'\b(?:prices?|quotes?|kurs[e]?|preis[e]?|cours|cotations?|prix|pre[cç]os?|cota[cç][aã]o|precios?|cotizaci[oó]n|valor)\b|कीमत|भाव|价格|價格', re.I)
+MARKET_CONTEXT = re.compile(r'\b(?:market|markets|mercado|march[eé]|markt)\b',re.I)
+NEWS_CONTEXT = re.compile(r'\b(?:news|updates?|today|latest|nachrichten|aktuell|actualit[eé]s|not[ií]cias|noticias|hoy|heute|hoje|aujourd.hui)\b',re.I)
 TECH_TERMS = {
     'Crypto': r'\bcrypto(?:currency)?\b',
     'CryptoMarket': r'\b(?:crypto(?:currency)? market|crypto prices|cryptocurrency prices)\b',
@@ -48,39 +56,58 @@ TECH_TERMS = {
     'OnChainFinance': r'\bon[- ]chain finance\b', 'Tokenization': r'\btokeni[sz]ation\b',
 }
 ASSET_PRIMARY_TAG = {ticker: tags[0] for ticker, tags in ASSET_TOPICS.items()}
-AMBIGUOUS_ALIASES = {'stellar', 'tron'}
+AMBIGUOUS_ALIASES = {'stellar', 'tron', 'ether', 'tether'}
+# Only these unambiguous tickers may use price context without a crypto keyword.
+PRICE_TICKERS = {'BTC','ETH','XMR'}
+COVERED_ASSETS = {'BTC','ETH','XMR'}
+LOCAL_ASSET_NAMES = {'BTC': ('बिटकॉइन','比特币','比特幣'), 'ETH': ('एथेरियम','以太坊'), 'XMR': ('门罗币','門羅幣')}
 
 def _has_term(text, term):
-    return re.search(r'(?<![A-Za-z0-9])' + re.escape(term) + r'(?![A-Za-z0-9])', text, re.I) is not None
+    return re.search(r'(?<!\w)' + re.escape(term) + r'(?!\w)', text, re.I) is not None
 
 def classify_query(title):
-    """Return only defensibly crypto-related tracked assets and topic terms."""
-    text = unescape(re.sub(r'<[^>]*>', ' ', str(title or '')))
+    """Use query text only, never unrelated article headlines or generic prices."""
+    text = unicodedata.normalize('NFKC', unescape(re.sub(r'<[^>]*>', ' ', str(title or ''))))
     if not text or len(text) > 500:
         return (), ()
+    crypto = bool(CRYPTO_CONTEXT.search(text))
+    price = bool(PRICE_CONTEXT.search(text))
     assets = []
     for ticker, aliases in ASSET_ALIASES.items():
-        found_full_name = any(_has_term(text, alias) and
-                              (alias.casefold() not in AMBIGUOUS_ALIASES or CRYPTO_CONTEXT.search(text))
-                              for alias in aliases if len(alias) > 4)
-        found_ticker = any(_has_term(text, alias) for alias in aliases if len(alias) <= 4)
-        if found_full_name or (found_ticker and CRYPTO_CONTEXT.search(text)):
+        found = any(name in text for name in LOCAL_ASSET_NAMES.get(ticker, ()))
+        for alias in aliases:
+            if not _has_term(text, alias):
+                continue
+            if alias.casefold() == ticker.casefold() or len(alias) <= 4 or alias == 'near':
+                if crypto or (ticker in PRICE_TICKERS and price) or _has_term(text, '$'+alias):
+                    found = True
+            elif alias.casefold() not in AMBIGUOUS_ALIASES or crypto:
+                found = True
+        if found:
             assets.append(ticker)
     topics = [tag for tag, pattern in TECH_TERMS.items() if re.search(pattern, text, re.I)]
-    if not assets and not (topics and CRYPTO_CONTEXT.search(text)):
+    if not assets and not crypto:
         return (), ()
+    # Broad crypto-only suggestions: no automatic competing asset hashtags.
+    # Explicit crypto vocabulary or a covered asset supplies general interest;
+    # price/news tags require the corresponding query wording.
+    broad = crypto and not assets or bool(COVERED_ASSETS.intersection(assets))
+    if broad:
+        topics.extend(('Crypto','CryptoMarket'))
+        if price:
+            topics.append('CryptoPrices')
+        if MARKET_CONTEXT.search(text) and NEWS_CONTEXT.search(text):
+            topics.append('MarketUpdate')
     for ticker in assets:
         primary = ASSET_PRIMARY_TAG.get(ticker)
-        if primary and primary not in topics:
+        if primary:
             topics.append(primary)
-    if CRYPTO_CONTEXT.search(text) and 'CryptoMarket' not in topics:
-        topics.append('CryptoMarket')
     return tuple(sorted(set(assets))), tuple(sorted(set(topics)))
 
 def _local_name(tag):
     return tag.rsplit('}', 1)[-1].split(':')[-1]
 
-def parse_feed(payload, geo):
+def scan_feed(payload, geo):
     if geo not in MARKETS or not isinstance(payload, bytes) or len(payload) > MAX_BYTES:
         raise ValueError('Invalid or oversized RSS feed')
     if b'<!DOCTYPE' in payload.upper() or b'<!ENTITY' in payload.upper():
@@ -88,29 +115,41 @@ def parse_feed(payload, geo):
     root = ET.fromstring(payload)
     if _local_name(root.tag).casefold() != 'rss':
         raise ValueError('Unexpected Google Trends feed format')
-    results = []
-    for source_rank, item in enumerate((node for node in root.iter() if _local_name(node.tag) == 'item'), start=1):
-        if source_rank > MAX_ITEMS_PER_MARKET:
-            break
+    items = [node for node in root.iter() if _local_name(node.tag) == 'item']
+    if not items:
+        raise ValueError('Empty RSS feed: coverage cannot be established')
+    results, seen = [], set()
+    matched = rejected = duplicates = 0
+    for source_rank, item in enumerate(items[:MAX_ITEMS_PER_MARKET], start=1):
         fields = {_local_name(child.tag): (child.text or '').strip() for child in item}
         title = unescape(fields.get('title', '')).strip()
+        identity = unicodedata.normalize('NFKC',title).casefold()
+        if identity in seen:
+            duplicates += 1
+            continue
+        seen.add(identity)
         assets, topics = classify_query(title)
         if not assets and not topics:
+            rejected += 1
+            continue
+        matched += 1
+        if len(results) >= MAX_MATCHES_PER_MARKET:
             continue
         traffic = fields.get('approx_traffic', '')
         if not re.fullmatch(r'\d+(?:\.\d+)?[KMB+]*', traffic, re.I):
             traffic = ''
         results.append({
-            'query': title[:240],
-            'approx_searches': traffic,
-            'published_at': fields.get('pubDate', '')[:80],
-            'query_rank': source_rank,
-            'asset_matches': list(assets),
-            'topic_tags': list(topics),
+            'query': title[:240], 'approx_searches': traffic,
+            'published_at': fields.get('pubDate', '')[:80], 'query_rank': source_rank,
+            'asset_matches': list(assets), 'topic_tags': list(topics),
         })
-        if len(results) >= MAX_ITEMS_PER_MARKET:
-            break
-    return results
+    examined = min(len(items), MAX_ITEMS_PER_MARKET)
+    return results, dict(feed_entries=len(items), examined=examined, matched=matched,
+                         rejected=rejected, duplicates=duplicates,
+                         scan_truncated=examined<len(items), matches_truncated=matched>len(results))
+
+def parse_feed(payload, geo):
+    return scan_feed(payload, geo)[0]
 
 def feed_url(geo):
     if geo not in MARKETS:
@@ -126,11 +165,11 @@ def collect_market(geo, opener=urlopen):
             if final.scheme != 'https' or final.hostname != 'trends.google.com':
                 raise ValueError('Unexpected Google Trends redirect')
             payload = response.read(MAX_BYTES + 1)
-        queries = parse_feed(payload, geo)
-        return {'status': 'ok', 'feed': url, 'crypto_related': queries}
+        queries, coverage = scan_feed(payload, geo)
+        return {'status': 'ok', 'feed': url, 'crypto_related': queries, 'coverage': coverage}
     except (OSError, ValueError, TypeError, ET.ParseError):
         # Per-market failure is retained as a status only; it does not fail publishing.
-        return {'status': 'unavailable', 'feed': url, 'crypto_related': []}
+        return {'status': 'unavailable', 'feed': url, 'crypto_related': [], 'coverage': None}
 
 def snapshot(markets, day):
     valid_day = datetime.strptime(day, '%Y-%m-%d').date().isoformat()
@@ -149,7 +188,8 @@ def main():
     if path.exists():
         print('Daily Google Trends evidence already recorded.')
         return
-    results = {geo: collect_market(geo) for geo in MARKETS}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = dict(zip(MARKETS,pool.map(collect_market,MARKETS)))
     try:
         record = snapshot(results, day)
         encoded = json.dumps(record, indent=2, ensure_ascii=False) + '\n'
@@ -163,7 +203,16 @@ def main():
         out.write(encoded)
     available = sum(result['status'] == 'ok' for result in results.values())
     matched = sum(len(result['crypto_related']) for result in results.values())
-    print(f'Recorded Google Trends search evidence for {available}/{len(MARKETS)} markets ({matched} crypto-related queries); not social hashtag popularity.')
+    for geo,result in results.items():
+        coverage = result.get('coverage')
+        if coverage:
+            print(f"{geo}: examined {coverage['examined']}/{coverage['feed_entries']} queries; "
+                  f"{coverage['matched']} crypto matches, {coverage['rejected']} rejected, "
+                  f"{coverage['duplicates']} duplicates; stored {len(result['crypto_related'])}")
+        else:
+            print(f'{geo}: feed unavailable or empty')
+    scanned = sum((result.get('coverage') or {}).get('examined',0) for result in results.values())
+    print(f'Recorded Google Trends search evidence for {available}/{len(MARKETS)} markets ({scanned} examined, {matched} retained crypto queries); not social hashtag popularity.')
 
 if __name__ == '__main__':
     main()
