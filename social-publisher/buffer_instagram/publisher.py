@@ -74,7 +74,7 @@ def caption_for(audit, series, now, *, context=None):
     from campaign_hashtags import apply_hashtags
     ticker = ticker_from_key(audit['coin_key']) if series == 'why-swap' else select_focus(context['coins']) if series == 'daily-rates' else None
     ranked = tuple(c.get('symbol','') for c in audit.get('coins', [])) if series == 'weekly-gainers' else ()
-    text = apply_hashtags(text, series, ticker=ticker, ranked_assets=ranked)
+    text = apply_hashtags(text, series, ticker=ticker, ranked_assets=ranked, platform='instagram', day=now.date())
     if not text or len(text.encode('utf-16-le')) // 2 > 2200:
         raise Block('Instagram caption exceeds feed limit')
     return text
