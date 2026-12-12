@@ -223,7 +223,7 @@ def market_signal(day, directory=None):
     return set()
 
 def google_trends_signal(day, directory=None):
-    """Google search interest is a small supplemental signal, never hashtag usage."""
+    """Google search interest, never hashtag usage; accept legacy and expanded feeds."""
     day = as_day(day)
     if not day:
         return set()
@@ -245,14 +245,24 @@ def google_trends_signal(day, directory=None):
                     continue
                 if market.get('status') != 'ok':
                     continue
+                coverage = market.get('coverage')
+                # Legacy snapshots only scanned the first 20 entries. Expanded
+                # snapshots retain actual feed coverage; never accept out-of-range ranks.
+                limit = 20
+                if coverage is not None:
+                    if not isinstance(coverage,dict):
+                        continue
+                    limit = coverage.get('examined')
+                    if type(limit) is not int or not 1 <= limit <= 500:
+                        continue
                 successful.append(geo)
                 for item in market.get('crypto_related', []):
                     if not isinstance(item, dict):
                         continue
                     rank = item.get('query_rank')
-                    if type(rank) is not int or not 1 <= rank <= 20:
+                    if type(rank) is not int or not 1 <= rank <= limit:
                         continue
-                    rank_score = (21-rank)/20
+                    rank_score = (limit+1-rank)/limit
                     for tag in item.get('topic_tags', []):
                         if isinstance(tag, str) and TAG.fullmatch(tag):
                             per_market = hits.setdefault(tag, {})
@@ -260,7 +270,7 @@ def google_trends_signal(day, directory=None):
             if not successful:
                 return {}
             # Combine within-feed query rank and cross-market breadth. This is
-            # search interest only; the social evidence gate remains mandatory.
+            # search interest only; asset-specific social evidence stays mandatory.
             return {tag: 0.5*(sum(values.values())/len(values)) + 0.5*(len(values)/len(successful))
                     for tag, values in hits.items()}
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
