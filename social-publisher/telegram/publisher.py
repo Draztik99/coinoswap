@@ -96,15 +96,23 @@ def make_caption(text, *, series=None, ticker=None, ranked_assets=(), day=None):
         raise Block('source caption is missing')
     if series is not None:
         text = apply_hashtags(text, series, ticker=ticker, ranked_assets=ranked_assets, platform='telegram', day=day)
-    # Use the same campaign destination for the Exchange footer, when present.
+    # Preserve the actual tracked destination, using Telegram's native HTML link.
     urls=re.findall(r'https://(?:www\.)?coinoswap\.com/\?[^\s<>]+|https://coinoswap-link-tracker\.[a-z0-9-]+\.workers\.dev/r/(?:telegram)/(?:daily-rates|weekly-gainers|why-swap)/\d{4}-\d{2}-\d{2}(?:/[a-z0-9]{1,12})?',text)
-    footer=FOOTER.replace('https://www.coinoswap.com/',html.escape(urls[0],quote=True),1) if urls else FOOTER
-    caption = html.escape(text.strip()).replace('Fear &amp; Greed:', '<a href="https://alternative.me/crypto/fear-and-greed-index/">Fear &amp; Greed</a>:') + '\n\n' + footer
+    target=urls[0] if urls else None
+    footer=FOOTER.replace('https://www.coinoswap.com/',html.escape(target,quote=True),1) if target else FOOTER
+    visible_text=text.strip()
+    caption=html.escape(visible_text)
+    if target and series is not None:
+        label='Swap for '+str(ticker).upper() if series=='why-swap' else 'https://coinoswap.com'
+        # Replace only the exact campaign URL, never arbitrary external links.
+        caption=caption.replace(html.escape(target), '<a href="'+html.escape(target,quote=True)+'">'+html.escape(label)+'</a>')
+        visible_text=visible_text.replace(target,label)
+    caption=caption.replace('Fear &amp; Greed:', '<a href="https://alternative.me/crypto/fear-and-greed-index/">Fear &amp; Greed</a>:') + '\n\n' + footer
     # Match the user's manual layout: bold labels and percentage figures.
     caption = re.sub(r'(?m)^(• )((?:Daily move|Short-term trend|Weekly picture|Bitcoin|Ethereum|Monero|Against Bitcoin|Against Ethereum|Against Monero):)',
                      r'\1<b>\2</b>', caption)
     caption = re.sub(r'(?<![A-Za-z0-9])([+−-]?\d+(?:\.\d+)?%)', r'<b>\1</b>', caption)
-    visible = text.strip() + '\n\n' + ' | '.join(label for label, _ in FOOTER_LINKS)
+    visible = visible_text + '\n\n' + ' | '.join(label for label, _ in FOOTER_LINKS)
     if len(visible.encode('utf-16-le')) // 2 > 1024:
         raise Block('caption including footer exceeds Telegram photo limit; source needs shortening')
     return caption
