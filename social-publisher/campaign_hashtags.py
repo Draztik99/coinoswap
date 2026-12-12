@@ -1,8 +1,16 @@
-"""Shared curated campaign hashtags; no unverified trend ranking."""
+"""Evidence-gated campaign hashtags. No network calls in the publishing path."""
+from datetime import date, datetime
+import json
 import re
+from pathlib import Path
+from statistics import median
+from urllib.parse import urlsplit
 
-# Relevant curated topic tags, not measured Telegram-wide trend rankings.
-# A single-asset promotion must never include a competing asset's hashtag.
+EVIDENCE_DIR = Path(__file__).resolve().parents[1] / 'docs' / 'hashtag-evidence'
+PLATFORMS = {'facebook', 'instagram', 'telegram'}
+HOSTS = {'facebook': {'facebook.com','www.facebook.com','m.facebook.com'},
+         'instagram': {'instagram.com','www.instagram.com'},
+         'telegram': {'t.me','telegram.me'}}
 ASSET_TOPICS = {
     'BTC': ('Bitcoin','DigitalMoney','CryptoMarket'), 'ETH': ('Ethereum','SmartContracts','Web3'),
     'XMR': ('Monero','Privacy','DigitalCash'),
@@ -18,30 +26,180 @@ ASSET_TOPICS = {
     'CC': ('CantonNetwork','OnChainFinance','Tokenization'),
 }
 
-def campaign_hashtags(series, *, ticker=None, ranked_assets=()):
+# Only these asset identifiers are trusted without trend evidence. Topic candidates
+# require observed relevant public posts. A generic topic is not a verified trend.
+# The same ticker can be ambiguous, so samples must explicitly concern its asset.
+GENERAL_TOPICS = ('Crypto','CryptoMarket','CryptoPrices','MarketUpdate')
+WEEKLY_TOPICS = ('CryptoGainers','CryptoMarket','CryptoPrices','MarketUpdate')
+TAG = re.compile(r'[A-Za-z0-9_]{1,30}')
+
+def as_day(day):
+    if isinstance(day, datetime):
+        return day.date()
+    if isinstance(day, date):
+        return day
+    if isinstance(day, str):
+        return date.fromisoformat(day)
+    return None
+
+def normalized(raw):
+    return str(raw or '').lstrip('$#')
+
+def direct_post(platform, value):
+    try:
+        u = urlsplit(value)
+        if u.scheme != 'https' or u.hostname not in HOSTS[platform] or u.username or u.password:
+            return False
+        if platform == 'telegram':
+            return bool(re.fullmatch(r'/(?:s/)?[A-Za-z0-9_]+/[0-9]+/?',u.path))
+        if platform == 'instagram':
+            return bool(re.fullmatch(r'/(?:p|reel)/[A-Za-z0-9_-]+/?',u.path))
+        return bool(re.search(r'/posts/|/videos/|/reel/|/share/|/permalink/',u.path) or
+                    (u.path in ('/permalink.php','/story.php','/photo.php') and u.query))
+    except (ValueError, TypeError, KeyError):
+        return False
+
+def load_evidence(day, directory=None):
+    """Select newest immutable effective-date snapshot, never future or stale."""
+    day = as_day(day)
+    if day is None:
+        return []
+    root = Path(directory) if directory is not None else EVIDENCE_DIR
+    try:
+        paths = sorted(root.glob('????-??-??.json'), reverse=True)
+    except OSError:
+        return []
+    for path in paths:
+        try:
+            effective = date.fromisoformat(path.stem)
+            if effective > day:
+                continue
+            if (day-effective).days > 14:
+                return []
+            if path.is_symlink() or path.stat().st_size > 1_000_000:
+                return []
+            snapshot = json.loads(path.read_text(encoding='utf-8'))
+            observed = as_day(snapshot['observed_on'])
+            if snapshot['schema'] != 1 or snapshot['effective_from'] != path.stem or not observed or observed >= effective:
+                return []
+            if (day-observed).days > 14 or not isinstance(snapshot['records'],list):
+                return []
+            return snapshot['records']
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            # Do not silently reuse older data after an invalid current snapshot.
+            return []
+    return []
+
+def own_performance(row, platform, day):
+    """Small tie-break using comparable same-series, 24h post-level outcomes.
+    This is association, never a causal claim about a hashtag."""
+    groups = {'with': [], 'without': []}
+    seen = set()
+    for p in row.get('performance', []):
+        try:
+            group = p['group']
+            url = p['url']
+            exposure, interactions = p['exposure'], p['interactions']
+            age = p['age_hours']
+            posted = as_day(p['published_on'])
+            if (group not in groups or url in seen or not direct_post(platform,url)
+                or p['campaign'] != row['campaign'] or p['metric'] not in ('views','reach')
+                or not isinstance(exposure,int) or not isinstance(interactions,int)
+                or exposure <= 0 or interactions < 0 or not 20 <= age <= 28
+                or not posted or not 0 <= (day-posted).days <= 30
+                or not isinstance(p['source'],str) or not p['source'].startswith('https://github.com/Draztik99/coinoswap/')):
+                continue
+            groups[group].append((p['metric'],interactions/exposure))
+            seen.add(url)
+        except (KeyError, TypeError, ValueError):
+            continue
+    if min(map(len,groups.values())) < 3:
+        return None
+    if len({metric for group in groups.values() for metric,_ in group}) != 1:
+        return None
+    a,b = (median(v for _,v in groups[g]) for g in ('with','without'))
+    return min(1.0,max(0.0,0.5+(a-b)/(2*max(a,b,0.0001))))
+
+def evidence_score(row, platform, campaign, ticker, tag, day):
+    """Rank observed relevant usage, not total platform search volume."""
+    if (row.get('platform'),row.get('campaign'),row.get('asset'),str(row.get('tag','')).lower()) != (platform,campaign,ticker,tag.lower()):
+        return None
+    if row.get('method') not in ('native_search_sample','public_post_sample'):
+        return None
+    samples, accounts, recent, all_posts = set(),set(),0,0
+    for p in row.get('posts',[]):
+        try:
+            posted = as_day(p['published_on'])
+            url, account = p['url'],p['account']
+            age = (day-posted).days
+            if not 0 <= age <= 30 or not direct_post(platform,url) or not isinstance(account,str) or not account.strip() or url in samples:
+                continue
+            # Require explicit review of both relevance and spam. Unknown is not evidence.
+            if type(p.get('relevant')) is not bool or type(p.get('spam')) is not bool:
+                continue
+            samples.add(url)
+            all_posts += 1
+            if p['relevant'] and not p['spam']:
+                accounts.add(account.casefold())
+                recent += age <= 7
+        except (KeyError, TypeError, ValueError):
+            continue
+    # A minimum independent sample and recent activity are mandatory.
+    good = sum(1 for p in row.get('posts',[]) if isinstance(p,dict) and p.get('url') in samples and p.get('relevant') is True and p.get('spam') is False)
+    good = min(good,all_posts)
+    if len(accounts)<3 or recent<2 or all_posts<3 or good/all_posts<0.8:
+        return None
+    popularity=min(1,len(accounts)/10)
+    momentum=min(1,recent/5)
+    quality=good/all_posts
+    perf=own_performance(row,platform,day)
+    weighted=35*popularity+30*momentum+20*quality
+    return weighted/85 if perf is None else (weighted+15*perf)/100
+
+def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebook', day=None, evidence=None):
     ticker = str(ticker or '').upper()
-    if series == 'why-swap' or (series == 'daily-rates' and ticker in ASSET_TOPICS):
+    if series == 'weekly-gainers':
+        # Only actual ranked assets may mix. No padding with unrelated tags.
+        tags = list(ranked_assets)
+        if not any(TAG.fullmatch(normalized(t)) for t in tags):
+            tags = ['CryptoMarket']
+        candidates = ()
+    elif series == 'why-swap' or (series == 'daily-rates' and ticker in ASSET_TOPICS):
         if ticker not in ASSET_TOPICS:
-            raise ValueError('Unknown featured asset for Telegram hashtags')
-        tags = (ticker, *ASSET_TOPICS[ticker], 'Crypto')
-    elif series == 'weekly-gainers':
-        tags = (*ranked_assets, 'CryptoGainers','CryptoMarket','CryptoPrices','MarketUpdate')
+            raise ValueError('Unknown featured asset')
+        tags = [ticker]
+        candidates = (*ASSET_TOPICS[ticker], 'Crypto')
     elif series == 'daily-rates':
-        tags = ('CryptoMarket','CryptoPrices','MarketUpdate','Crypto')
+        ticker = ''
+        tags = ['CryptoMarket']
+        candidates = GENERAL_TOPICS
     else:
-        raise ValueError('Unknown Telegram campaign for hashtags')
+        raise ValueError('Unknown campaign')
+    if platform == 'x':
+        return '#CoinoSwap'
+    when = as_day(day)
+    if platform in PLATFORMS and when is not None:
+        rows = load_evidence(when) if evidence is None else evidence
+        scores = []
+        for tag in candidates:
+            values = [v for row in rows if isinstance(row,dict)
+                      if (v:=evidence_score(row,platform,series,ticker,tag,when)) is not None]
+            if values:
+                scores.append((max(values),tag))
+        tags.extend(tag for _,tag in sorted(scores,key=lambda x:(-x[0],x[1].casefold())))
     chosen = []
     for raw in tags:
-        tag = str(raw).lstrip('$#')
-        if re.fullmatch(r'[A-Za-z0-9_]{1,30}', tag) and tag.lower() not in {t.lower() for t in chosen}:
+        tag = normalized(raw)
+        if TAG.fullmatch(tag) and tag.lower() not in {t.lower() for t in chosen}:
             chosen.append(tag)
-        if len(chosen) == 5:
+        if len(chosen)==5:
             break
-    return ' '.join('#' + tag for tag in chosen)
+    return ' '.join('#'+tag for tag in chosen)
 
-def apply_hashtags(text, series, *, ticker=None, ranked_assets=()):
-    # Preserve URL fragments and cash tags; replace standalone hashtags.
+def apply_hashtags(text, series, *, ticker=None, ranked_assets=(), platform='facebook', day=None, evidence=None):
+    # Preserve URL fragments and cashtags; replace standalone hashtags.
     text = re.sub(r'(?<!\S)#[A-Za-z0-9_]+\b', '', text)
     text = '\n'.join(line.rstrip() for line in text.splitlines())
     text = re.sub(r'\n{3,}', '\n\n', text).strip()
-    return text + '\n\n' + campaign_hashtags(series, ticker=ticker, ranked_assets=ranked_assets)
+    tags = campaign_hashtags(series,ticker=ticker,ranked_assets=ranked_assets,platform=platform,day=day,evidence=evidence)
+    return text + ('\n\n'+tags if tags else '')
