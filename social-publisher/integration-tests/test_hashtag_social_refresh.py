@@ -98,7 +98,9 @@ class SocialRefreshTests(unittest.TestCase):
         self.measurement(0)
         refresh(self.root, NOW)
         self.assertEqual(original, path.read_bytes())
-        self.assertFalse(build(self.root, NOW + timedelta(days=14))['records'])
+        aged = build(self.root, NOW + timedelta(days=14))['records']
+        self.assertTrue(all(r['method']=='owned_broad_performance' and not r['posts'] for r in aged))
+        self.assertTrue(all(own_performance(r, r['platform'], DAY+timedelta(days=14)) is None for r in aged))
         self.assertFalse(build(self.root, NOW - timedelta(days=1))['records'])
 
     def test_actual_first_sample_scope_and_expiration(self):
