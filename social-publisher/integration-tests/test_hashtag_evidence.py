@@ -19,21 +19,21 @@ def sample(tag='CrossBorderPayments', platform='telegram', asset='XLM', n=5):
 
 class EvidenceTests(unittest.TestCase):
     def test_fallback_not_padding(self):
-        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,evidence=[],market={'CryptoPayments'}),'#XLM')
-        self.assertEqual(campaign_hashtags('daily-rates',day=BROAD_START,evidence=[],market=set(),google_trends={}),'#CryptoMarket')
+        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,evidence=[],market={'CryptoPayments'}) ,'#XLM #Stellar #CrossBorderPayments #CryptoPayments')
+        self.assertEqual(campaign_hashtags('daily-rates',day=BROAD_START,evidence=[],market=set(),google_trends={}),'#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap')
         self.assertEqual(campaign_hashtags('weekly-gainers',ranked_assets=('XLM','ETH','KAS','SOL','BTC','XMR')),'#XLM #ETH #KAS #SOL #BTC')
     def test_rank_only_eligible_platform_and_asset(self):
         rows=[sample(),sample('CryptoPayments',n=3),sample('Stellar',asset='ETH'),sample('ETH')]
         tags=campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,evidence=rows,market=set())
-        self.assertEqual(tags,'#XLM #CrossBorderPayments #CryptoPayments')
-        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='instagram',day=DAY,evidence=rows),'#XLM')
+        self.assertEqual(tags,'#XLM #CrossBorderPayments #CryptoPayments #Stellar')
+        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='instagram',day=DAY,evidence=rows) ,'#XLM #Stellar #CrossBorderPayments #CryptoPayments')
     def test_spam_and_duplicate_do_not_qualify(self):
         row=sample()
         row['posts'][0]['spam']=True
         row['posts'][1]['spam']=True
         other=sample('CryptoPayments')
         other['posts']=[other['posts'][0]]*10
-        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,evidence=[row,other]),'#XLM')
+        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,evidence=[row,other]) ,'#XLM #Stellar #CrossBorderPayments #CryptoPayments')
     def test_expired_snapshot_and_market_signal(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
@@ -64,10 +64,10 @@ class EvidenceTests(unittest.TestCase):
         rows=[sample('CrossBorderPayments',n=4),sample('CryptoPayments',n=4)]
         with_tag=campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,
                                    evidence=rows,market=set(),google_trends={'CryptoPayments'})
-        self.assertEqual(with_tag,'#XLM #CryptoPayments #CrossBorderPayments')
+        self.assertEqual(with_tag,'#XLM #CryptoPayments #CrossBorderPayments #Stellar')
         self.assertNotIn('#ETH',with_tag)
         self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=DAY,
-                                           evidence=[],market=set(),google_trends={'ETH','Ethereum'}),'#XLM')
+                                           evidence=[],market=set(),google_trends={'ETH','Ethereum'}) ,'#XLM #Stellar #CrossBorderPayments #CryptoPayments')
     def test_rss_parser_filters_unrelated_and_competing_asset_queries(self):
         feed=b'''<?xml version="1.0"?><rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
           <item><title>Stellar XLM crypto cross-border payments</title><ht:approx_traffic>20K+</ht:approx_traffic><pubDate>Wed, 17 Dec 2026 10:00:00 GMT</pubDate></item>
@@ -103,15 +103,15 @@ class EvidenceTests(unittest.TestCase):
             trends_snapshot({'ZA':{'status':'unavailable','feed':feed_url('ZA'),'crypto_related':[]}},'2026-12-17')
     def test_legacy_tag_removal(self):
         text=apply_hashtags('Why swap $XLM?\n\n#ETH #BTC', 'why-swap',ticker='XLM',day=DAY,evidence=[])
-        self.assertEqual(text,'Why swap $XLM?\n\n#XLM')
+        self.assertEqual(text,'Why swap $XLM?\n\n#XLM #Stellar #CrossBorderPayments #CryptoPayments')
 
 class BroadHashtagsTests(unittest.TestCase):
     def test_only_recurring_broad_posts_explore(self):
         for i in range(12):
             d=BROAD_START+timedelta(days=i)
             signals={'Crypto','CryptoPrices','MarketUpdate','ETH','Solana','YieldFarming'}
-            self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=d,evidence=[],market=signals,google_trends=signals),'#XLM')
-            self.assertEqual(campaign_hashtags('daily-rates',ticker='XMR',platform='telegram',day=d,evidence=[],market=signals,google_trends=signals),'#XMR')
+            self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='telegram',day=d,evidence=[],market=signals,google_trends=signals) ,'#XLM #Stellar #CrossBorderPayments #CryptoPayments')
+            self.assertEqual(campaign_hashtags('daily-rates',ticker='XMR',platform='telegram',day=d,evidence=[],market=signals,google_trends=signals) ,'#XMR #Monero #Privacy #DigitalCash')
             self.assertEqual(campaign_hashtags('weekly-gainers',ranked_assets=['BTC','ETH'],platform='telegram',day=d,evidence=[],market=signals,google_trends=signals),'#BTC #ETH')
             self.assertEqual(campaign_hashtags('daily-rates',platform='x',day=d,evidence=[],market=signals,google_trends=signals),'#CoinoSwap')
 
@@ -127,7 +127,7 @@ class BroadHashtagsTests(unittest.TestCase):
         self.assertEqual(broad_hashtag_decision('facebook',d,[],{'Crypto'},{}),('Crypto','coingecko_market_interest'))
         self.assertEqual(broad_hashtag_decision('facebook',d,[],set(),{'CryptoPrices':.9}),('CryptoPrices','google_search_interest'))
         self.assertEqual(broad_hashtag_decision('facebook',d,[],{'ETH','YieldFarming'},{'Bitcoin':1,'AI':1}),(None,'baseline'))
-        self.assertEqual(campaign_hashtags('daily-rates',day=d,evidence=[],market={'Crypto'},google_trends={'CryptoPrices':1}),'#CryptoMarket #CryptoPrices')
+        self.assertEqual(campaign_hashtags('daily-rates',day=d,evidence=[],market={'Crypto'},google_trends={'CryptoPrices':1}),'#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #CryptoPrices')
 
     def test_coingecko_covered_coin_can_suggest_crypto_not_asset_hashtag(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -181,3 +181,28 @@ class ExpandedGoogleTrendsTests(unittest.TestCase):
         self.assertEqual(rows,[])
         self.assertEqual(stats['examined'],1)
         self.assertEqual(stats['rejected'],1)
+
+    def test_intraday_samples_merge_without_duplicate_inflation(self):
+        import tempfile, json
+        from pathlib import Path
+        from datetime import date
+        from campaign_hashtags import google_trends_signal
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            directory=root/'intraday'/'2026-12-12'
+            directory.mkdir(parents=True)
+            def sample(hour, tag, rank):
+                obj=dict(schema=1,source='https://trends.google.com/trending/rss',
+                         observed_on='2026-12-12',slot_sast=hour,
+                         collected_at_sast=f'2026-12-12T{hour}:23:00+02:00',
+                         markets={'US':dict(status='ok',coverage={'examined':10},
+                             crypto_related=[dict(query='crypto prices',query_rank=rank,topic_tags=[tag])])})
+                (directory/(hour+'.json')).write_text(json.dumps(obj))
+            sample('08','CryptoPrices',2)
+            sample('10','CryptoPrices',2)
+            sample('12','MarketUpdate',4)
+            signals=google_trends_signal(date(2026,12,13),root)
+            self.assertAlmostEqual(signals['CryptoPrices'],.95)
+            self.assertAlmostEqual(signals['MarketUpdate'],.85)
+            self.assertFalse(google_trends_signal(date(2026,12,12),root))
+            self.assertFalse(google_trends_signal(date(2026,12,15),root))

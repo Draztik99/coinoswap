@@ -27,12 +27,14 @@ ASSET_TOPICS = {
     'CC': ('CantonNetwork','OnChainFinance','Tokenization'),
 }
 
-# Only these asset identifiers are trusted without trend evidence. Topic candidates
-# require observed relevant public posts. A generic topic is not a verified trend.
+# Contextual project/technology terms are not verified trends. The four-tag
+# policy uses relevant terms; verified external signals may rank an optional fifth.
 # The same ticker can be ambiguous, so samples must explicitly concern its asset.
-GENERAL_TOPICS = ('Crypto','CryptoMarket','CryptoPrices','MarketUpdate')
+GENERAL_TOPICS = ('Crypto','CryptoMarket','CryptoPrices','MarketUpdate','Cryptocurrency','DigitalAssets','CryptoSwap')
 WEEKLY_TOPICS = ('CryptoGainers','CryptoMarket','CryptoPrices','MarketUpdate')
 BROAD_START = date(2026,12,13)
+HASHTAG_POLICY_START = date(2026,12,13)
+BROAD_BASE = ('CryptoMarket','Cryptocurrency','DigitalAssets','CryptoSwap')
 BROAD_CANDIDATES = ('Crypto','CryptoPrices','MarketUpdate')
 BROAD_OFFSETS = {'facebook':0,'instagram':1,'telegram':2,'linkedin':3}
 TAG = re.compile(r'[A-Za-z0-9_]{1,30}')
@@ -223,59 +225,58 @@ def market_signal(day, directory=None):
     return set()
 
 def google_trends_signal(day, directory=None):
-    """Google search interest, never hashtag usage; accept legacy and expanded feeds."""
+    """Combine prior-day immutable RSS samples; deduplicate by market/query.
+    The strongest observed rank per tag/market is retained, not added across polls.
+    RSS rank and breadth are search-interest proxies, never social usage.
+    """
     day = as_day(day)
     if not day:
-        return set()
+        return {}
     root = Path(directory) if directory is not None else TRENDS_DIR
-    for path in sorted(root.glob('????-??-??.json'), reverse=True):
-        try:
-            observed = date.fromisoformat(path.stem)
-            if observed >= day:
+    from datetime import timedelta
+    for age in (1,2):
+        observed = (day-timedelta(days=age)).isoformat()
+        paths = [root/(observed+'.json')]
+        paths += [root/'intraday'/observed/(f'{hour:02d}.json') for hour in range(0,24,2)]
+        successful, hits = set(), {}
+        for path in paths:
+            if not path.exists():
                 continue
-            if (day-observed).days > 2 or path.is_symlink() or path.stat().st_size > 500000:
-                return set()
-            obj = json.loads(path.read_text(encoding='utf-8'))
-            if obj.get('schema') != 1 or obj.get('observed_on') != path.stem or obj.get('source') != 'https://trends.google.com/trending/rss':
-                return set()
-            successful = []
-            hits = {}
-            for geo, market in obj.get('markets', {}).items():
-                if not isinstance(market, dict):
+            try:
+                if path.is_symlink() or path.stat().st_size > 500000:
                     continue
-                if market.get('status') != 'ok':
+                obj = json.loads(path.read_text(encoding='utf-8'))
+                if obj.get('schema') != 1 or obj.get('observed_on') != observed or obj.get('source') != 'https://trends.google.com/trending/rss':
                     continue
-                coverage = market.get('coverage')
-                # Legacy snapshots only scanned the first 20 entries. Expanded
-                # snapshots retain actual feed coverage; never accept out-of-range ranks.
-                limit = 20
-                if coverage is not None:
-                    if not isinstance(coverage,dict):
+                if path.parent.name == observed:
+                    stamp = datetime.fromisoformat(obj['collected_at_sast'])
+                    if stamp.utcoffset() != timedelta(hours=2) or stamp.date().isoformat()!=observed or obj.get('slot_sast')!=path.stem or stamp.hour//2*2!=int(path.stem):
                         continue
-                    limit = coverage.get('examined')
-                    if type(limit) is not int or not 1 <= limit <= 500:
+                for geo, market in obj.get('markets', {}).items():
+                    if not isinstance(market, dict) or market.get('status')!='ok':
                         continue
-                successful.append(geo)
-                for item in market.get('crypto_related', []):
-                    if not isinstance(item, dict):
+                    coverage=market.get('coverage')
+                    limit=20 if coverage is None else coverage.get('examined')
+                    if type(limit) is not int or not 1<=limit<=500:
                         continue
-                    rank = item.get('query_rank')
-                    if type(rank) is not int or not 1 <= rank <= limit:
-                        continue
-                    rank_score = (limit+1-rank)/limit
-                    for tag in item.get('topic_tags', []):
-                        if isinstance(tag, str) and TAG.fullmatch(tag):
-                            per_market = hits.setdefault(tag, {})
-                            per_market[geo] = max(per_market.get(geo, 0), rank_score)
-            if not successful:
-                return {}
-            # Combine within-feed query rank and cross-market breadth. This is
-            # search interest only; asset-specific social evidence stays mandatory.
-            return {tag: 0.5*(sum(values.values())/len(values)) + 0.5*(len(values)/len(successful))
-                    for tag, values in hits.items()}
-        except (OSError, ValueError, TypeError, KeyError, AttributeError):
-            return set()
-    return set()
+                    successful.add(geo)
+                    for item in market.get('crypto_related', []):
+                        if not isinstance(item,dict):
+                            continue
+                        rank=item.get('query_rank')
+                        if type(rank) is not int or not 1<=rank<=limit:
+                            continue
+                        score=(limit+1-rank)/limit
+                        for tag in item.get('topic_tags',[]):
+                            if isinstance(tag,str) and TAG.fullmatch(tag):
+                                per_market=hits.setdefault(tag,{})
+                                per_market[geo]=max(per_market.get(geo,0),score)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                continue
+        if successful:
+            return {tag: .5*(sum(values.values())/len(values))+.5*(len(values)/len(successful))
+                    for tag,values in hits.items()}
+    return {}
 
 def broad_hashtag_decision(platform, day, rows, market, google_trends):
     """One optional broad tag; distinguish public usage, owned association,
@@ -355,7 +356,7 @@ def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebo
         google_trends = google_trends_signal(when) if google_trends is None else google_trends
         if series == 'daily-rates' and not ticker and when >= BROAD_START:
             tag, _ = broad_hashtag_decision(platform,when,rows,market,google_trends)
-            return '#CryptoMarket'+(' #'+tag if tag else '')
+            return ' '.join('#'+t for t in (*BROAD_BASE, *((tag,) if tag else ())))
         scores = []
         for tag in candidates:
             values = [v for row in rows if isinstance(row,dict)
@@ -370,6 +371,14 @@ def campaign_hashtags(series, *, ticker=None, ranked_assets=(), platform='facebo
                     trend_weight = 0.0
                 scores.append((0.90*max(values)+0.05*(tag in market)+0.05*trend_weight,tag))
         tags.extend(tag for _,tag in sorted(scores,key=lambda x:(-x[0],x[1].casefold())))
+    if when is not None and when >= HASHTAG_POLICY_START and platform in PLATFORMS:
+        if ticker and series in ('why-swap','daily-rates'):
+            # Contextual project and technology tags, not assertions of popularity.
+            # Keep four relevant tags even without third-party trend evidence.
+            tags.extend(ASSET_TOPICS[ticker])
+        elif series == 'weekly-gainers':
+            # Only actual ranked assets. Never pad with unrelated coins.
+            pass
     chosen = []
     for raw in tags:
         tag = normalized(raw)

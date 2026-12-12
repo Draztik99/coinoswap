@@ -38,4 +38,4 @@ class LinkedInCaption(unittest.TestCase):
             else:
                 self.assertIn(select_cta(NOW.date(),'facebook',series),text)
                 self.assertEqual(text.split('\n\n')[-1],'#C1 #C2 #C3 #C4 #C5')
-        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='linkedin',day=NOW.date(),evidence=[]),'#XLM')
+        self.assertEqual(campaign_hashtags('why-swap',ticker='XLM',platform='linkedin',day=NOW.date(),evidence=[]),'#XLM #Stellar #CrossBorderPayments #CryptoPayments')

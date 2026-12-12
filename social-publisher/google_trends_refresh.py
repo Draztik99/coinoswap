@@ -185,17 +185,22 @@ def snapshot(markets, day):
 
 def main():
     parser = argparse.ArgumentParser(description='Collect Google Trends public RSS evidence')
+    parser.add_argument('--sample', action='store_true', help='Store one immutable two-hour observation')
     parser.add_argument('--probe', action='store_true', help='Read feeds and report coverage without writing evidence')
     args = parser.parse_args()
-    day = datetime.now(ZoneInfo('Africa/Johannesburg')).date().isoformat()
-    path = ROOT / (day + '.json')
+    now = datetime.now(ZoneInfo('Africa/Johannesburg'))
+    day = now.date().isoformat()
+    slot = f'{now.hour//2*2:02d}'
+    path = ROOT / 'intraday' / day / (slot+'.json') if args.sample else ROOT / (day + '.json')
     if path.exists() and not args.probe:
-        print('Daily Google Trends evidence already recorded.')
+        print('Google Trends evidence already recorded for '+str(path.relative_to(ROOT)))
         return
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = dict(zip(MARKETS,pool.map(collect_market,MARKETS)))
     try:
         record = snapshot(results, day)
+        if args.sample:
+            record.update(slot_sast=slot, collected_at_sast=now.isoformat(timespec='seconds'))
         encoded = json.dumps(record, indent=2, ensure_ascii=False) + '\n'
         if len(encoded.encode('utf-8')) > MAX_RECORD_BYTES:
             raise ValueError('Google Trends evidence exceeds size limit')
@@ -205,7 +210,7 @@ def main():
             raise SystemExit(1)
         return
     if not args.probe:
-        ROOT.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('x', encoding='utf-8') as out:
             out.write(encoded)
     available = sum(result['status'] == 'ok' for result in results.values())
