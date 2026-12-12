@@ -137,23 +137,14 @@ def _buffer_format(m,k):
     return f"{n:.2f}%" if k=="engagementRate" else f"{int(n):,}" if int(n)==n else "N/A"
 
 
-def buffer_summary_card(root: Path, platform: str) -> str:
-    m,period,observed,observed_at=_buffer_summary(root,platform)
-    values=[(label,_buffer_format(m,k)) for k,label in (("engagementRate","Engagement"),("reactions","Reactions"),("comments","Comments"))]
-    data=" · ".join(escape(label)+" <b>"+escape(value)+"</b>" for label,value in values if value!="N/A")
-    return ('<div class="buffer-card-note" id="buffer-card-'+platform+'" data-observed-at="'+escape(observed_at,quote=True)+'"><strong>Buffer 30-day channel totals</strong><br>'
-            '<span data-buffer-period>'+escape(period)+'</span><br><span data-buffer-values>'
-            +(data or "Engagement not supplied")+'</span><br><span data-buffer-updated>Updated: '+escape(observed)+'</span></div>')
-
-
 def buffer_summary_html(root: Path) -> str:
     """Provider aggregates remain distinct from tracked publication totals."""
     rows=[]
     for platform,label in (("instagram","Instagram"),("linkedin","LinkedIn")):
         m,period,observed,observed_at=_buffer_summary(root,platform)
         cells=[label,period,*[_buffer_format(m,k) for k in ("postCount","reactions","comments","engagementRate","impressions","reach","views")],observed]
-        rows.append('<tr id="buffer-row-'+platform+'">'+"".join("<td>"+escape(cell)+"</td>" for cell in cells)+"</tr>")
-    return ('<details class="diagnostic-fold"><summary>Buffer channel totals — full 30-day provider report</summary>'
+        rows.append('<tr id="buffer-row-'+platform+'" data-observed-at="'+escape(observed_at,quote=True)+'">'+"".join("<td>"+escape(cell)+"</td>" for cell in cells)+"</tr>")
+    return ('<details class="diagnostic-fold" data-view-group="provider-totals"><summary>Buffer channel totals — full 30-day provider report</summary>'
             '<div class="table-scroll"><table><thead><tr><th>Channel</th><th>Provider date range</th><th>Posts</th><th>Reactions</th><th>Comments</th><th>Engagement</th><th>Impressions</th><th>Reach</th><th>Views</th><th>Provider updated</th></tr></thead><tbody>'
             +"".join(rows)+'</tbody></table></div><p class="note">Provider channel scope and fixed date window; not added to tracked-post totals. Provider measurements may lag. X uses its official API.</p></details>')
 
@@ -194,26 +185,28 @@ def build(*, root: Path, output: Path, environ: Mapping[str, str],
         1,
     )
     for platform in ("instagram","linkedin"):
-        page = page.replace("<!--BUFFER_SUMMARY:"+platform+"-->",buffer_summary_card(root,platform),1)
-    section_marker = '</div></section><section id="x-account-insights">'
-    if page.count(section_marker) == 1:
-        page = page.replace(section_marker, '</div>'+buffer_summary_html(root)+'</section><section id="x-account-insights">', 1)
+        page = page.replace("<!--BUFFER_SUMMARY:"+platform+"-->", "", 1)
+    # Keep one fixed-window provider report, separate from selectable period data.
+    marker = '</div></section>\n<section id="social-insights"'
+    if page.count(marker) != 1:
+        raise ValueError("unexpected platform performance template")
+    page = page.replace(marker, '</div>'+buffer_summary_html(root)+'</section>\n<section id="social-insights"', 1)
     import hashlib
     heartbeat_version=hashlib.sha256(Path(__file__).with_name('heartbeat.js').read_bytes()).hexdigest()[:16]
     page = page.replace("</body>", '<script src="/assets/heartbeat.js?v='+heartbeat_version+'" defer></script></body>', 1)
     if private_ui:
         page = page.replace("Selected-period link clicks", "Native post link clicks", 1).replace("Post link CTR", "Native post link CTR", 1)
-        marker = '</article></section>\n<section id="insights">'
+        marker = '</article></section>\n<section id="insights" data-view-group="diagnostics">'
         if page.count(marker) != 1:
             raise ValueError("unexpected traffic section template")
-        page = page.replace(marker, '</article><article class="chart-card" id="private-x-clicks" style="margin-top:14px"><h3>X — owner-authorized campaign link performance</h3><p class="muted" id="px-status" role="status">Checking private report</p><div class="si-grid"><div><span>All X URL clicks</span><b id="px-all">N/A</b><small id="px-all-note"></small></div><div><span>Verified CoinoSwap link clicks</span><b id="px-site">N/A</b><small id="px-site-note"></small></div><div><span>Website-link CTR</span><b id="px-ctr">N/A</b><small id="px-ctr-note"></small></div></div><div class="si-grid"><div><span>Why Swap · all URL clicks</span><b id="px-why">N/A</b><small id="px-why-note"></small></div><div><span>Daily Rates · all URL clicks</span><b id="px-daily">N/A</b><small id="px-daily-note"></small></div><div><span>Weekly Top Gainers · all URL clicks</span><b id="px-weekly">N/A</b><small id="px-weekly-note"></small></div></div><p class="note">Uses the Social Insights period filter. Up to five verified campaign posts per day; older available observations are retained. All URL clicks can include non-CoinoSwap destinations. Cumulative counts are grouped by publication date. Unknown destinations are excluded from website-link counts. These private figures are separate from the public aggregate feed and public CSV; clicks are not verified visits.</p></article></section>\n<section id="insights">', 1)
+        page = page.replace(marker, '</article><article class="chart-card" id="private-x-clicks" data-view-group="private-x-clicks" style="margin-top:14px"><h3>X — owner-authorized campaign link performance</h3><p class="muted" id="px-status" role="status">Checking private report</p><div class="si-grid"><div><span>All X URL clicks</span><b id="px-all">N/A</b><small id="px-all-note"></small></div><div><span>Verified CoinoSwap link clicks</span><b id="px-site">N/A</b><small id="px-site-note"></small></div><div><span>Website-link CTR</span><b id="px-ctr">N/A</b><small id="px-ctr-note"></small></div></div><div class="si-grid"><div><span>Why Swap · all URL clicks</span><b id="px-why">N/A</b><small id="px-why-note"></small></div><div><span>Daily Rates · all URL clicks</span><b id="px-daily">N/A</b><small id="px-daily-note"></small></div><div><span>Weekly Top Gainers · all URL clicks</span><b id="px-weekly">N/A</b><small id="px-weekly-note"></small></div></div><p class="note">Uses the Social Insights period filter. Up to five verified campaign posts per day; older available observations are retained. All URL clicks can include non-CoinoSwap destinations. Cumulative counts are grouped by publication date. Unknown destinations are excluded from website-link counts. These private figures are separate from the public aggregate feed and public CSV; clicks are not verified visits.</p></article></section>\n<section id="insights" data-view-group="diagnostics">', 1)
         page = page.replace("X owner-authorized URL metrics are not connected.", "X private measurements, where available, appear separately below.", 1)
         page = page.replace("</body>", '<script src="/assets/private-x.js" defer></script></body>', 1)
     if private_ui:
-        marker = '</article></section>\n<section id="insights">'
+        marker = '</article></section>\n<section id="insights" data-view-group="diagnostics">'
         if page.count(marker) != 1:
             raise ValueError("unexpected tracker dashboard marker")
-        page = page.replace(marker, '</article><article class="chart-card" id="tracked-clicks" style="margin-top:14px"><h3>Independent website link redirects</h3><p class="muted" id="tc-status">Checking tracker</p><div class="si-grid"><div><span>Selected channel</span><b id="tc-total">N/A</b></div><div><span>Facebook</span><b id="tc-facebook">N/A</b></div><div><span>Instagram</span><b id="tc-instagram">N/A</b></div><div><span>LinkedIn</span><b id="tc-linkedin">N/A</b></div><div><span>Telegram</span><b id="tc-telegram">N/A</b></div><div><span>X</span><b id="tc-x">N/A</b></div><div><span>Why Swap</span><b id="tc-why-swap">N/A</b></div><div><span>Daily Rates</span><b id="tc-daily-rates">N/A</b></div><div><span>Weekly Top Gainers</span><b id="tc-weekly-gainers">N/A</b></div></div><p class="note">Counts eligible browser redirects by click date, not unique visitors or confirmed arrivals. Only links generated after tracker activation can be measured; earlier direct links are excluded. Native click metrics are separate and must not be added to these counts. Preview and unsupported navigation requests excluded; not all clicks are measurable.</p></article></section>\n<section id="insights">', 1)
+        page = page.replace(marker, '</article><article class="chart-card" id="tracked-clicks" data-view-group="tracked-clicks" style="margin-top:14px"><h3>Independent website link redirects</h3><p class="muted" id="tc-status">Checking tracker</p><div class="si-grid"><div><span>Selected channel</span><b id="tc-total">N/A</b></div><div><span>Facebook</span><b id="tc-facebook">N/A</b></div><div><span>Instagram</span><b id="tc-instagram">N/A</b></div><div><span>LinkedIn</span><b id="tc-linkedin">N/A</b></div><div><span>Telegram</span><b id="tc-telegram">N/A</b></div><div><span>X</span><b id="tc-x">N/A</b></div><div><span>Why Swap</span><b id="tc-why-swap">N/A</b></div><div><span>Daily Rates</span><b id="tc-daily-rates">N/A</b></div><div><span>Weekly Top Gainers</span><b id="tc-weekly-gainers">N/A</b></div></div><p class="note">Counts eligible browser redirects by click date, not unique visitors or confirmed arrivals. Only links generated after tracker activation can be measured; earlier direct links are excluded. Native click metrics are separate and must not be added to these counts. Preview and unsupported navigation requests excluded; not all clicks are measurable.</p></article></section>\n<section id="insights" data-view-group="diagnostics">', 1)
         try:
             cfg=json.loads((root/"social-publisher/link_tracker_config.json").read_text())
             enabled=','.join(p for p in ("telegram","linkedin","x") if p in cfg["platforms"]) if cfg.get("origin") else ""
