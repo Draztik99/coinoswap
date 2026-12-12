@@ -120,7 +120,8 @@ jobs:
           node --test social-publisher/insights/tests/test_header_heartbeat.cjs
           node --check social-publisher/insights/private-x/dashboard.js
           node --test social-publisher/insights/tests/test_private_x.mjs
-          grep -q "Version 2.3" "$stage/dist/index.html"
+          grep -q "Version 2.4" "$stage/dist/index.html"
+          grep -q 'id="dashboard-view-settings"' "$stage/dist/index.html"
           grep -q "Facebook" "$stage/dist/index.html"
           grep -q "Tracked X posts" "$stage/dist/index.html"
           grep -q "Impressions" "$stage/dist/index.html"
