@@ -44,7 +44,7 @@ class FacebookCaptionSpacing(unittest.TestCase):
                 self.assertEqual(p[2].splitlines(),['✅ '+line for line in why_swap.features(why_swap.QUEUE[index][0],day,'facebook')])
                 self.assertNotIn('depending on',why_swap.caption(index,day))
                 self.assertEqual(p[3],select_cta(day,'facebook','why-swap'))
-                self.assertEqual(p[4],'👉 '+campaign_url('facebook','why-swap',day,why_swap.QUEUE[index][0]))
+                self.assertEqual(p[4],'Swap for '+why_swap.QUEUE[index][0]+': '+campaign_url('facebook','why-swap',day,why_swap.QUEUE[index][0]))
                 self.assertLessEqual(len(p[5].split()),5)
                 self.assertIn('#'+why_swap.QUEUE[index][0],p[5].split())
 
