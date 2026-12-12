@@ -70,7 +70,9 @@ def caption_for(audit, series, now, *, context=None):
     # Instagram caption links aren't clickable. Preserve story and use the bio CTA.
     text = re.sub(r'(?m)^.*https://(?:www\.)?coinoswap\.com\S*.*$', '', text)
     text = re.sub(r'\n{3,}', '\n\n', text).strip()
-    text += '\n\nExplore CoinoSwap via the link in our bio.\nCopy this campaign URL into your browser:\n'+campaign_url('instagram',series,now.date(),ticker_from_key(audit['coin_key']) if series=='why-swap' else None)
+    target_ticker = ticker_from_key(audit['coin_key']) if series=='why-swap' else None
+    label = ('Swap for '+target_ticker+'. ') if target_ticker else ''
+    text += '\n\n'+label+'Explore CoinoSwap via the link in our bio.\nCopy this campaign URL into your browser:\n'+campaign_url('instagram',series,now.date(),target_ticker)
     from campaign_hashtags import apply_hashtags
     ticker = ticker_from_key(audit['coin_key']) if series == 'why-swap' else select_focus(context['coins']) if series == 'daily-rates' else None
     ranked = tuple(c.get('symbol','') for c in audit.get('coins', [])) if series == 'weekly-gainers' else ()
