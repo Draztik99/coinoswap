@@ -30,8 +30,10 @@ def observations(posts, today, source=SOURCE):
         url=o["receipt_url"]
         if not re.fullmatch(r"https://www\.linkedin\.com/feed/update/urn:li:share:[0-9]+",url) or not re.fullmatch(r"[0-9]+",o["activity_id"]):
             raise ValueError("Invalid LinkedIn post identity")
-        if day>observed or observed>today:
+        if day>observed:
             raise ValueError("Invalid LinkedIn observation date")
+        if observed>today:
+            continue  # historical dashboard builds cannot see future observations
         if any(type(o[k]) is not int or not 0<=o[k]<=10**12 for k in ("clicks","impressions")):
             raise ValueError("Invalid native metric")
         if o["activity_id"] in activities and activities[o["activity_id"]]!=url:
