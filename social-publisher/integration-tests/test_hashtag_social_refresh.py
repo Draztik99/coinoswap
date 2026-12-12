@@ -38,7 +38,7 @@ class SocialRefreshTests(unittest.TestCase):
         posted = NOW - timedelta(days=number+1, hours=6)
         stamp = posted.isoformat()
         url = f'https://t.me/coinoswap/{number+1}'
-        caption = '#Crypto' if number < 3 else '#CryptoMarket'
+        caption = '• Bitcoin: BTC up\n• Ethereum: ETH up\n• Monero: XMR up\n\n#CryptoMarket' + (' #Crypto' if number < 3 else '')
         self.save(f'daily-rates/telegram-publications/{posted.date()}.json',
                   dict(platform='telegram', status='PUBLISHED', verification='TELEGRAM_SEND_RESPONSE',
                        public_url=url, provider_post_id=number+1, published_at_sast=stamp,
@@ -63,9 +63,9 @@ class SocialRefreshTests(unittest.TestCase):
         rows[0]['performance'].pop()
         self.assertIsNone(own_performance(rows[0], 'telegram', DAY))
         self.assertEqual(campaign_hashtags('daily-rates', platform='telegram', day=DAY,
-                                          evidence=rows), '#CryptoMarket #Crypto')
+                                          evidence=rows,market=set(),google_trends={}), '#CryptoMarket #Crypto')
         self.assertEqual(campaign_hashtags('daily-rates', platform='instagram', day=DAY,
-                                          evidence=rows), '#CryptoMarket')
+                                          evidence=rows,market=set(),google_trends={}), '#CryptoMarket #Crypto')
 
     def test_missing_or_wrong_measurements_never_count(self):
         self.measurement(0, 19)
@@ -75,7 +75,7 @@ class SocialRefreshTests(unittest.TestCase):
         self.measurement(4, count=True)
         self.assertEqual(build(self.root, NOW)['owned_posts'], [])
         self.measurement(5)
-        self.assertEqual(build(self.root, NOW)['records'], [])
+        self.assertTrue(all(r['method']=='owned_broad_performance' for r in build(self.root, NOW)['records']))
 
     def test_aliases_owned_and_future_posts_do_not_unlock_tags(self):
         path = self.review(('news1', 'news2', 'coinoswap'))
@@ -88,7 +88,7 @@ class SocialRefreshTests(unittest.TestCase):
         rows = build(self.root, NOW)['records']
         self.assertEqual(len(rows[0]['posts']), 2)
         self.assertEqual(campaign_hashtags('daily-rates', platform='telegram', day=DAY,
-                                          evidence=rows), '#CryptoMarket')
+                                          evidence=rows,market=set(),google_trends={}), '#CryptoMarket')
 
     def test_rerun_does_not_rewrite_or_renew_a_review(self):
         self.review()
@@ -105,11 +105,23 @@ class SocialRefreshTests(unittest.TestCase):
         folder = Path(__file__).resolve().parents[2] / 'docs' / 'hashtag-evidence'
         rows = load_evidence(DAY, folder)
         self.assertEqual(campaign_hashtags('daily-rates', platform='linkedin', day=DAY,
-                                          evidence=rows), '#CryptoMarket #Crypto')
-        for platform in ('facebook', 'instagram', 'telegram'):
+                                          evidence=rows,market=set(),google_trends={}), '#CryptoMarket #Crypto')
+        for platform in ('facebook', 'telegram'):
             self.assertEqual(campaign_hashtags('daily-rates', platform=platform, day=DAY,
-                                              evidence=rows), '#CryptoMarket')
+                                              evidence=rows,market=set(),google_trends={}), '#CryptoMarket')
+        self.assertEqual(campaign_hashtags('daily-rates', platform='instagram', day=DAY,
+                                          evidence=rows,market=set(),google_trends={}), '#CryptoMarket #Crypto')
         self.assertEqual(campaign_hashtags('why-swap', platform='linkedin', ticker='XLM',
-                                          day=DAY, evidence=rows), '#XLM')
+                                          day=DAY, evidence=rows,market=set(),google_trends={}), '#XLM')
         self.assertEqual(campaign_hashtags('daily-rates', platform='linkedin',
-                                          day=DAY + timedelta(days=3), evidence=rows), '#CryptoMarket')
+                                          day=DAY + timedelta(days=3), evidence=rows,market=set(),google_trends={}), '#CryptoMarket')
+
+    def test_focused_daily_posts_are_not_used_for_broad_learning(self):
+        self.measurement(0)
+        receipt=next((self.root/'daily-rates/telegram-publications').glob('*.json'))
+        row=json.loads(receipt.read_text())
+        row['telegram_caption_html']='Monero in focus\n• Daily move: XMR up\n#CryptoMarket #Crypto'
+        receipt.write_text(json.dumps(row))
+        result=build(self.root,NOW)
+        self.assertFalse(result['owned_posts'][0]['broad'])
+        self.assertFalse(result['records'])
