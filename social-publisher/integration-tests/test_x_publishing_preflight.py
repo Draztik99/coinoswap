@@ -32,6 +32,7 @@ class XPublishingPreflight(unittest.TestCase):
                 link='https://x.com/CoinoSwap/status/2129868067475706206'
                 p=m['x_caption']('why-swap',{'coin_name':name,'ticker':ticker,'related_post_url':link},None,now)
                 assert m['weighted_length'](p)<=280 and link in p and m['campaign_url']('x','why-swap',now.date(),ticker) in p
+                assert 'Previous Why Swap:' not in p and p.endswith('\n\n'+link)
                 assert p.count('✅ ')==4 and all('✅ '+feature in p for feature in features(ticker,now.date(),'x',compact=True))
             p=m['x_caption']('weekly-gainers',{'coins':[{'symbol':'LONGTICKER'*4,'gain':1234.5}]*5},None,now)
             assert m['weighted_length'](p)<=280 and m['campaign_url']('x','weekly-gainers',now.date()) in p
