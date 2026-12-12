@@ -108,8 +108,9 @@ def x_caption(series,audit,context,now):
               + '\n'.join(f'${symbol}: {prices[symbol]}' for symbol in ('BTC','ETH','XMR'))
               + '\n\n'+caption_intro(now.date()))
     elif series=='why-swap':
-        from why_swap import features
-        body=(f"Why swap {audit['coin_name']} (${audit['ticker']}) on CoinoSwap?\n\n"
+        from why_swap import features, asset_intro
+        intro=asset_intro(audit['ticker'],now.date())
+        body=(f"Why swap {audit['coin_name']} (${audit['ticker']}) on CoinoSwap?\n\n" + intro + '\n\n'
               + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
     else:
         body='📈 CoinoSwap Weekly Top Gainers\n\n'+'\n'.join(f"${c['symbol'].lstrip('$')} +{c['gain']:.1f}%" for c in audit['coins'])
@@ -124,12 +125,14 @@ def x_caption(series,audit,context,now):
     footer='\n\n'+cta+'\n\n'+url+'\n\n#CoinoSwap'
     text=body+footer+related
     if weighted_length(text)>280 and series=='why-swap':
-        # Preserve all four features, the CoinoSwap destination and the previous-post link.
-        text=body+'\n\n'+url+related
-        if weighted_length(text)>280 and related:
-            short_body=(f"Why swap {audit['coin_name']} (${audit['ticker']})?\n\n"
-                        + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
-            text=short_body+'\n\n'+url+related
+        # Preserve the asset hook, all four benefits and both links before optional footer copy.
+        short_body=(f"Why swap {audit['coin_name']} (${audit['ticker']})?\n\n" + intro + '\n\n'
+                    + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
+        for candidate in (body,short_body):
+            for action in (cta, 'Swap for '+audit['ticker'], ''):
+                text='\n\n'.join(part for part in (candidate,action,url) if part)+related
+                if weighted_length(text)<=280: break
+            if weighted_length(text)<=280: break
     if weighted_length(text)>280 and series=='weekly-gainers':
         # The full names and rankings remain on the approved image.
         text='📈 CoinoSwap Weekly Top Gainers\n\nSee this week’s five leading assets in the artwork.'+footer
