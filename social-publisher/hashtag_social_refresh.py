@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from campaign_hashtags import ASSET_TOPICS, GENERAL_TOPICS, direct_post, evidence_score
+from campaign_hashtags import ASSET_TOPICS, GENERAL_TOPICS, BROAD_CANDIDATES, direct_post, evidence_score, broad_hashtag_decision, market_signal, google_trends_signal
 
 SAST = timezone(timedelta(hours=2))
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
@@ -123,7 +123,13 @@ def receipt_tags(docs, series, platform, receipt):
         caption = manifest['caption']
     if not isinstance(caption, str) or not caption.strip():
         return None
-    return sorted(set(re.findall(r'(?<!\S)#([A-Za-z0-9_]{1,30})\b', caption.lower())))
+    tags = sorted(set(re.findall(r'(?<!\S)#([A-Za-z0-9_]{1,30})\b', caption.lower())))
+    text = re.sub(r'<[^>]+>', '', caption)
+    broad = series == 'daily-rates' and (
+        (platform == 'facebook' and '$BTC, $ETH and $XMR.' in text)
+        or (platform != 'facebook' and all(re.search(r'(?m)^• '+name+r':\s',text)
+                                           for name in ('Bitcoin','Ethereum','Monero'))))
+    return tags, broad
 
 
 def receipts(docs, today):
@@ -140,12 +146,12 @@ def receipts(docs, today):
                             or row['date_sast'] != str(published.date())
                             or not 0 <= (today - published.date()).days < 30):
                         continue
-                    tags = receipt_tags(docs, series, platform, row)
-                    if tags is None:
+                    tagged = receipt_tags(docs, series, platform, row)
+                    if tagged is None:
                         continue
                     pid = ('buffer:' + row['buffer_post_id'] if platform in ('instagram','linkedin')
                            else str(row['provider_post_id']))
-                    verified[platform, series, pid, url, published] = tags
+                    verified[platform, series, pid, url, published] = tagged
                 except BAD_DATA:
                     continue
     return verified
@@ -163,7 +169,7 @@ def owned_posts(docs, now):
                     continue
                 series = row['campaign_key'].replace('_', '-')
                 published = timestamp(row['published_at_sast'])
-                tags = verified[platform, series, str(row['provider_post_id']), url, published]
+                tags, broad = verified[platform, series, str(row['provider_post_id']), url, published]
                 collected = timestamp(row['collected_at_sast'])
                 age = (collected - published).total_seconds() / 3600
                 fetched = timestamp(row.get('fetched_at_sast', row['collected_at_sast']))
@@ -177,7 +183,7 @@ def owned_posts(docs, now):
                 if url in best and best[url][0] <= distance:
                     continue
                 best[url] = distance, dict(platform=platform, campaign=series, url=url,
-                    published_on=str(published.date()), tags=tags, age_hours=round(age, 4),
+                    published_on=str(published.date()), tags=tags, broad=broad, age_hours=round(age, 4),
                     metric=metric, exposure=exposure, interaction_metric=action, interactions=count,
                     source=SOURCE + path.relative_to(docs).as_posix())
             except BAD_DATA:
@@ -190,11 +196,27 @@ def build(docs, now):
     effective = today + timedelta(days=1)
     rows = reviewed(docs, today)
     owned = owned_posts(docs, now)
+    # Only broad recurring market posts are comparable for the new trials.
+    # Do not compare one-off assets or multi-tag combinations to single-tag trials.
+    broad_owned = [item for item in owned if item['broad'] and item['campaign']=='daily-rates'
+                   and set(item['tags']) <= {'cryptomarket', 'crypto', 'cryptoprices', 'marketupdate'}
+                   and 'cryptomarket' in item['tags'] and len(item['tags']) <= 2]
     for row in rows:
-        row['performance'] = [
-            dict(item, group='with' if row['tag'].lower() in item['tags'] else 'without')
-            for item in owned if item['platform'] == row['platform'] and item['campaign'] == row['campaign']
-        ]
+        row['performance'] = []
+        if row['campaign']=='daily-rates' and not row['asset']:
+            row['performance'] = [
+                dict(item, group='with' if row['tag'].lower() in item['tags'] else 'without')
+                for item in broad_owned if item['platform']==row['platform']
+                and set(item['tags']) <= {'cryptomarket',row['tag'].lower()}
+            ]
+    for platform in SOURCES:
+        for tag in BROAD_CANDIDATES:
+            comparisons = [dict(item,group='with' if tag.lower() in item['tags'] else 'without')
+                           for item in broad_owned if item['platform']==platform
+                           and set(item['tags']) <= {'cryptomarket',tag.lower()}]
+            if comparisons:
+                rows.append(dict(platform=platform,campaign='daily-rates',asset='',tag=tag,
+                                 method='owned_broad_performance',posts=[],performance=comparisons))
     return dict(schema=1, observed_on=str(today), effective_from=str(effective),
                 records=rows, owned_posts=owned)
 
@@ -216,9 +238,11 @@ def refresh(docs, now):
         own = sum(item['platform'] == platform for item in snapshot['owned_posts'])
         print(f'{platform}: {sum(len(r["posts"]) for r in rows)} public observations, '
               f'{eligible} eligible topics, {own} comparable owned posts')
-        if not eligible:
-            print(f'::notice::{platform} has no qualifying reviewed topics for {effective}. '
-                  'Using base hashtags until fresh supporting samples qualify.')
+        tag, reason = broad_hashtag_decision(platform,effective,rows,
+                                             market_signal(effective,docs/'hashtag-market'),
+                                             google_trends_signal(effective,docs/'hashtag-google-trends'))
+        print(f'{platform}: broad-market option {tag or "baseline only"}; basis={reason}. '
+              'Search-interest and contextual trials are not verified social popularity.')
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open('x', encoding='utf-8') as out:
         out.write(payload)
