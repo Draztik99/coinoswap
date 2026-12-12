@@ -8,7 +8,7 @@ import sys
 from datetime import datetime, timedelta
 
 from publisher import Telegram, preflight, publish, make_caption, SAST, Block
-from market_context import fetch_context, market_caption
+from market_context import fetch_context, market_caption, select_focus
 from prepare_rates import COINS, kraken, checked, render, OUTPUT_SIZE
 from posting_slots import slot_for_date, holiday
 from schedule_policy import due_campaigns
@@ -71,7 +71,7 @@ def main():
         raise Block('Invalid Telegram image')
     digest = hashlib.sha256(image).hexdigest()
     caption_text = market_caption(context, now)
-    caption = make_caption(caption_text)
+    caption = make_caption(caption_text, series='daily-rates', ticker=select_focus(context['coins']))
     audit = dict(status='VALIDATED', date_sast=day, checked_at_sast=datetime.now(SAST).isoformat(),
                  coins=audit_coins, display_prices=strings, mode='INDEPENDENT_TELEGRAM',
                  image=dict(filename=image_path.name, sha256=digest, width=OUTPUT_SIZE[0], height=OUTPUT_SIZE[1]),
