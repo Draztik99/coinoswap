@@ -175,11 +175,14 @@ function renderLinkCoverage(rows,start,end){
   if(!tile)continue;
   tile.hidden=channel.value!=="all"&&channel.value!==platform;
   if(tile.hidden||platform==="x")continue;
-  const counts=siSum(rows.filter(p=>p.platform===platform),"link_clicks");
+  const platformRows=rows.filter(p=>p.platform===platform);
+  const counts=siSum(platformRows,"link_clicks");
   const value=document.getElementById("link-"+platform+"-value");
   if(value){value.textContent=fmt(counts.value);value.dataset.missing=String(counts.value===null);}
   siText("link-"+platform+"-note",counts.total?siNote(counts):"No posts in this period");
-  siText("link-"+platform+"-source",counts.total?descriptions[platform][counts.available?0:1]:"");
+  const observed=platformRows.filter(p=>siMetric(p,"link_clicks")!==null).map(p=>p.metric_observed_at?.link_clicks||p.collected_at_sast).filter(t=>typeof t==="string"&&Number.isFinite(Date.parse(t))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+  const freshness=observed?" · Last measured "+date(observed)+(Date.now()-Date.parse(observed)>=48*3600000?" · Refresh overdue":""):"";
+  siText("link-"+platform+"-source",counts.total?descriptions[platform][counts.available?0:1]+freshness:"");
  }
 }
 function renderInsights(){
