@@ -10,9 +10,9 @@
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
  function render(){
    root.hidden=channel?.value!=="all"&&channel?.value!=="x";
-   const today=day(new Date()),start=new Date(today+"T00:00:00Z");
-   if(period?.value==="mtd")start.setUTCDate(1);else start.setUTCDate(start.getUTCDate()-(period?.value==="7"?6:29));
-   const inPeriod=t=>day(new Date(t))>=start.toISOString().slice(0,10)&&day(new Date(t))<=today;
+   const today=day(new Date());
+   const start=period?.dataset?.start||day(new Date(Date.now()-29*86400000)),end=period?.dataset?.end||today;
+   const inPeriod=t=>day(new Date(t))>=start&&day(new Date(t))<=end;
    const targets=catalog?.posts?.filter(p=>inPeriod(p.published_at))??null;
    const byId=new Map((targets??[]).map(p=>[p.id,p]));
    const filtered=rows.filter(p=>inPeriod(p.created_at)&&(targets===null||byId.has(p.id)));
@@ -47,7 +47,7 @@
      state=d.status;problem=null;render();
    }catch{problem="Private report unavailable · last authorized observations retained";render();}finally{busy=false;}
  }
- period?.addEventListener("change",render);channel?.addEventListener("change",render);
+ document.addEventListener("coinoswap-period-change",render);
  // Read only the authenticated stored report; this endpoint cannot invoke collection.
  load();setInterval(load,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
 })();
