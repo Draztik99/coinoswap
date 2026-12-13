@@ -5,27 +5,255 @@ Deterministic for a given SAST publication date; never alters other platforms.
 """
 from campaign_urls import campaign_url
 
-# Concise hooks and rehooks based on the approved Why Swap asset descriptions.
-HOOKS = {
-    "SOL": ("What makes Solana interesting for on-chain apps?", "It focuses on fast smart-contract execution."),
-    "TAO": ("Can AI operate through an open network?", "Bittensor explores decentralized AI."),
-    "LYX": ("What does digital ownership look like on-chain?", "LUKSO focuses on digital identity and ownership."),
-    "ZEC": ("What if privacy were built into payments?", "Zcash offers shielded payment options through cryptography."),
-    "XLM": ("Can cross-border payments be simpler?", "Stellar Lumens is built for low-cost global transfers."),
-    "GRAM": ("What powers The Open Network?", "Gram, formerly Toncoin (TON), is its native asset."),
-    "DGB": ("Why use multiple proof-of-work algorithms?", "DigiByte takes a multi-algorithm approach to digital payments."),
-    "KAS": ("What makes Kaspa different from traditional blockchains?", "It combines proof-of-work with a blockDAG architecture."),
-    "BDX": ("Privacy goes beyond a single transaction.", "Beldex focuses on privacy-first blockchain tools."),
-    "TRX": ("What powers on-chain transfers on TRON?", "TRON supports smart contracts and digital asset transfers."),
-    "USDC": ("Why use a dollar-linked digital asset?", "USD Coin is designed as a US dollar stablecoin."),
-    "USDT": ("Why are dollar-linked transfers useful?", "Tether is a stablecoin designed for digital dollar transfers."),
-    "DCR": ("Can blockchain governance combine two consensus approaches?", "Decred combines proof-of-work and proof-of-stake with community governance."),
-    "LTC": ("What makes Litecoin relevant for everyday payments?", "It is proof-of-work digital money built for payments."),
-    "ARRR": ("What if digital payments were shielded?", "Pirate Chain focuses on privacy through shielded payments."),
-    "ALGO": ("What makes Algorand's consensus different?", "Its smart-contract network uses pure proof-of-stake."),
-    "DOGE": ("Can community shape a digital currency?", "Dogecoin combines proof-of-work with a community-driven identity."),
-    "NEAR": ("How can smart-contract networks scale?", "NEAR uses sharding and supports decentralized applications."),
-    "CC": ("What does privacy-aware on-chain finance look like?", "Canton is built for financial applications."),
+# Curated educational copy: hook, rehook, context, contrast, four facts, official source.
+EDUCATION = {
+    "SOL": [
+        "What makes Solana interesting for on-chain apps?",
+        "(It starts with how transactions are executed.)",
+        "Applications need a network that can process many independent actions.",
+        "Solana is designed to execute compatible transactions in parallel.",
+        [
+            "Parallel transaction execution",
+            "On-chain smart contracts (programs)",
+            "Stake-based validation",
+            "Atomic transactions"
+        ],
+        "https://solana.com/developers/docs/core"
+    ],
+    "TAO": [
+        "Can AI operate through an open network?",
+        "(It starts with how useful work is rewarded.)",
+        "AI services can be provided by independent contributors rather than a single operator.",
+        "Bittensor organizes contributors into specialized subnets.",
+        [
+            "Specialized subnets for digital services",
+            "Miners supplying useful work",
+            "Validators evaluating contributions",
+            "TAO-based network incentives"
+        ],
+        "https://www.bittensor.com/docs"
+    ],
+    "LYX": [
+        "What does digital ownership look like on-chain?",
+        "(It starts with how accounts are designed.)",
+        "A conventional wallet address identifies an account, but has limited built-in profile information.",
+        "LUKSO uses smart-contract accounts called Universal Profiles.",
+        [
+            "Universal Profiles",
+            "On-chain profile metadata",
+            "Granular controller permissions",
+            "LUKSO smart-contract standards"
+        ],
+        "https://docs.lukso.tech/learn/overview/"
+    ],
+    "ZEC": [
+        "What if privacy were built into payments?",
+        "(It starts with what the public ledger reveals.)",
+        "Transparent transactions make details visible on-chain.",
+        "Zcash also supports shielded transactions.",
+        [
+            "Zero-knowledge proofs",
+            "Shielded addresses",
+            "Transparent addresses where needed",
+            "Cryptographic verification of shielded transfers"
+        ],
+        "https://zcash.readthedocs.io/en/latest/rtd_pages/addresses.html"
+    ],
+    "XLM": [
+        "Can cross-border payments be simpler?",
+        "(It starts with how value moves between participants.)",
+        "Moving money between different financial systems can involve several steps.",
+        "Stellar is designed for moving and exchanging digital assets.",
+        [
+            "Stellar Consensus Protocol",
+            "Digital asset issuance",
+            "Low-cost network transfers",
+            "Smart-contract functionality"
+        ],
+        "https://developers.stellar.org/"
+    ],
+    "GRAM": [
+        "What powers The Open Network?",
+        "(It starts with how a network scales.)",
+        "As applications grow, their transactions need to be processed efficiently.",
+        "TON divides work across shardchains. Gram, formerly Toncoin (TON), is its native asset.",
+        [
+            "Sharded blockchain architecture",
+            "Proof-of-stake validation",
+            "Smart-contract execution",
+            "Jetton token standard"
+        ],
+        "https://docs.ton.org/foundations/shards"
+    ],
+    "DGB": [
+        "Why use multiple proof-of-work algorithms?",
+        "(It starts with how blocks are mined.)",
+        "Some proof-of-work networks rely on one mining algorithm.",
+        "DigiByte supports five independent mining algorithms.",
+        [
+            "Multi-algorithm proof-of-work",
+            "UTXO transaction model",
+            "15-second target block interval",
+            "DigiAssets token functionality"
+        ],
+        "https://www.digibyte.org/en-us/"
+    ],
+    "KAS": [
+        "What makes Kaspa different from traditional blockchains?",
+        "(It starts with how transactions are processed.)",
+        "Most traditional blockchains process blocks sequentially.",
+        "Kaspa takes a different approach.",
+        [
+            "BlockDAG architecture",
+            "Parallel block processing",
+            "Fast transaction confirmations",
+            "Proof-of-work consensus"
+        ],
+        "https://kaspa.org/lore"
+    ],
+    "BDX": [
+        "What makes Beldex different from transparent blockchains?",
+        "(It starts with what a transaction reveals.)",
+        "On transparent blockchains, transaction information is visible on the public ledger.",
+        "Beldex takes a privacy-focused approach to payments and digital tools.",
+        [
+            "Ring signatures to obscure the sender",
+            "Stealth addresses to protect recipient information",
+            "RingCT to conceal transaction amounts",
+            "Privacy-focused applications such as BChat and BelNet"
+        ],
+        "https://www.beldex.io/blog/a-deep-dive-into-beldex-cores-privacy-framework"
+    ],
+    "TRX": [
+        "What makes TRON different for on-chain transfers?",
+        "(It starts with how network resources work.)",
+        "Blockchains use different mechanisms to pay for computation and transfers.",
+        "TRON uses Bandwidth and Energy to account for network activity.",
+        [
+            "Delegated proof-of-stake consensus",
+            "Bandwidth and Energy resource model",
+            "TRON Virtual Machine for smart contracts",
+            "TRC-20 token standard"
+        ],
+        "https://developers.tron.network/docs/how-tron-works"
+    ],
+    "USDC": [
+        "Why use a dollar-linked digital asset?",
+        "(It starts with the value a token targets.)",
+        "Many cryptocurrencies fluctuate against the US dollar.",
+        "USD Coin is designed to maintain a one-dollar value.",
+        [
+            "US dollar stablecoin design",
+            "Dollar-denominated reserve assets",
+            "Availability on multiple blockchain networks",
+            "Use in digital payments and settlement"
+        ],
+        "https://www.circle.com/usdc"
+    ],
+    "USDT": [
+        "Why are dollar-linked transfers useful?",
+        "(It starts with how value is represented.)",
+        "The prices of many digital assets change with market conditions.",
+        "Tether is designed to track the US dollar.",
+        [
+            "US dollar-linked token design",
+            "Issuer-reported reserve backing",
+            "Support for multiple blockchain networks",
+            "Use in digital transfers and exchange markets"
+        ],
+        "https://tether.to/en/why-tether/"
+    ],
+    "DCR": [
+        "Can blockchain governance combine two consensus approaches?",
+        "(It starts with who participates in network decisions.)",
+        "Mining and governance do not have to rely on the same mechanism.",
+        "Decred combines mining with stakeholder participation.",
+        [
+            "Proof-of-work mining",
+            "Proof-of-stake ticket voting",
+            "Community-driven governance",
+            "Project treasury governance"
+        ],
+        "https://docs.decred.org/"
+    ],
+    "LTC": [
+        "What makes Litecoin relevant for everyday payments?",
+        "(It starts with how transactions are confirmed.)",
+        "Different payment networks target different block intervals.",
+        "Litecoin aims for a new block roughly every two and a half minutes.",
+        [
+            "Scrypt proof-of-work",
+            "Approximately 2.5-minute target blocks",
+            "Public transaction ledger",
+            "Peer-to-peer digital payments"
+        ],
+        "https://litecoin.com/what-is-litecoin"
+    ],
+    "ARRR": [
+        "What if digital payments were shielded by design?",
+        "(It starts with what gets disclosed on-chain.)",
+        "Transparent ledgers can reveal payment addresses and amounts.",
+        "Pirate Chain requires shielded peer-to-peer transactions.",
+        [
+            "Shielded peer-to-peer payments",
+            "Zero-knowledge proof technology",
+            "Shielded payment addresses",
+            "Delayed proof-of-work notarization"
+        ],
+        "https://piratechain.com/faq/"
+    ],
+    "ALGO": [
+        "What makes Algorand's consensus different?",
+        "(It starts with how the network reaches agreement.)",
+        "Blockchains can use different methods to select participants and finalize transactions.",
+        "Algorand uses a consensus mechanism called Pure Proof-of-Stake.",
+        [
+            "Pure Proof-of-Stake consensus",
+            "Transaction finality without competing confirmed forks",
+            "Algorand Standard Assets",
+            "Algorand Virtual Machine smart contracts"
+        ],
+        "https://algorand.co/blockchain"
+    ],
+    "DOGE": [
+        "Can community shape a digital currency?",
+        "(It starts with how people use it.)",
+        "Cryptocurrencies can support everyday transfers as well as trading.",
+        "Dogecoin combines a payment network with a community-driven culture.",
+        [
+            "Scrypt proof-of-work",
+            "Merged mining support",
+            "Peer-to-peer digital transfers",
+            "Community use for tipping"
+        ],
+        "https://dogecoin.com/dogepedia/articles/how-does-dogecoin-work/"
+    ],
+    "NEAR": [
+        "How can smart-contract networks scale?",
+        "(It starts with how workloads are divided.)",
+        "A single execution environment can become a bottleneck as usage increases.",
+        "NEAR uses sharding to distribute network work.",
+        [
+            "Nightshade sharding",
+            "Human-readable account names",
+            "WebAssembly smart-contract runtime",
+            "Contract-sponsored gas options"
+        ],
+        "https://near.org/developer-hub"
+    ],
+    "CC": [
+        "What does privacy-aware on-chain finance look like?",
+        "(It starts with who can see transaction details.)",
+        "Financial workflows often need selective information sharing between participants.",
+        "Canton is designed for interoperable financial applications with configurable privacy.",
+        [
+            "Privacy-aware smart contracts",
+            "Selective transaction disclosure",
+            "Shared synchronization across applications",
+            "Canton Coin for network traffic fees"
+        ],
+        "https://www.canton.network/faq"
+    ]
 }
 
 TRANSITIONS = (
@@ -37,32 +265,25 @@ TRANSITIONS = (
     "Looking for more flexibility when swapping ${ticker}? Compare your options on CoinoSwap.",
 )
 
-# Owner-approved benefits. No-KYC and private routes are conditional;
-# account registration refers to CoinoSwap, not every third-party provider.
+# Owner-approved benefits. No-KYC and private swaps depend on provider/route.
 EXTRA_BENEFITS = (
-    "3,100+ trading pairs to explore",
-    "No CoinoSwap account registration needed to swap",
+    "Explore 3,100+ trading pairs.",
+    "No CoinoSwap account registration needed to swap.",
 )
 COMPARE = (
-    "Compare available offers from multiple exchanges",
-    "Compare competitive exchange offers in one place",
-    "Explore several exchange providers before choosing your rate",
+    "Compare available exchange offers on CoinoSwap, including no-KYC options and private swaps where available.",
+    "Compare competitive rates from multiple exchanges on CoinoSwap, with no-KYC options and private swaps where available.",
+    "Explore several exchange providers in one place, including no-KYC options and private swaps where available.",
 )
 
 def linkedin_why_swap(ticker, name, day):
-    hook, rehook = HOOKS[ticker]
+    hook, rehook, context, contrast, facts, _source = EDUCATION[ticker]
     n = day.toordinal()
-    # The campaign marker is kept in the copy for same-day duplicate detection.
-    quick_win = f"Why swap {name} (${ticker})? {rehook}"
     transition = TRANSITIONS[n % len(TRANSITIONS)].format(ticker=ticker, name=name)
-    benefits = (
-        COMPARE[n % len(COMPARE)],
-        "No-KYC options, depending on the provider and route",
-        "Private swaps where available",
-        EXTRA_BENEFITS[n % len(EXTRA_BENEFITS)],
-    )
+    points = "\n".join(f"{i}. {fact}." for i, fact in enumerate(facts, 1))
     return (
-        f"{hook}\n\n{quick_win}\n\n{transition}\n\n"
-        + "\n".join("✅ " + b for b in benefits)
-        + f"\n\nSwap for {ticker}: " + campaign_url("linkedin", "why-swap", day, ticker)
+        f"{hook}\n\n{rehook}\n\n{context}\n\n{contrast}\n\n"
+        f"Here's what makes {name} (${ticker}) interesting:\n\n{points}\n\n"
+        f"{transition}\n\n{COMPARE[n % len(COMPARE)]} {EXTRA_BENEFITS[n % len(EXTRA_BENEFITS)]}\n\n"
+        f"💱 Swap for {ticker}: " + campaign_url("linkedin", "why-swap", day, ticker)
     )

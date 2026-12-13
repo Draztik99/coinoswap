@@ -31,7 +31,7 @@ class LinkedInCaption(unittest.TestCase):
                 self.assertIn('Swap for XLM:',text)
                 self.assertIn('#XLM',text)
                 self.assertNotIn('#ETH',text)
-                self.assertEqual(text.count('✅ '),4)
+                self.assertEqual(len(re.findall(r'(?m)^[1-4]\. ',text)),4)
             elif series=='daily-rates':
                 self.assertIn('#XMR',text)
                 self.assertNotIn('#BTC',text)
@@ -44,7 +44,7 @@ class LinkedInCaption(unittest.TestCase):
         from datetime import timedelta
         from why_swap import QUEUE, coin_key
         from post_catalog import campaign_key
-        from buffer_linkedin.why_swap_caption import TRANSITIONS
+        from buffer_linkedin.why_swap_caption import TRANSITIONS, EDUCATION
         m=runpy.run_path('social-publisher/buffer_linkedin/publisher.py',run_name='linkedin_module')
         variants=set()
         for index,(ticker,name,_) in enumerate(QUEUE):
@@ -52,17 +52,42 @@ class LinkedInCaption(unittest.TestCase):
                 now=NOW+timedelta(days=offset)
                 text=m['linkedin_caption']('why-swap',dict(coin_key=coin_key(index)),None,now)
                 self.assertIn(name,text)
+                hook,rehook,context,contrast,facts,_=EDUCATION[ticker]
+                expected=f"{hook}\n\n{rehook}\n\n{context}\n\n{contrast}\n\nHere's what makes {name} (${ticker}) interesting:\n\n"+"\n".join(f"{i}. {fact}." for i,fact in enumerate(facts,1))
+                self.assertTrue(text.startswith(expected+'\n\n'))
+                self.assertNotIn('✅',text)
                 self.assertIn('$'+ticker,text)
                 self.assertIn(campaign_url('linkedin','why-swap',now.date(),ticker),text)
                 self.assertEqual(text.count('https://'),1)
-                self.assertIn('No-KYC options, depending on the provider and route',text)
-                self.assertIn('Private swaps where available',text)
-                self.assertEqual(text.count('✅ '),4)
+                self.assertIn('no-KYC options',text)
+                self.assertIn('private swaps where available',text)
+                self.assertEqual(len(re.findall(r'(?m)^[1-4]\. ',text)),4)
                 self.assertNotIn('3,000+ cryptocurrencies',text)
                 self.assertTrue(('3,100+ trading pairs' in text) != ('No CoinoSwap account registration needed to swap' in text))
                 self.assertEqual(campaign_key({'caption':text}),'why_swap')
                 self.assertLessEqual(len(text.splitlines()[0].split()),10)
-                self.assertLessEqual(len(re.findall(r'(?<!\\S)#[A-Za-z0-9_]+',text)),5)
+                self.assertLessEqual(len(re.findall(r'(?<!\S)#[A-Za-z0-9_]+',text)),5)
                 self.assertLess(len(text),3000)
                 variants.add(next(t for t in TRANSITIONS if t.format(ticker=ticker,name=name) in text))
         self.assertEqual(len(variants),len(TRANSITIONS))
+
+    def test_kaspa_reference_and_duplicate_guard(self):
+        # Load the real entry point first, which sets up the same module paths as CI/live.
+        m=runpy.run_path('social-publisher/buffer_linkedin/publisher.py',run_name='linkedin_module')
+        from buffer_linkedin.why_swap_caption import linkedin_why_swap
+        from post_catalog import campaign_key
+        duplicate=m['duplicate']
+        day=NOW.date()
+        text=linkedin_why_swap('KAS','Kaspa',day)
+        reference=("What makes Kaspa different from traditional blockchains?\n\n"
+                   "(It starts with how transactions are processed.)\n\n"
+                   "Most traditional blockchains process blocks sequentially.\n\n"
+                   "Kaspa takes a different approach.\n\n"
+                   "Here's what makes Kaspa ($KAS) interesting:\n\n"
+                   "1. BlockDAG architecture.\n2. Parallel block processing.\n"
+                   "3. Fast transaction confirmations.\n4. Proof-of-work consensus.")
+        self.assertTrue(text.startswith(reference))
+        self.assertEqual(campaign_key({'caption':text}),'why_swap')
+        self.assertEqual(campaign_key({'caption':text.replace('www.coinoswap.com','www.example.com')}),'other')
+        post={'text':text,'status':'sent','sentAt':NOW.isoformat()}
+        self.assertTrue(duplicate([post],text+' different copy','why-swap',day.isoformat()))
