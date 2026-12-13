@@ -65,6 +65,12 @@ def caption_for(audit, series, now, *, context=None):
             raise Block('Fresh market context required for Daily Prices')
         from market_context import market_caption, cta_for_day, select_focus
         text = market_caption(context, now).replace(cta_for_day(now.date()), select_cta(now.date(), 'instagram', series), 1)
+    elif series == 'why-swap':
+        from why_swap import QUEUE, coin_key, caption
+        index = next((i for i in range(len(QUEUE)) if coin_key(i)==audit.get('coin_key')),None)
+        if index is None:
+            raise Block('Unknown Why Swap asset')
+        text = caption(index,now.date(),platform='instagram')
     else:
         text = adapt_caption(audit['caption'], now.date(), 'instagram', series, original_cta=audit.get('cta_text'))
     # Instagram caption links aren't clickable. Preserve story and use the bio CTA.
