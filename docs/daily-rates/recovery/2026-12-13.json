@@ -1,0 +1,75 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-13",
+  "checked_at_sast": "2026-12-13T12:45:59+02:00",
+  "target_sast": "2026-12-13T12:48:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47641.29,
+      "coinmarketcap": {
+        "usd": 47641.29017775632,
+        "updated_sast": "2026-12-13T12:45:05+02:00",
+        "age_seconds": 46.9
+      },
+      "kraken": {
+        "usd": 47649.6,
+        "updated_sast": "2026-12-13T12:45:49+02:00",
+        "age_seconds": 2.3
+      },
+      "deviation_pct": 0.01744,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1472.59,
+      "coinmarketcap": {
+        "usd": 1472.5904180235777,
+        "updated_sast": "2026-12-13T12:45:05+02:00",
+        "age_seconds": 46.9
+      },
+      "kraken": {
+        "usd": 1472.83,
+        "updated_sast": "2026-12-13T12:45:51+02:00",
+        "age_seconds": 0.9
+      },
+      "deviation_pct": 0.01627,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 345.03,
+      "coinmarketcap": {
+        "usd": 345.0271277394954,
+        "updated_sast": "2026-12-13T12:45:05+02:00",
+        "age_seconds": 46.9
+      },
+      "kraken": {
+        "usd": 345.98,
+        "updated_sast": "2026-12-13T12:45:51+02:00",
+        "age_seconds": 0.6
+      },
+      "deviation_pct": 0.27617,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "12:30",
+    "week_start_sast": "2026-12-07",
+    "eligible": false,
+    "mode": "MANUAL_RECOVERY"
+  },
+  "image": {
+    "filename": "2026-12-13.png",
+    "sha256": "7d4e272fbfdc15d29cfa1bd5a0220810d85acb75221ca2de282f708378ece86b",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$47,641.29",
+    "ETH": "$1,472.59",
+    "XMR": "$345.03"
+  },
+  "caption": "Your 13 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nSee your swap options together in one place.\n\nSee your options before you swap.\nCompare offers from multiple providers in one place.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261213\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap",
+  "caption_format_version": 4,
+  "cta_text": "See your options before you swap.\nCompare offers from multiple providers in one place.",
+  "recovery_trigger": "AUTOMATIC_FRESH_RETRY"
+}
