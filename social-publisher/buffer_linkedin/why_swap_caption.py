@@ -1,7 +1,7 @@
-"""LinkedIn-only Why Swap copy: hook, rehook, quick win, rotating CTA.
+"""Shared LinkedIn and Telegram educational Why Swap copy.
 
 Use only approved asset identities and the existing campaign URL/tag policy.
-Deterministic for a given SAST publication date; never alters other platforms.
+Deterministic for a given SAST publication date; never alters X, Facebook or Instagram.
 """
 from campaign_urls import campaign_url
 
@@ -276,14 +276,35 @@ COMPARE = (
     "Explore several exchange providers in one place, including no-KYC options and private swaps where available.",
 )
 
-def linkedin_why_swap(ticker, name, day):
-    hook, rehook, context, contrast, facts, _source = EDUCATION[ticker]
-    n = day.toordinal()
+NUMERICAL_HOOKS = {
+    "KAS": "Four reasons Kaspa stands out from traditional blockchains.",
+    "DGB": "Five mining algorithms. One blockchain. That's DigiByte.",
+    "BDX": "Four ways Beldex approaches digital privacy.",
+    "DCR": "Two consensus mechanisms. One community-driven network.",
+    "LTC": "A 2.5-minute block target: what makes Litecoin different?",
+    "TRX": "Two network resources: what makes TRON different?",
+}
+
+def educational_hook(ticker, day):
+    # Occasional factual numerical variants, not fabricated personal stories.
+    # Other days retain the approved curiosity-led opening.
+    return NUMERICAL_HOOKS.get(ticker, EDUCATION[ticker][0]) if day.day % 4 == 1 else EDUCATION[ticker][0]
+
+def educational_why_swap(ticker, name, day, platform):
+    if platform not in ("linkedin", "telegram"):
+        raise ValueError("Unsupported educational caption platform")
+    _, rehook, context, contrast, facts, _source = EDUCATION[ticker]
+    hook = educational_hook(ticker, day)
+    n = day.toordinal() + (1 if platform == "telegram" else 0)
     transition = TRANSITIONS[n % len(TRANSITIONS)].format(ticker=ticker, name=name)
     points = "\n".join(f"{i}. {fact}." for i, fact in enumerate(facts, 1))
     return (
         f"{hook}\n\n{rehook}\n\n{context}\n\n{contrast}\n\n"
         f"Here's what makes {name} (${ticker}) interesting:\n\n{points}\n\n"
         f"{transition}\n\n{COMPARE[n % len(COMPARE)]} {EXTRA_BENEFITS[n % len(EXTRA_BENEFITS)]}\n\n"
-        f"💱 Swap for {ticker}: " + campaign_url("linkedin", "why-swap", day, ticker)
+        + ("💱 " if platform == "telegram" else f"💱 Swap for {ticker}: ") + campaign_url(platform, "why-swap", day, ticker)
     )
+
+
+def linkedin_why_swap(ticker, name, day):
+    return educational_why_swap(ticker, name, day, "linkedin")
