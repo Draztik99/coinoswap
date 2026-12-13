@@ -75,7 +75,7 @@ def linkedin_caption(series,audit,context,now):
         ticker=select_focus(context['coins'])
     elif series=='why-swap':
         from why_swap import QUEUE, coin_key
-        from why_swap_caption import linkedin_why_swap
+        from buffer_linkedin.why_swap_caption import linkedin_why_swap
         ticker=ticker_from_key(audit['coin_key'])
         index=next(i for i in range(len(QUEUE)) if coin_key(i)==audit['coin_key'])
         text=linkedin_why_swap(ticker,QUEUE[index][1],now.date())
