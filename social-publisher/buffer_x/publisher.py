@@ -19,6 +19,16 @@ CHANNEL_ID='6b158d115ead0a865d347564'
 ORG_ID='6b154a0d1b96fdd2e6ef9435'
 PAGE='https://twitter.com/CoinoSwap'
 NAMES={'daily-rates':'Daily Prices','why-swap':'Why Swap','weekly-gainers':'Weekly Top Gainers'}
+# Owner confirmed X Premium on 2026-12-13; see docs/x/premium-publishing.md.
+STANDARD_LIMIT=280
+WHY_SWAP_LIMIT=800
+
+def caption_limit(series):
+    return WHY_SWAP_LIMIT if series=='why-swap' else STANDARD_LIMIT
+
+def validate_caption_length(series,text):
+    if not text or weighted_length(text)>caption_limit(series):
+        raise Block('X caption exceeds campaign-specific editorial limit')
 
 class XChannel(Buffer):
     def target(self):
@@ -95,7 +105,7 @@ def why_source(now, folder):
 
 def weighted_length(text):
     # Conservative bound: HTTPS URL uses 23 weighted characters; all non-ASCII
-    # characters count as two. Never submit oversized standard X posts.
+    # characters count as two. Apply the campaign-specific editorial limit.
     text=re.sub(r'https://[^\s]+', 'x'*23, text)
     return sum(1 if ord(c)<128 else 2 for c in text)
 
@@ -108,10 +118,17 @@ def x_caption(series,audit,context,now):
               + '\n'.join(f'${symbol}: {prices[symbol]}' for symbol in ('BTC','ETH','XMR'))
               + '\n\n'+caption_intro(now.date()))
     elif series=='why-swap':
-        from why_swap import features, asset_intro
-        intro=asset_intro(audit['ticker'],now.date())
-        body=(f"Why swap {audit['coin_name']} (${audit['ticker']}) on CoinoSwap?\n\n" + intro + '\n\n'
-              + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
+        from buffer_linkedin.why_swap_caption import EDUCATION, educational_hook, TRANSITIONS, COMPARE, EXTRA_BENEFITS
+        ticker,name=audit['ticker'],audit['coin_name']
+        _,rehook,_,_,facts,_source=EDUCATION[ticker]
+        n=now.date().toordinal()+2
+        hook=educational_hook(ticker,now.date())
+        points="\n".join(f"{i}. {fact}." for i,fact in enumerate(facts,1))
+        transition=TRANSITIONS[n % len(TRANSITIONS)].format(ticker=ticker,name=name)
+        benefits=COMPARE[n % len(COMPARE)]+" "+EXTRA_BENEFITS[n % len(EXTRA_BENEFITS)]
+        body=(f"{hook}\n\n{rehook}\n\nHere's what makes {name} (${ticker}) interesting:\n\n"
+              f"{points}\n\n{transition}\n\n{benefits}")
+        cta=''
     else:
         body='📈 CoinoSwap Weekly Top Gainers\n\n'+'\n'.join(f"${c['symbol'].lstrip('$')} +{c['gain']:.1f}%" for c in audit['coins'])
     related=''
@@ -124,20 +141,13 @@ def x_caption(series,audit,context,now):
     url=campaign_url('x',series,now.date(),audit.get('ticker'))
     destination=('Swap for '+audit['ticker']+': '+url) if series=='why-swap' else url
     footer='\n\n'+cta+'\n\n'+destination+'\n\n#CoinoSwap'
+    if series=='why-swap':
+        footer='\n\n💱 '+destination+'\n\n#CoinoSwap'
     text=body+footer+related
-    if weighted_length(text)>280 and series=='why-swap':
-        # Preserve the asset hook, all four benefits and both links before optional footer copy.
-        short_body=(f"Why swap {audit['coin_name']} (${audit['ticker']})?\n\n" + intro + '\n\n'
-                    + "\n".join("✅ "+line for line in features(audit['ticker'],now.date(),'x',compact=True)))
-        for candidate in (body,short_body):
-            for action in (cta, ''):
-                text='\n\n'.join(part for part in (candidate,action,destination) if part)+related
-                if weighted_length(text)<=280: break
-            if weighted_length(text)<=280: break
-    if weighted_length(text)>280 and series=='weekly-gainers':
+    if weighted_length(text)>STANDARD_LIMIT and series=='weekly-gainers':
         # The full names and rankings remain on the approved image.
         text='📈 CoinoSwap Weekly Top Gainers\n\nSee this week’s five leading assets in the artwork.'+footer
-    if weighted_length(text)>280: raise Block('X caption exceeds 280 weighted characters')
+    validate_caption_length(series,text)
     return text
 
 def prepare(series,now):
@@ -208,7 +218,7 @@ def publish(series,now,api,channel,prepared,*,authorized_test_date=None):
     audit,png,sha,path=prepared
     if series=='why-swap' and not repeat_allowed(ROOT/'docs/why-swap',audit['coin_key'],day): raise Block('Why Swap repeat cooldown')
     caption=audit['caption']
-    if not caption or weighted_length(caption)>280: raise Block('X caption length invalid')
+    validate_caption_length(series,caption)
     posts=api.posts(channel,statuses=['scheduled','sending','sent','draft','needs_approval'],since=(now-timedelta(days=1)).isoformat())
     posts=[p for p in posts if not (p.get('status')=='draft' and p.get('text','').startswith('PRIVATE X FORMAT CHECK'))]
     if duplicate(posts,caption,series,day) or any((p.get('sentAt') or p.get('dueAt') or p.get('createdAt') or '').strip() and datetime.fromisoformat((p.get('sentAt') or p.get('dueAt') or p.get('createdAt')).replace('Z','+00:00')).astimezone(SAST).date().isoformat()==day and series=='daily-rates' and re.search(r'crypto price check|daily\s+(?:rates|prices)',p.get('text') or '',re.I) for p in posts): raise Block('Matching X post exists')
