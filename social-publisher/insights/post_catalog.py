@@ -30,14 +30,14 @@ def campaign_key(record):
             return 'weekly_gainers'
         if re.search(r'why\s+swap', caption, re.I):
             return 'why_swap'
-        # Educational LinkedIn and X posts intentionally need not say 'Why Swap'.
+        # Educational social posts intentionally need not say 'Why Swap'.
         # Recognize the existing mapped campaign URL, not arbitrary URL text.
         for url in re.findall(r'https://[^\s<>]+', caption):
             try:
                 p = urlsplit(url)
                 q = parse_qs(p.query)
                 if (p.netloc == 'www.coinoswap.com' and p.path == '/' and not p.fragment
-                        and q.get('utm_source') in (['linkedin'], ['x']) and q.get('utm_medium') == ['social']
+                        and q.get('utm_source') in (['linkedin'], ['x'], ['facebook'], ['instagram'], ['telegram']) and q.get('utm_medium') == ['social']
                         and q.get('utm_campaign') == ['why_swap']
                         and len(q.get('to', [])) == 1 and len(q.get('utm_content', [])) == 1
                         and re.fullmatch(re.escape(q['to'][0]) + r'_\d{8}', q['utm_content'][0])):
