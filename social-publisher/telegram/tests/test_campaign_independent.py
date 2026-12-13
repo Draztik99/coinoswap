@@ -63,7 +63,7 @@ class CampaignTests(unittest.TestCase):
                 rendered=c.make_caption(raw,series='why-swap',ticker=ticker,day=day)
                 expected=campaign_url('telegram','why-swap',day,ticker)
                 self.assertEqual(rendered.count('href="'+html.escape(expected,quote=True)+'"'),2)
-                self.assertTrue(raw.startswith(educational_hook(ticker,day)+'\\n\\n'))
+                self.assertTrue(raw.startswith(educational_hook(ticker,day)+'\n\n'))
                 for i,fact in enumerate(EDUCATION[ticker][4],1):
                     self.assertIn(f"{i}. {fact}.",html.unescape(rendered))
                 self.assertIn('no-KYC options',rendered)
