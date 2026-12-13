@@ -61,7 +61,7 @@ def _historical_caption(index, day=None, platform="facebook"):
             f"{action}\n\n"
             f"#{ticker} #CoinoSwap #CryptoSwap")
 
-CAPTION_FORMAT_VERSION = 7
+CAPTION_FORMAT_VERSION = 8
 # Short, deterministic asset-specific hooks; preserve the original QUEUE copy for historical manifests.
 ASSET_INTROS = {
     "SOL": ("Built for fast on-chain apps.", "Smart contracts at scale."),
@@ -163,6 +163,12 @@ def features(ticker, day=None, platform="facebook", compact=False):
 
 def caption(index, day=None, platform="facebook", *, format_version=CAPTION_FORMAT_VERSION):
     ticker,name,hook=QUEUE[index]
+    if format_version >= 8 and day is not None and platform in ('facebook','instagram'):
+        from buffer_linkedin.why_swap_caption import educational_why_swap
+        from campaign_hashtags import apply_hashtags
+        when = date.fromisoformat(day) if isinstance(day,str) else day.date() if isinstance(day,datetime) else day
+        text = educational_why_swap(ticker,name,when,platform)
+        return apply_hashtags(text,'why-swap',ticker=ticker,platform=platform,day=when)
     if format_version >= 6: hook = asset_intro(ticker, day)
     cta_platform="facebook" if platform=="linkedin" else platform
     action=(f"🔄 Ready to swap {ticker}? Visit https://www.coinoswap.com" if day is None
@@ -186,7 +192,7 @@ def pinned_caption(data, index, day):
         return _historical_caption(index, day)
     if version == 3:
         return _v3_caption(index, day)
-    if version in (4,5,6,CAPTION_FORMAT_VERSION):
+    if version in (4,5,6,7,CAPTION_FORMAT_VERSION):
         return caption(index, day, format_version=version)
     raise Block("unknown Why Swap caption format")
 
@@ -320,7 +326,9 @@ def prepare(root, now, manual=False):
     png.parent.mkdir(parents=True,exist_ok=True)
     with png.open('xb') as out: out.write(approved)
     digest=hashlib.sha256(approved).hexdigest()
-    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index, day),"caption_format_version":CAPTION_FORMAT_VERSION,"cta_text":select_cta(day,"facebook","why-swap"),"brand":brand,
+    from buffer_linkedin.why_swap_caption import educational_cta
+    ticker,name,_=QUEUE[index]
+    data={"status":"VALIDATED","date_sast":day,"coin_key":key,"caption":caption(index, day),"caption_format_version":CAPTION_FORMAT_VERSION,"cta_text":educational_cta(ticker,name,now.date(),"facebook"),"brand":brand,
           "image":{"filename":png.name,"sha256":digest,"width":size[0],"height":size[1]}}
     data["mode"] = "MANUAL" if manual else "SCHEDULED"
     data["target_sast"] = None if manual else now.replace(hour=10,minute=30,second=0,microsecond=0).isoformat()
@@ -357,7 +365,9 @@ def check_feed(feed, day):
         if stamp.astimezone(SAST).date().isoformat()!=day: continue
         message=item.get("message")
         if not isinstance(message,str): raise Block("ambiguous Page post")
-        if re.search(r"why\s+swap|popular\s+coin\s+series",message,re.I): raise Block("possible same-day series duplicate")
+        from insights.post_catalog import campaign_key
+        if campaign_key({"caption":message})=="why_swap" or re.search(r"popular\s+coin\s+series",message,re.I):
+            raise Block("possible same-day series duplicate")
 
 def publish(root, now, sha, manual, *, env=None, opener=None, reservation=None, fetch=None, clock=None):
     env=os.environ if env is None else env

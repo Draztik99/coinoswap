@@ -1,7 +1,7 @@
-"""Shared LinkedIn and Telegram educational Why Swap copy.
+"""Shared educational Why Swap copy for LinkedIn, Telegram, Facebook and Instagram.
 
 Use only approved asset identities and the existing campaign URL/tag policy.
-Deterministic for a given SAST publication date; never alters X, Facebook or Instagram.
+Deterministic for a given SAST publication date; X uses the same facts in its own medium formatter.
 """
 from campaign_urls import campaign_url
 
@@ -290,18 +290,27 @@ def educational_hook(ticker, day):
     # Other days retain the approved curiosity-led opening.
     return NUMERICAL_HOOKS.get(ticker, EDUCATION[ticker][0]) if day.day % 4 == 1 else EDUCATION[ticker][0]
 
+PLATFORM_OFFSETS = {"linkedin": 0, "telegram": 1, "facebook": 3, "instagram": 4}
+
+def educational_cta(ticker, name, day, platform):
+    n = day.toordinal() + PLATFORM_OFFSETS[platform]
+    transition = TRANSITIONS[n % len(TRANSITIONS)].format(ticker=ticker, name=name)
+    return f"{transition}\n\n{COMPARE[n % len(COMPARE)]} {EXTRA_BENEFITS[n % len(EXTRA_BENEFITS)]}"
+
 def educational_why_swap(ticker, name, day, platform):
-    if platform not in ("linkedin", "telegram"):
+    if platform not in PLATFORM_OFFSETS:
         raise ValueError("Unsupported educational caption platform")
     _, rehook, context, contrast, facts, _source = EDUCATION[ticker]
     hook = educational_hook(ticker, day)
-    n = day.toordinal() + (1 if platform == "telegram" else 0)
-    transition = TRANSITIONS[n % len(TRANSITIONS)].format(ticker=ticker, name=name)
     points = "\n".join(f"{i}. {fact}." for i, fact in enumerate(facts, 1))
+    # Instagram uses the approved medium format, without the two context paragraphs.
+    introduction = f"{hook}\n\n{rehook}\n\n"
+    if platform != "instagram":
+        introduction += f"{context}\n\n{contrast}\n\n"
     return (
-        f"{hook}\n\n{rehook}\n\n{context}\n\n{contrast}\n\n"
-        f"Here's what makes {name} (${ticker}) interesting:\n\n{points}\n\n"
-        f"{transition}\n\n{COMPARE[n % len(COMPARE)]} {EXTRA_BENEFITS[n % len(EXTRA_BENEFITS)]}\n\n"
+        introduction
+        + f"Here's what makes {name} (${ticker}) interesting:\n\n{points}\n\n"
+        + educational_cta(ticker, name, day, platform) + "\n\n"
         + ("💱 " if platform == "telegram" else f"💱 Swap for {ticker}: ") + campaign_url(platform, "why-swap", day, ticker)
     )
 

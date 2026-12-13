@@ -32,21 +32,48 @@ class FacebookCaptionSpacing(unittest.TestCase):
             self.assertEqual(paragraphs[2],select_cta(day,'facebook','daily-rates'))
             self.assertEqual(paragraphs[3],'👉 '+campaign_url('facebook','daily-rates',day))
 
-    def test_every_why_swap_coin_and_cta(self):
+    def test_historical_v7_why_swap_coin_and_cta(self):
         for offset in range(12):
             day = date(2026,12,7) + timedelta(days=offset)
             for index, (_, _, hook) in enumerate(why_swap.QUEUE):
-                p = why_swap.caption(index,day).split('\n\n')
+                p = why_swap.caption(index,day,format_version=7).split('\n\n')
                 self.assertEqual(len(p),6)
                 self.assertEqual(p[1],why_swap.asset_intro(why_swap.QUEUE[index][0],day))
                 self.assertEqual(why_swap.caption(index,day,format_version=5).split('\n\n')[1],hook)
                 self.assertEqual(len(p[2].splitlines()),4)
                 self.assertEqual(p[2].splitlines(),['✅ '+line for line in why_swap.features(why_swap.QUEUE[index][0],day,'facebook')])
-                self.assertNotIn('depending on',why_swap.caption(index,day))
+                self.assertNotIn('depending on',why_swap.caption(index,day,format_version=7))
                 self.assertEqual(p[3],select_cta(day,'facebook','why-swap'))
                 self.assertEqual(p[4],'Swap for '+why_swap.QUEUE[index][0]+': '+campaign_url('facebook','why-swap',day,why_swap.QUEUE[index][0]))
                 self.assertLessEqual(len(p[5].split()),5)
                 self.assertIn('#'+why_swap.QUEUE[index][0],p[5].split())
+
+    def test_full_educational_why_swap_all_assets(self):
+        from buffer_linkedin.why_swap_caption import EDUCATION, educational_hook, educational_cta
+        import re
+        for offset in range(60):
+            day=date(2026,12,14)+timedelta(days=offset)
+            for index,(ticker,name,_) in enumerate(why_swap.QUEUE):
+                text=why_swap.caption(index,day)
+                _,rehook,context,contrast,facts,_=EDUCATION[ticker]
+                opening=f"{educational_hook(ticker,day)}\n\n{rehook}\n\n{context}\n\n{contrast}\n\nHere's what makes {name} (${ticker}) interesting:\n\n"
+                points="\n".join(f"{i}. {fact}." for i,fact in enumerate(facts,1))
+                self.assertTrue(text.startswith(opening+points+"\n\n"))
+                self.assertIn(educational_cta(ticker,name,day,'facebook'),text)
+                self.assertIn(campaign_url('facebook','why-swap',day,ticker),text)
+                self.assertEqual(text.count('https://'),1)
+                self.assertIn('no-KYC options',text)
+                self.assertIn('private swaps where available',text)
+                self.assertTrue(('3,100+ trading pairs' in text)!=('No CoinoSwap account registration needed to swap' in text))
+                self.assertNotIn('✅',text)
+                self.assertLessEqual(len(re.findall(r'(?<!\S)#[A-Za-z0-9_]+',text)),5)
+                self.assertEqual(why_swap.pinned_caption({'caption_format_version':8},index,day),text)
+                old=why_swap.caption(index,day,format_version=7)
+                self.assertEqual(why_swap.pinned_caption({'caption_format_version':7},index,day),old)
+                self.assertNotEqual(old,text)
+                feed={'data':[{'id':why_swap.COINOSWAP_PAGE_ID+'_123','created_time':day.isoformat()+'T10:30:00+02:00','message':text}]}
+                with self.assertRaises(why_swap.Block):
+                    why_swap.check_feed(feed,day.isoformat())
 
     def test_four_unique_feature_sets_per_day(self):
         from collections import Counter
@@ -66,7 +93,7 @@ class FacebookCaptionSpacing(unittest.TestCase):
                 counts.update(selected)
                 sets.append(frozenset(selected))
                 if platform!='x':
-                    lines=why_swap.caption(4,day,platform).split('\n\n')[2].splitlines()
+                    lines=why_swap.caption(4,day,platform,format_version=7).split('\n\n')[2].splitlines()
                     self.assertEqual(lines,['✅ '+f for f in selected])
             self.assertEqual(len(set(sets)),5)
             if previous is not None:
