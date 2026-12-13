@@ -32,7 +32,7 @@ TRANSITIONS = (
     "Looking to swap ${ticker}? Here are more reasons to swap on CoinoSwap.",
     "Ready to swap ${ticker}? Why settle for one exchange offer?",
     "Planning your next ${ticker} swap? Discover more options on CoinoSwap.",
-    "Now you know what makes {name} unique. Here's why swap on CoinoSwap.",
+    "Now that you know what makes {name} unique, compare your next swap on CoinoSwap.",
     "Make your next ${ticker} swap count. Explore the benefits of CoinoSwap.",
     "Looking for more flexibility when swapping ${ticker}? Compare your options on CoinoSwap.",
 )
@@ -53,7 +53,7 @@ def linkedin_why_swap(ticker, name, day):
     hook, rehook = HOOKS[ticker]
     n = day.toordinal()
     # The campaign marker is kept in the copy for same-day duplicate detection.
-    quick_win = f"Why swap {name} (${ticker})? Understand the technology before choosing your next swap."
+    quick_win = f"Why swap {name} (${ticker})? {rehook}"
     transition = TRANSITIONS[n % len(TRANSITIONS)].format(ticker=ticker, name=name)
     benefits = (
         COMPARE[n % len(COMPARE)],
@@ -62,7 +62,7 @@ def linkedin_why_swap(ticker, name, day):
         EXTRA_BENEFITS[n % len(EXTRA_BENEFITS)],
     )
     return (
-        f"{hook}\n\n{rehook}\n\n{quick_win}\n\n{transition}\n\n"
+        f"{hook}\n\n{quick_win}\n\n{transition}\n\n"
         + "\n".join("✅ " + b for b in benefits)
         + f"\n\nSwap for {ticker}: " + campaign_url("linkedin", "why-swap", day, ticker)
     )
