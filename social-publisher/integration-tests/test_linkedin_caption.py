@@ -44,7 +44,7 @@ class LinkedInCaption(unittest.TestCase):
         from datetime import timedelta
         from why_swap import QUEUE, coin_key
         from post_catalog import campaign_key
-        from buffer_linkedin.why_swap_caption import TRANSITIONS, EDUCATION
+        from buffer_linkedin.why_swap_caption import TRANSITIONS, EDUCATION, educational_hook, NUMERICAL_HOOKS
         m=runpy.run_path('social-publisher/buffer_linkedin/publisher.py',run_name='linkedin_module')
         variants=set()
         for index,(ticker,name,_) in enumerate(QUEUE):
@@ -53,6 +53,7 @@ class LinkedInCaption(unittest.TestCase):
                 text=m['linkedin_caption']('why-swap',dict(coin_key=coin_key(index)),None,now)
                 self.assertIn(name,text)
                 hook,rehook,context,contrast,facts,_=EDUCATION[ticker]
+                hook=educational_hook(ticker,now.date())
                 expected=f"{hook}\n\n{rehook}\n\n{context}\n\n{contrast}\n\nHere's what makes {name} (${ticker}) interesting:\n\n"+"\n".join(f"{i}. {fact}." for i,fact in enumerate(facts,1))
                 self.assertTrue(text.startswith(expected+'\n\n'))
                 self.assertNotIn('✅',text)
@@ -70,6 +71,10 @@ class LinkedInCaption(unittest.TestCase):
                 self.assertLess(len(text),3000)
                 variants.add(next(t for t in TRANSITIONS if t.format(ticker=ticker,name=name) in text))
         self.assertEqual(len(variants),len(TRANSITIONS))
+        from datetime import date
+        for ticker,hook in NUMERICAL_HOOKS.items():
+            self.assertEqual(educational_hook(ticker,date(2026,12,21)),hook)
+            self.assertEqual(educational_hook(ticker,date(2026,12,22)),EDUCATION[ticker][0])
 
     def test_kaspa_reference_and_duplicate_guard(self):
         # Load the real entry point first, which sets up the same module paths as CI/live.
