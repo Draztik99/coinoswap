@@ -72,9 +72,11 @@ class LinkedInCaption(unittest.TestCase):
         self.assertEqual(len(variants),len(TRANSITIONS))
 
     def test_kaspa_reference_and_duplicate_guard(self):
+        # Load the real entry point first, which sets up the same module paths as CI/live.
+        m=runpy.run_path('social-publisher/buffer_linkedin/publisher.py',run_name='linkedin_module')
         from buffer_linkedin.why_swap_caption import linkedin_why_swap
         from post_catalog import campaign_key
-        from publisher import duplicate
+        duplicate=m['duplicate']
         day=NOW.date()
         text=linkedin_why_swap('KAS','Kaspa',day)
         reference=("What makes Kaspa different from traditional blockchains?\n\n"
