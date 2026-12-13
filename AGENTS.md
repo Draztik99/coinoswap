@@ -7,3 +7,7 @@ For social analytics, campaign links or dashboard work, follow [the owner’s cl
 ## Facebook authentication — mandatory
 
 Before any Facebook token repair, read [the authoritative Meta recovery runbook](docs/direct-social/META_TOKEN_RECOVERY.md). The owner explicitly forbids repeating the blocked Graph API Explorer user-token authorization/Page selection route on the restricted account. Preserve direct Meta, use the existing Business Suite/Business Settings asset route first, and stop if the CoinoSwap Facebook Page is not assigned. Do not create a replacement app, switch to Buffer/Metricool, or request the owner repeat known failed procedures. Only resume after legitimate Page access has been confirmed. Never expose credentials or publish test/duplicate posts. This applies to all agents, automation maintenance and future chats working in this repository.
+
+## X Premium publishing — owner confirmed 13 December 2026
+
+CoinoSwap has X Premium. Follow [the approved X Premium publishing policy](docs/x/premium-publishing.md): medium educational Why Swap, one image post, up to 800 weighted characters; keep Daily Prices and Weekly Top Gainers at 280. Preserve the existing Buffer channel, mapped direct URLs, previous-post link, schedule, duplicate protection and API limits. Do not introduce threads, additional subscription costs or live test posts. Subscription evidence is not proof of successful API delivery.
