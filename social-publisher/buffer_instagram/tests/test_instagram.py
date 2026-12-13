@@ -124,6 +124,37 @@ class InstagramTests(unittest.TestCase):
         self.assertIn('Copy this campaign URL into your browser:', text)
         self.assertNotIn('Market data:', text)
 
+    def test_medium_educational_why_swap_all_assets(self):
+        from datetime import timedelta
+        from why_swap import QUEUE,coin_key,caption
+        from buffer_linkedin.why_swap_caption import EDUCATION,educational_hook,educational_cta
+        from campaign_urls import campaign_url
+        import re
+        for offset in range(60):
+            now=NOW+timedelta(days=offset)
+            day=now.date()
+            for i,(ticker,name,_) in enumerate(QUEUE):
+                audit={'coin_key':coin_key(i),'caption':caption(i,day,format_version=7),'cta_text':'old CTA'}
+                text=publisher.caption_for(audit,'why-swap',now)
+                _,rehook,context,contrast,facts,_=EDUCATION[ticker]
+                expected=f"{educational_hook(ticker,day)}\n\n{rehook}\n\nHere's what makes {name} (${ticker}) interesting:\n\n"
+                points="\n".join(f"{n}. {fact}." for n,fact in enumerate(facts,1))
+                self.assertTrue(text.startswith(expected+points+"\n\n"))
+                self.assertNotIn(context,text)
+                self.assertNotIn(contrast,text)
+                self.assertIn(educational_cta(ticker,name,day,'instagram'),text)
+                self.assertIn('link in our bio',text)
+                self.assertIn('Copy this campaign URL into your browser:',text)
+                self.assertIn(campaign_url('instagram','why-swap',day,ticker),text)
+                self.assertEqual(text.count('https://'),1)
+                self.assertIn('no-KYC options',text)
+                self.assertIn('private swaps where available',text)
+                self.assertTrue(('3,100+ trading pairs' in text)!=('No CoinoSwap account registration needed to swap' in text))
+                self.assertNotIn('✅',text)
+                self.assertLessEqual(len(re.findall(r'(?<!\S)#[A-Za-z0-9_]+',text)),5)
+                self.assertLessEqual(len(text.encode('utf-16-le'))//2,2200)
+                self.assertTrue(publisher.duplicate([{'text':text,'sentAt':now.isoformat()}],text+' different','why-swap',day.isoformat()))
+
     def test_exact_or_same_day_series_duplicate_is_blocked(self):
         posts = [{'text':'Monero in focus 📊\nDifferent market figures', 'sentAt': NOW.isoformat()}]
         self.assertTrue(publisher.duplicate(posts, 'new caption', 'daily-rates', '2026-12-06'))
