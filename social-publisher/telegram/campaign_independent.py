@@ -41,7 +41,9 @@ def missing(series, day):
     return True
 
 def why(now, folder):
-    from why_swap import QUEUE, approved_artwork, coin_key, caption
+    from why_swap import QUEUE, approved_artwork, coin_key
+    from buffer_linkedin.why_swap_caption import educational_why_swap
+    from campaign_hashtags import apply_hashtags
     index = campaign_index(now.date(), len(QUEUE))
     if now.date()>=START and now.weekday()<5 and not holiday(now):
         # Resume from the last confirmed local campaign rather than consume a
@@ -65,7 +67,10 @@ def why(now, folder):
             raise Block('Why Swap asset already recorded on Telegram')
     if not repeat_allowed(REPO/'docs/why-swap',key,now.date()): return None
     png, brand = approved_artwork(REPO/'docs/why-swap', index)
-    return dict(coin_key=key,brand=brand,caption=caption(index,now.date(),platform='telegram')),png
+    ticker,name,_ = QUEUE[index]
+    text = educational_why_swap(ticker,name,now.date(),'telegram')
+    text = apply_hashtags(text,'why-swap',ticker=ticker,platform='telegram',day=now.date())
+    return dict(coin_key=key,brand=brand,caption=text),png
 
 def weekly(now, folder):
     sys.path.insert(0,str(REPO/'weekly-gainers'))
