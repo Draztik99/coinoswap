@@ -1,0 +1,67 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Daily Prices",
+  "date_sast": "2026-12-13",
+  "provider_post_id": 212,
+  "source_commit": "40d0552e171d871d31870f22685b75291f434c25",
+  "source_image_sha256": "c409c7a2411978dcc8214fc9b063a7889f756a511ef3de1ddbce4b32d67cc308",
+  "reservation_tag": "coinoswap-telegram-daily-rates-2026-12-13",
+  "published_at_sast": "2026-12-13T12:46:02+02:00",
+  "github_run_id": "49099962794",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "telegram_caption_html": "Your 13 December crypto market check 📊\n\n• <b>Bitcoin:</b> BTC is little changed over 24h; the daily move is flat.\n\n• <b>Ethereum:</b> ETH is up <b>0.8%</b> over 24h; outperforming BTC by 0.8 percentage points.\n\n• <b>Monero:</b> XMR is up <b>3.3%</b> over 24h; outperforming BTC by 3.2 percentage points.\n\n<a href=\"https://alternative.me/crypto/fear-and-greed-index/\">Fear &amp; Greed</a>: 7/100 — Extreme Fear.\n\nOne place to compare. More ways to swap.\nExplore the available offers on CoinoSwap.\n\n👉 <a href=\"https://www.coinoswap.com/?utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=daily_rates&amp;utm_content=daily_rates_20261213\">https://coinoswap.com</a>\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #Crypto\n\n<a href=\"https://www.coinoswap.com/?utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=daily_rates&amp;utm_content=daily_rates_20261213\"><b>💱 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>𝕏  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>🔴 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>⚪ Medium</b></a>",
+  "hashtags": [
+    "#CryptoMarket",
+    "#Cryptocurrency",
+    "#DigitalAssets",
+    "#CryptoSwap",
+    "#Crypto"
+  ],
+  "market_context": {
+    "checked_at_sast": "2026-12-13T12:45:47+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 47636.63135358865,
+        "updated_sast": "2026-12-13T12:45:05+02:00",
+        "age_seconds": 41.9,
+        "change_24h": 0.042593502468,
+        "change_1h": -1.222001603024,
+        "change_7d": 6.397743755142
+      },
+      "ETH": {
+        "usd": 1472.5518120628838,
+        "updated_sast": "2026-12-13T12:45:05+02:00",
+        "age_seconds": 41.9,
+        "change_24h": 0.796268118857,
+        "change_1h": -1.016057936414,
+        "change_7d": 4.508093808035
+      },
+      "XMR": {
+        "usd": 345.02914878513025,
+        "updated_sast": "2026-12-13T12:45:05+02:00",
+        "age_seconds": 41.9,
+        "change_24h": 3.252252445878,
+        "change_1h": 0.766847975411,
+        "change_7d": 20.209047892376
+      }
+    },
+    "fear_greed": {
+      "value": 7,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-13T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  },
+  "public_url": "https://t.me/coinoswap/212",
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/daily-rates/telegram-sources/2026-12-13/49099962794-1/2026-12-13.json"
+}
