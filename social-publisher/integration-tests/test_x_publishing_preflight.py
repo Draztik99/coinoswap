@@ -37,19 +37,31 @@ class XPublishingPreflight(unittest.TestCase):
             from why_swap import QUEUE
             for ticker,name,_ in QUEUE:
                 p=m['x_caption']('why-swap',{'coin_name':name,'ticker':ticker},None,now)
-                assert m['weighted_length'](p)<=280 and p.count('✅ ')==4 and 'No-KYC swap options' not in p and 'depending on' not in p
-                from why_swap import features, asset_intro
+                assert 280<m['weighted_length'](p)<=800
+                from buffer_linkedin.why_swap_caption import EDUCATION, educational_hook, EXTRA_BENEFITS, TRANSITIONS, COMPARE
                 link='https://x.com/CoinoSwap/status/2129868067475706206'
                 p=m['x_caption']('why-swap',{'coin_name':name,'ticker':ticker,'related_post_url':link},None,now)
-                assert m['weighted_length'](p)<=280 and link in p and m['campaign_url']('x','why-swap',now.date(),ticker) in p
+                assert 280<m['weighted_length'](p)<=800 and link in p and m['campaign_url']('x','why-swap',now.date(),ticker) in p
                 assert 'Previous Why Swap:' not in p and p.endswith('\n\n'+link)
-                assert '\n\n'+asset_intro(ticker,now.date())+'\n\n' in p
+                hook=educational_hook(ticker,now.date())
+                _,rehook,_,_,facts,_=EDUCATION[ticker]
+                assert p.startswith(hook+'\n\n'+rehook+'\n\n')
                 assert '\n\n\n' not in p
-                assert p.count('#') <= 1
+                assert len(hook.split())<=10
+                assert p.count('#') == 1 and '#CoinoSwap' in p
                 assert '$'+ticker in p
                 assert 'Swap for '+ticker+': '+m['campaign_url']('x','why-swap',now.date(),ticker) in p
-                assert '\n'.join('✅ '+f for f in features(ticker,now.date(),'x',compact=True)) in p
-                assert p.count('✅ ')==4 and all('✅ '+feature in p for feature in features(ticker,now.date(),'x',compact=True))
+                assert '\n'.join(f'{i}. {f}.' for i,f in enumerate(facts,1)) in p
+                assert 'no-KYC options' in p and 'private swaps where available' in p
+                n=now.date().toordinal()+2
+                assert TRANSITIONS[n%len(TRANSITIONS)].format(ticker=ticker,name=name) in p
+                assert COMPARE[n%len(COMPARE)] in p and EXTRA_BENEFITS[n%len(EXTRA_BENEFITS)] in p
+                assert '✅' not in p
+                assert p.index('1. ') < 280
+                if '.workers.dev/' not in p:
+                    from post_catalog import campaign_key
+                    assert campaign_key({'caption':p})=='why_swap'
+                    assert m['duplicate']([{'status':'sent','text':p,'sentAt':now.isoformat()}],p+' different','why-swap',now.date().isoformat())
             p=m['x_caption']('weekly-gainers',{'coins':[{'symbol':'LONGTICKER'*4,'gain':1234.5}]*5},None,now)
             assert m['weighted_length'](p)<=280 and m['campaign_url']('x','weekly-gainers',now.date()) in p
             from cta import select_cta
@@ -71,7 +83,23 @@ class XPublishingPreflight(unittest.TestCase):
             (root/'2026-12-07.json').write_text(json.dumps(dict(receipt,status='ACCEPTED')))
             assert m['related_why_post'](root,now,'05-XLM') is None
 
+        # Both generator and final publishing gate use the same per-series limit.
+        self.assertEqual(m['caption_limit']('why-swap'),800)
+        for series in ('daily-rates','weekly-gainers'):
+            self.assertEqual(m['caption_limit'](series),280)
+            with self.assertRaises(m['Block']):
+                m['validate_caption_length'](series,'a'*281)
+        m['validate_caption_length']('why-swap','a'*800)
+        with self.assertRaises(m['Block']):
+            m['validate_caption_length']('why-swap','a'*801)
+        long_caption=m['x_caption']('why-swap',{'coin_name':'Kaspa','ticker':'KAS'},None,start)
         with patch.object(api,'graphql',return_value={'createPost':{'post':{'id':'draft123'}}}) as call:
+            api.create({'id':m['CHANNEL_ID']},long_caption,'asset123',draft=True)
+            inp=call.call_args.args[1]['input']
+            self.assertEqual(inp['text'],long_caption)
+            self.assertEqual(inp['assets'],[{'image':{'id':'asset123'}}])
+            self.assertNotIn('metadata',inp)
+            self.assertTrue(inp['saveToDraft'])
             api.create({'id':m['CHANNEL_ID']},'Private test','asset123',draft=True)
             inp=call.call_args.args[1]['input']
             assert inp['saveToDraft'] and inp['mode']=='addToQueue'
