@@ -4,6 +4,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from urllib.parse import urlsplit, parse_qs
 
 POST_NAMES = {
     'daily_rates': 'Daily Prices',
@@ -29,6 +30,20 @@ def campaign_key(record):
             return 'weekly_gainers'
         if re.search(r'why\s+swap', caption, re.I):
             return 'why_swap'
+        # Educational LinkedIn posts intentionally need not say 'Why Swap'.
+        # Recognize the existing mapped campaign URL, not arbitrary URL text.
+        for url in re.findall(r'https://[^\s<>]+', caption):
+            try:
+                p = urlsplit(url)
+                q = parse_qs(p.query)
+                if (p.netloc == 'www.coinoswap.com' and p.path == '/' and not p.fragment
+                        and q.get('utm_source') == ['linkedin'] and q.get('utm_medium') == ['social']
+                        and q.get('utm_campaign') == ['why_swap']
+                        and len(q.get('to', [])) == 1 and len(q.get('utm_content', [])) == 1
+                        and re.fullmatch(re.escape(q['to'][0]) + r'_\d{8}', q['utm_content'][0])):
+                    return 'why_swap'
+            except ValueError:
+                continue
         if re.search(r'daily\s+(?:rates|prices)|crypto\s+price\s+check', caption, re.I):
             return 'daily_rates'
     return 'other'
