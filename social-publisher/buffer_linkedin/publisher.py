@@ -74,8 +74,11 @@ def linkedin_caption(series,audit,context,now):
         text=text.replace(select_cta(now.date(),'telegram',series),select_cta(now.date(),'facebook',series),1)
         ticker=select_focus(context['coins'])
     elif series=='why-swap':
-        text=audit['caption']
+        from why_swap import QUEUE, coin_key
+        from why_swap_caption import linkedin_why_swap
         ticker=ticker_from_key(audit['coin_key'])
+        index=next(i for i in range(len(QUEUE)) if coin_key(i)==audit['coin_key'])
+        text=linkedin_why_swap(ticker,QUEUE[index][1],now.date())
     else:
         text=audit['caption']
         ranked=tuple(c['symbol'] for c in audit['coins'])
