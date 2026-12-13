@@ -47,14 +47,35 @@ class CampaignTests(unittest.TestCase):
                 receipt.write_text(json.dumps({'coin_key':'04-ZEC'}))
                 with self.assertRaises(c.Block): c.why(MON,root)
         self.assertEqual(audit['coin_key'],'04-ZEC')
-        self.assertEqual(audit['caption'].count('✅ '),4)
-        self.assertNotIn('depending on',audit['caption'])
-        self.assertNotIn('No-KYC swap options',audit['caption'])
+        import re
+        self.assertEqual(len(re.findall(r'(?m)^[1-4]\. ',audit['caption'])),4)
+        self.assertIn('no-KYC options',audit['caption'])
+        self.assertIn('private swaps where available',audit['caption'])
         self.assertIn('https://x.com/CoinoSwap',c.make_caption(audit['caption']))
         self.assertEqual(png,approved_artwork(c.REPO/'docs/why-swap',3)[0])
-        for i in range(3,len(QUEUE)):
-            from why_swap import caption
-            c.make_caption(caption(i,MON.date(),platform='telegram'))
+        from buffer_linkedin.why_swap_caption import educational_why_swap, educational_hook, EDUCATION
+        from campaign_urls import campaign_url
+        import html
+        for ticker,name,_ in QUEUE:
+            for offset in range(12):
+                day=MON.date()+timedelta(days=offset)
+                raw=educational_why_swap(ticker,name,day,'telegram')
+                rendered=c.make_caption(raw,series='why-swap',ticker=ticker,day=day)
+                expected=campaign_url('telegram','why-swap',day,ticker)
+                self.assertEqual(rendered.count('href="'+html.escape(expected,quote=True)+'"'),2)
+                self.assertTrue(raw.startswith(educational_hook(ticker,day)+'\n\n'))
+                for i,fact in enumerate(EDUCATION[ticker][4],1):
+                    self.assertIn(f"{i}. {fact}.",html.unescape(rendered))
+                self.assertIn('no-KYC options',rendered)
+                self.assertIn('private swaps where available',rendered)
+                self.assertTrue(('3,100+ trading pairs' in rendered)!=('No CoinoSwap account registration needed to swap' in rendered))
+                self.assertIn('https://x.com/CoinoSwap',rendered)
+                self.assertIn('https://www.youtube.com/@coinoswap',rendered)
+                self.assertIn('https://medium.com/@CoinoSwap',rendered)
+                self.assertEqual(len(re.findall(r'(?m)^[1-4]\. ',rendered)),4)
+                self.assertLessEqual(len(re.findall(r'(?<!\S)#[A-Za-z0-9_]+',rendered)),5)
+                visible=html.unescape(re.sub(r'<[^>]+>','',rendered))
+                self.assertLessEqual(len(visible.encode('utf-16-le'))//2,1024)
     def test_weekly_freshness(self):
         a=dict(status='VALIDATED',date_sast=FRI.date().isoformat(),image_sha256=hashlib.sha256(PNG).hexdigest(),
                caption='Weekly Top Gainers',prepared_at_sast=FRI.isoformat(),coins=[dict(quote_updated_at=FRI.isoformat())])
