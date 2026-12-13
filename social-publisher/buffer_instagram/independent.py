@@ -64,7 +64,7 @@ def daily(now, folder):
 
 def why(now, folder):
     from why_swap import QUEUE, coin_key, approved_artwork, caption, next_coin
-    from cta import select_cta
+    from buffer_linkedin.why_swap_caption import educational_cta
     base = ROOT / 'docs/why-swap'
     day = now.date().isoformat()
     # Align to today's approved campaign when available, but never require a Facebook send.
@@ -91,7 +91,7 @@ def why(now, folder):
     if not repeat_allowed(base,coin_key(index),day): return None
     png, brand = approved_artwork(base, index)
     return dict(coin_key=coin_key(index), brand=brand, caption=caption(index,day,platform='instagram'),
-                cta_text=select_cta(now.date(),'instagram','why-swap')), png, None
+                cta_text=educational_cta(QUEUE[index][0],QUEUE[index][1],now.date(),'instagram')), png, None
 
 def weekly(now, folder):
     import weekly_gainers
