@@ -88,18 +88,12 @@ def related_why_post(receipts, now, coin_key):
     return max(candidates)[1] if candidates else None
 
 def why_source(now, folder):
-    from why_swap import QUEUE, coin_key, approved_artwork, caption, next_coin
-    base=ROOT/'docs/why-swap'
-    day=now.date().isoformat()
-    today=[r for p in (base/'facebook-publications').glob('*.json') if (r:=json.loads(p.read_text())).get('date_sast')==day and r.get('status')=='PUBLISHED']
-    if len(today)>1: raise Block('Ambiguous Why Swap coin')
-    index=next((i for i in range(len(QUEUE)) if today and coin_key(i)==today[0].get('coin_key')),None)
-    if index is None: index=next_coin(base,day)
-    if index is None: return None
-    seen={json.loads(p.read_text()).get('coin_key') for p in (base/'x-publications').glob('*.json')}
-    while index<len(QUEUE) and coin_key(index) in seen: index+=1
-    if index==len(QUEUE): return None
-    if not repeat_allowed(base,coin_key(index),day): return None
+    from why_swap import QUEUE, coin_key, approved_artwork, caption, next_independent_coin
+    base = ROOT / 'docs/why-swap'
+    day = now.date().isoformat()
+    index = next_independent_coin(base, day, 'x')
+    if index is None:
+        return None
     png,brand=approved_artwork(base,index)
     return dict(coin_key=coin_key(index),brand=brand,caption=caption(index,day,platform='x'),ticker=QUEUE[index][0],coin_name=QUEUE[index][1],related_post_url=related_why_post(base/'x-publications',now,coin_key(index))),png,None
 

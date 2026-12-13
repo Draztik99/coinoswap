@@ -11,7 +11,7 @@ from publisher import ROOT, SAST, Buffer, Block, publish
 from market_context import fetch_context
 from prepare_rates import COINS, kraken, render, OUTPUT_SIZE
 from posting_slots import slot_for_date, holiday
-from schedule_policy import repeat_allowed, due_campaigns
+from schedule_policy import due_campaigns
 
 sys.path.insert(0, str(ROOT / 'weekly-gainers'))
 
@@ -63,32 +63,13 @@ def daily(now, folder):
     return audit, png, context
 
 def why(now, folder):
-    from why_swap import QUEUE, coin_key, approved_artwork, caption, next_coin
+    from why_swap import QUEUE, coin_key, approved_artwork, caption, next_independent_coin
     from buffer_linkedin.why_swap_caption import educational_cta
     base = ROOT / 'docs/why-swap'
     day = now.date().isoformat()
-    # Align to today's approved campaign when available, but never require a Facebook send.
-    current = [json.loads(p.read_text()) for p in (base/'facebook-publications').glob('*.json')]
-    today = [r for r in current if r.get('date_sast') == day and r.get('status') == 'PUBLISHED']
-    if len(today) > 1:
-        raise Block('Ambiguous same-day Why Swap selection')
-    index = next((i for i in range(len(QUEUE)) if today and coin_key(i)==today[0].get('coin_key')), None)
+    index = next_independent_coin(base, day, 'instagram')
     if index is None:
-        index = next_coin(base, day)
-    if index is None:
-        print('Why Swap queue complete or no approved selection')
         return None
-    seen = set()
-    for p in (base/'instagram-publications').glob('*.json'):
-        r = json.loads(p.read_text())
-        if r.get('status') in ('PUBLISHED','ACCEPTED','FAILED') and r.get('coin_key'):
-            seen.add(r['coin_key'])
-    while index < len(QUEUE) and coin_key(index) in seen:
-        index += 1
-    if index == len(QUEUE):
-        print('Instagram Why Swap queue complete')
-        return None
-    if not repeat_allowed(base,coin_key(index),day): return None
     png, brand = approved_artwork(base, index)
     return dict(coin_key=coin_key(index), brand=brand, caption=caption(index,day,platform='instagram'),
                 cta_text=educational_cta(QUEUE[index][0],QUEUE[index][1],now.date(),'instagram')), png, None

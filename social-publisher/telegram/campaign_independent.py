@@ -1,4 +1,4 @@
-"""Independent Telegram Why Swap and Weekly Top Gainers. No Facebook receipts or sends."""
+"""Independent Telegram Why Swap and Weekly Top Gainers. No Facebook API or sends."""
 from datetime import date, datetime, timedelta
 import hashlib
 import json
@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from publisher import Telegram, preflight, publish, make_caption, SAST, Block
-from schedule_policy import holiday, repeat_allowed, due_campaigns
+from schedule_policy import holiday, due_campaigns
 
 REPO = Path(__file__).resolve().parents[2]
 # Cutover approved campaign position: ZEC, following SOL, TAO and LYX.
@@ -41,31 +41,22 @@ def missing(series, day):
     return True
 
 def why(now, folder):
-    from why_swap import QUEUE, approved_artwork, coin_key
+    from why_swap import QUEUE, approved_artwork, coin_key, next_independent_coin
     from buffer_linkedin.why_swap_caption import educational_why_swap
     from campaign_hashtags import apply_hashtags
-    index = campaign_index(now.date(), len(QUEUE))
-    if now.date()>=START and now.weekday()<5 and not holiday(now):
-        # Resume from the last confirmed local campaign rather than consume a
-        # queue entry on a skipped holiday, failed day, or repeat cooldown.
-        history=[]
-        for p in (REPO/'docs/why-swap/telegram-publications').glob('*.json'):
-            r=json.loads(p.read_text())
-            if r.get('status')=='PUBLISHED' and r.get('date_sast','')<now.date().isoformat():
-                history.extend(i for i in range(len(QUEUE)) if coin_key(i)==r.get('coin_key'))
-        if history:
-            index=max(history)+1
-            if index>=len(QUEUE): index=None
+    day = now.date()
+    if day < START or day.weekday() >= 5 or holiday(day):
+        return None
+    base = REPO / 'docs/why-swap'
+    if (base / 'telegram-publications' / (day.isoformat() + '.json')).exists():
+        raise Block('Why Swap receipt already recorded on Telegram')
+    fallback = campaign_index(day, len(QUEUE))
+    index = next_independent_coin(base, day.isoformat(), 'telegram',
+                                  fallback=len(QUEUE) if fallback is None else fallback)
     if index is None:
-        print('Why Swap campaign ended or outside scheduled dates; no replay.')
+        print('Why Swap campaign ended or no approved selection; no replay.')
         return None
     key = coin_key(index)
-    # Own channel history only; never wait for or read a Facebook receipt.
-    for p in (REPO/'docs/why-swap/telegram-publications').glob('*.json'):
-        r = json.loads(p.read_text())
-        if r.get('coin_key') == key:
-            raise Block('Why Swap asset already recorded on Telegram')
-    if not repeat_allowed(REPO/'docs/why-swap',key,now.date()): return None
     png, brand = approved_artwork(REPO/'docs/why-swap', index)
     ticker,name,_ = QUEUE[index]
     text = educational_why_swap(ticker,name,now.date(),'telegram')

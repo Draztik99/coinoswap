@@ -221,6 +221,52 @@ def next_coin(root, day):
     if day in seen_days or selected is None or holiday(day): return None
     return selected if repeat_allowed(root,coin_key(selected),day) else None
 
+
+def next_independent_coin(root, day, channel, fallback=0):
+    """Share campaign position without waiting for any one provider.
+
+    A published prior-day receipt advances the series, not a failed attempt.
+    On the due day, any already recorded asset pins that day's
+    selection for the other channels. Their own send guards still apply.
+    """
+    from schedule_policy import CHANNELS
+
+    if holiday(day):
+        return None
+    indices = {coin_key(i): i for i in range(len(QUEUE))}
+    past, today, own = set(), set(), set()
+    for provider in CHANNELS:
+        for path in (root / (provider + "-publications")).glob("*.json"):
+            row = json.loads(path.read_text(encoding="utf-8"))
+            key, published, status = row.get("coin_key"), row.get("date_sast"), row.get("status")
+            if provider == channel:
+                # A receipt (including uncertain state) is never permission to resend.
+                if path.stem == day or published == day:
+                    return None
+                if key in indices:
+                    own.add(key)
+            if key not in indices or status not in ("PUBLISHED", "ACCEPTED", "FAILED"):
+                continue
+            if not isinstance(published, str) or date.fromisoformat(published).isoformat() != published:
+                raise Block("Invalid Why Swap receipt date")
+            if published == day:
+                today.add(key)
+            elif published < day and status == "PUBLISHED":
+                past.add(indices[key])
+
+    if len(today) > 1:
+        raise Block("Conflicting same-day Why Swap receipts")
+    if today:
+        key = next(iter(today))
+        return indices[key] if key not in own and repeat_allowed(root, key, day) else None
+
+    start = max(past) + 1 if past else fallback
+    for i in range(start, len(QUEUE)):
+        key = coin_key(i)
+        if key not in own and repeat_allowed(root, key, day):
+            return i
+    return None
+
 # No runtime image generator or substitute design is permitted.
 # The exact visually reviewed PNG bytes are copied unchanged.
 def _brand_png(path, expected_sha, expected_size, label):
