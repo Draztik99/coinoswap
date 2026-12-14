@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / 'social-publisher/live'))
 sys.path.insert(0, str(ROOT / 'social-publisher/telegram'))
 sys.path.insert(0, str(ROOT / 'social-publisher/insights'))
 from cta import adapt_caption, select_cta
-from campaign_urls import campaign_url,ticker_from_key
+from campaign_urls import ticker_from_key
 from tag_ledger import TagReservation, ReservationBlocked
 import importlib.util
 _spec = importlib.util.spec_from_file_location('telegram_source_validation', ROOT / 'social-publisher/telegram/publisher.py')
@@ -37,6 +37,21 @@ source_for = _module.source_for
 SAST = ZoneInfo('Africa/Johannesburg')
 SERIES = {'daily-rates': 'Daily Prices', 'why-swap': 'Why Swap', 'weekly-gainers': 'Weekly Top Gainers'}
 KEYS = {'daily-rates': 'daily_rates', 'why-swap': 'why_swap', 'weekly-gainers': 'weekly_gainers'}
+
+
+
+def validate_instagram_caption_links(text):
+    """Allow only the bare coinoswap.com domain or a link-in-bio reference."""
+    url_pattern = re.compile(
+        r'(?i)(?:https?://\S+|www\.\S+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/\S*)?)'
+    )
+    for match in url_pattern.finditer(text or ''):
+        token = match.group(0).rstrip('.,!?;:)]}')
+        if token.lower() != 'coinoswap.com':
+            raise Block('Instagram captions may use only plain coinoswap.com or a link-in-bio CTA; raw URLs are not clickable')
+    if re.search(r'(?i)\butm_[a-z_]+=|copy this campaign', text or ''):
+        raise Block('Instagram captions must not contain UTM parameters or copy/paste URL instructions')
+    return text
 
 
 def jpeg_derivative(raw):
@@ -73,16 +88,20 @@ def caption_for(audit, series, now, *, context=None):
         text = caption(index,now.date(),platform='instagram')
     else:
         text = adapt_caption(audit['caption'], now.date(), 'instagram', series, original_cta=audit.get('cta_text'))
-    # Instagram caption links aren't clickable. Preserve story and use the bio CTA.
-    text = re.sub(r'(?m)^.*https://(?:www\.)?coinoswap\.com\S*.*$', '', text)
-    text = re.sub(r'\n{3,}', '\n\n', text).strip()
-    target_ticker = ticker_from_key(audit['coin_key']) if series=='why-swap' else None
-    label = ('Swap for '+target_ticker+'. ') if target_ticker else ''
-    text += '\n\n'+label+'Explore CoinoSwap via the link in our bio.\nCopy this campaign URL into your browser:\n'+campaign_url('instagram',series,now.date(),target_ticker)
+    # Instagram caption links are not clickable. Strip every URL and legacy
+    # copy/paste instruction, then use only the plain domain or bio CTA.
+    text = re.sub(r'(?im)^.*(?:https?://|www\.)\S+.*$', '', text)
+    text = re.sub(r'(?im)^.*copy this campaign (?:url|link).*$', '', text)
+    text = re.sub(r'(?im)^.*explore coinoswap via the link in our bio.*$', '', text)
+    text = re.sub(r'\n[ \t]*\n(?:[ \t]*\n)+', '\n\n', text).strip()
+    target_ticker = ticker_from_key(audit['coin_key']) if series == 'why-swap' else None
+    label = ('Swap for ' + target_ticker + '. ') if target_ticker else ''
+    text += '\n\n' + label + 'Explore CoinoSwap at coinoswap.com.'
     from campaign_hashtags import apply_hashtags
     ticker = ticker_from_key(audit['coin_key']) if series == 'why-swap' else select_focus(context['coins']) if series == 'daily-rates' else None
     ranked = tuple(c.get('symbol','') for c in audit.get('coins', [])) if series == 'weekly-gainers' else ()
     text = apply_hashtags(text, series, ticker=ticker, ranked_assets=ranked, platform='instagram', day=now.date())
+    text = validate_instagram_caption_links(text)
     if not text or len(text.encode('utf-16-le')) // 2 > 2200:
         raise Block('Instagram caption exceeds feed limit')
     return text
@@ -170,7 +189,7 @@ def publish(repo, api, channel, series, receipt, source, now, *, context=None):
         return
     if exists.returncode != 2:
         raise Block('Instagram reservation lookup failed')
-    caption = caption_for(audit, series, now, context=context)
+    caption = validate_instagram_caption_links(caption_for(audit, series, now, context=context))
     posts = api.posts(channel, statuses=['scheduled', 'sending', 'sent', 'draft', 'needs_approval'],
                       since=(now - timedelta(days=1)).isoformat())
     queued = api.posts(channel, statuses=['scheduled', 'sending'])

@@ -24,6 +24,10 @@ Daily Rates image/manifest captions use a deterministic rotating introductory se
 
 Popular Coin captions use coin-specific varied hooks and preserve the ordered queue: SOL, TAO, LYX, ZEC, XLM, TON, DGB, KAS, BDX, TRX, USDC, USDT. Do not reset the queue or drop the final two stablecoins. Only count independently verified live publications as published items.
 
+## Instagram caption link policy
+
+Instagram caption URLs are not clickable. Use only the plain-text domain `coinoswap.com` or a short reference to the link in the profile bio. Never include raw URLs, mapped swap URLs, UTM parameters, or instructions to copy and paste a campaign URL into an Instagram caption. The publisher strips legacy URL lines and validates the final caption immediately before Buffer post creation. This rule is Instagram-only; preserve mapped campaign URLs and UTM attribution on platforms where links are clickable.
+
 ## Safety and verification
 
 - A source manifest with `approval_state=NOT_PUBLISHED` records source preparation state; it is not proof that a social post was not published.
