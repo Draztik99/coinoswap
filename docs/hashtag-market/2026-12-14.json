@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-14",
+  "categories": [
+    "Base Native",
+    "AI Applications",
+    "Privacy Blockchain",
+    "World Liberty Financial Portfolio",
+    "Solana Meme",
+    "Decentralized Finance (DeFi)"
+  ],
+  "coins": [
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "near",
+      "name": "NEAR Protocol",
+      "symbol": "NEAR"
+    },
+    {
+      "id": "mira-3",
+      "name": "Mira",
+      "symbol": "MIRA"
+    },
+    {
+      "id": "pudgy-penguins",
+      "name": "Pudgy Penguins",
+      "symbol": "PENGU"
+    },
+    {
+      "id": "ripple",
+      "name": "XRP",
+      "symbol": "XRP"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "render-token",
+      "name": "Render",
+      "symbol": "RENDER"
+    },
+    {
+      "id": "aero",
+      "name": "Aero",
+      "symbol": "AERO"
+    },
+    {
+      "id": "binancecoin",
+      "name": "BNB",
+      "symbol": "BNB"
+    },
+    {
+      "id": "starknet",
+      "name": "Starknet",
+      "symbol": "STRK"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "ethena",
+      "name": "Ethena",
+      "symbol": "ENA"
+    }
+  ]
+}
