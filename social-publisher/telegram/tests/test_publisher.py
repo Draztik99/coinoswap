@@ -115,4 +115,30 @@ class TelegramSafety(unittest.TestCase):
             p.publish(Path(d), api, {'id': -100}, 'daily-rates', self.receipt, self.load(), self.now)
         api.call.assert_not_called()
 
+    def test_reserved_recovery_creates_second_lock_before_single_send(self):
+        api = MagicMock()
+        api.call.return_value = {'chat': {'id': -100}, 'message_id': 214, 'photo': [{'file_id': 'x'}],
+                                 'date': int(self.now.timestamp())}
+        reserved = []
+        with tempfile.TemporaryDirectory() as d, \
+             patch.object(p.subprocess, 'run', side_effect=[MagicMock(returncode=0), MagicMock(returncode=2)]), \
+             patch.object(p.TagReservation, '_reserve_tag', side_effect=lambda tag, request_id=None: reserved.append(tag)):
+            receipt = dict(self.receipt, mode='INDEPENDENT_TELEGRAM', source_audit_path='docs/source.json')
+            p.publish(Path(d), api, {'id': -100, 'username': 'coinoswap'}, 'daily-rates',
+                      receipt, (self.audit, self.image, 'caption'), self.now, existing_reservation=True)
+            self.assertEqual(reserved, ['coinoswap-telegram-daily-rates-2026-12-06-recovery-1'])
+            self.assertEqual(api.call.call_count, 1)
+            saved = json.loads((Path(d) / 'docs/daily-rates/telegram-publications/2026-12-06.json').read_text())
+            self.assertEqual(saved['reservation_tag'], reserved[0])
+
+    def test_reserved_recovery_never_sends_twice(self):
+        api = MagicMock()
+        with tempfile.TemporaryDirectory() as d, \
+             patch.object(p.subprocess, 'run', side_effect=[MagicMock(returncode=0), MagicMock(returncode=0)]):
+            receipt = dict(self.receipt, mode='INDEPENDENT_TELEGRAM', source_audit_path='docs/source.json')
+            with self.assertRaises(p.Block):
+                p.publish(Path(d), api, {'id': -100}, 'daily-rates', receipt,
+                          (self.audit, self.image, 'caption'), self.now, existing_reservation=True)
+        api.call.assert_not_called()
+
 if __name__ == '__main__': unittest.main()
