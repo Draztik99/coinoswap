@@ -32,7 +32,8 @@ def campaign_key(record):
             return 'why_swap'
         # Instagram no longer carries a non-clickable mapped URL in its caption.
         # The approved medium educational format has a stable asset-specific heading.
-        if re.search(r"here's what makes [^\n]{1,120} \(\$[A-Z0-9]+\) interesting:", caption, re.I):
+        if (not re.search(r'https?://|www\.', caption, re.I)
+                and re.search(r"here's what makes [^\n]{1,120} \(\$[A-Z0-9]+\) interesting:", caption, re.I)):
             return 'why_swap'
         # Educational social posts intentionally need not say 'Why Swap'.
         # Recognize the existing mapped campaign URL, not arbitrary URL text.
