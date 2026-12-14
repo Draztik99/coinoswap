@@ -119,16 +119,18 @@ class InstagramTests(unittest.TestCase):
         self.assertIn('Monero in focus', text)
         self.assertIn('\n\n• Short-term trend:', text)
         self.assertIn('Fear & Greed: 9/100', text)
-        self.assertIn('link in our bio', text)
-        self.assertIn('https://www.coinoswap.com/?utm_source=instagram&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261206', text)
-        self.assertIn('Copy this campaign URL into your browser:', text)
+        self.assertIn('Explore CoinoSwap at coinoswap.com.', text)
+        self.assertNotIn('link in our bio', text)
+        self.assertNotIn('https://', text)
+        self.assertNotIn('www.', text)
+        self.assertNotIn('utm_source=', text)
+        self.assertNotIn('Copy this campaign URL into your browser:', text)
         self.assertNotIn('Market data:', text)
 
     def test_medium_educational_why_swap_all_assets(self):
         from datetime import timedelta
         from why_swap import QUEUE,coin_key,caption
         from buffer_linkedin.why_swap_caption import EDUCATION,educational_hook,educational_cta
-        from campaign_urls import campaign_url
         import re
         for offset in range(60):
             now=NOW+timedelta(days=offset)
@@ -143,10 +145,13 @@ class InstagramTests(unittest.TestCase):
                 self.assertNotIn(context,text)
                 self.assertNotIn(contrast,text)
                 self.assertIn(educational_cta(ticker,name,day,'instagram'),text)
-                self.assertIn('link in our bio',text)
-                self.assertIn('Copy this campaign URL into your browser:',text)
-                self.assertIn(campaign_url('instagram','why-swap',day,ticker),text)
-                self.assertEqual(text.count('https://'),1)
+                self.assertIn('Explore CoinoSwap at coinoswap.com.', text)
+                self.assertNotIn('link in our bio', text)
+                self.assertNotIn('Copy this campaign URL into your browser:', text)
+                self.assertNotIn('https://', text)
+                self.assertNotIn('www.', text)
+                self.assertNotIn('utm_source=', text)
+                self.assertEqual(text.count('coinoswap.com'), 1)
                 self.assertIn('no-KYC options',text)
                 self.assertIn('private swaps where available',text)
                 self.assertTrue(('3,100+ trading pairs' in text)!=('No CoinoSwap account registration needed to swap' in text))
@@ -154,6 +159,35 @@ class InstagramTests(unittest.TestCase):
                 self.assertLessEqual(len(re.findall(r'(?<!\S)#[A-Za-z0-9_]+',text)),5)
                 self.assertLessEqual(len(text.encode('utf-16-le'))//2,2200)
                 self.assertTrue(publisher.duplicate([{'text':text,'sentAt':now.isoformat()}],text+' different','why-swap',day.isoformat()))
+
+
+    def test_weekly_gainers_caption_uses_only_plain_domain(self):
+        source = (
+            "📈 CoinoSwap Weekly Top Gainers\n\n"
+            "Compare swap offers at coinoswap.com\n"
+            "👉 https://www.coinoswap.com/?utm_source=instagram&utm_medium=social&utm_campaign=weekly_gainers\n\n"
+            "#Crypto #CoinoSwap"
+        )
+        audit = {'caption': source, 'cta_text': 'Compare swap offers at coinoswap.com'}
+        text = publisher.caption_for(audit, 'weekly-gainers', NOW)
+        self.assertIn('Explore CoinoSwap at coinoswap.com.', text)
+        self.assertNotIn('https://', text)
+        self.assertNotIn('www.', text)
+        self.assertNotIn('utm_', text)
+        self.assertNotIn('Copy this campaign', text)
+
+    def test_instagram_caption_guard_allows_only_bare_domain_or_bio_reference(self):
+        for valid in ('Explore CoinoSwap at coinoswap.com.', 'Explore CoinoSwap via the link in our bio.'):
+            self.assertEqual(publisher.validate_instagram_caption_links(valid), valid)
+        for invalid in (
+            'https://www.coinoswap.com/?utm_source=instagram',
+            'www.coinoswap.com',
+            'coinoswap.com/?utm_source=instagram',
+            'example.com',
+            'Copy this campaign URL into your browser',
+        ):
+            with self.assertRaises(Block):
+                publisher.validate_instagram_caption_links(invalid)
 
     def test_exact_or_same_day_series_duplicate_is_blocked(self):
         posts = [{'text':'Monero in focus 📊\nDifferent market figures', 'sentAt': NOW.isoformat()}]
