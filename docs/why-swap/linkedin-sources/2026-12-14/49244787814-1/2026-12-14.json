@@ -1,0 +1,15 @@
+{
+  "coin_key": "09-BDX",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "e6c4aeaf23e35b2949aee695aa5af507b6864fe6c40ca7eb9d9ffeda99cb61c5",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "09-BDX"
+  },
+  "caption": "What makes Beldex different from transparent blockchains?\n\n(It starts with what a transaction reveals.)\n\nOn transparent blockchains, transaction information is visible on the public ledger.\n\nBeldex takes a privacy-focused approach to payments and digital tools.\n\nHere's what makes Beldex ($BDX) interesting:\n\n1. Ring signatures to obscure the sender.\n2. Stealth addresses to protect recipient information.\n3. RingCT to conceal transaction amounts.\n4. Privacy-focused applications such as BChat and BelNet.\n\nPlanning your next $BDX swap? Discover more options on CoinoSwap.\n\nExplore several exchange providers in one place, including no-KYC options and private swaps where available. Explore 3,100+ trading pairs.\n\n💱 Swap for BDX: https://www.coinoswap.com/?to=bdx&toNetwork=bdx&from=usdt&fromNetwork=trx&sell=500&amount=500&direction=direct&utm_source=linkedin&utm_medium=social&utm_campaign=why_swap&utm_content=bdx_20261214\n\n#BDX #Beldex #Privacy #Blockchain",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-14",
+  "mode": "INDEPENDENT_LINKEDIN",
+  "image_sha256": "e6c4aeaf23e35b2949aee695aa5af507b6864fe6c40ca7eb9d9ffeda99cb61c5"
+}
