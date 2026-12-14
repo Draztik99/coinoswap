@@ -100,7 +100,7 @@ def write_readback_receipt(day, post):
     if not output.exists():
         with output.open('x', encoding='utf-8') as handle:
             json.dump(record, handle, indent=2, ensure_ascii=False)
-            handle.write('\\n')
+            handle.write('\n')
     print(f"Daily Prices: Telegram public channel confirms existing post #{post['message_id']}; receipt reconstructed, no resend")
 
 
@@ -185,8 +185,15 @@ def main():
                 raise
     sha = git('rev-parse', 'HEAD')
     now = datetime.now(SAST)
-    if now.date().isoformat() != day or not eligible(now) or not missing(day):
+    if now.date().isoformat() != day or not eligible(now):
         return
+    post_commit_state = missing(day)
+    if post_commit_state == 'recorded':
+        return
+    if existing_reservation and post_commit_state != 'recover':
+        raise Block('reservation state changed during recovery; no send attempted')
+    if not existing_reservation and post_commit_state != 'new':
+        raise Block('a Telegram reservation appeared during preparation; no send attempted')
     for sym, entry in audit_coins.items():
         for name in ('coinmarketcap', 'kraken'):
             checked(sym, name, entry[name]['usd'], entry[name]['updated_sast'])
