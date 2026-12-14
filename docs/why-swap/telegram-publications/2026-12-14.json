@@ -1,0 +1,31 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-14",
+  "provider_post_id": 213,
+  "source_commit": "a121bef2b766d6f7971474215f19e9c522140706",
+  "source_image_sha256": "e6c4aeaf23e35b2949aee695aa5af507b6864fe6c40ca7eb9d9ffeda99cb61c5",
+  "reservation_tag": "coinoswap-telegram-why-swap-2026-12-14",
+  "published_at_sast": "2026-12-14T10:31:00+02:00",
+  "github_run_id": "49244787743",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/why-swap/telegram-sources/2026-12-14/49244787743-1/2026-12-14.json",
+  "coin_key": "09-BDX",
+  "telegram_caption_html": "What makes Beldex different from transparent blockchains?\n\n(It starts with what a transaction reveals.)\n\nOn transparent blockchains, transaction information is visible on the public ledger.\n\nBeldex takes a privacy-focused approach to payments and digital tools.\n\nHere&#x27;s what makes Beldex ($BDX) interesting:\n\n1. Ring signatures to obscure the sender.\n2. Stealth addresses to protect recipient information.\n3. RingCT to conceal transaction amounts.\n4. Privacy-focused applications such as BChat and BelNet.\n\nNow that you know what makes Beldex unique, compare your next swap on CoinoSwap.\n\nCompare available exchange offers on CoinoSwap, including no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.\n\n\ud83d\udcb1 <a href=\"https://www.coinoswap.com/?to=bdx&amp;toNetwork=bdx&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=bdx_20261214\">Swap for BDX</a>\n\n#BDX #Beldex #Privacy #Blockchain\n\n<a href=\"https://www.coinoswap.com/?to=bdx&amp;toNetwork=bdx&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=bdx_20261214\"><b>\ud83d\udcb1 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>\ud835\udd4f  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>\ud83d\udd34 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>\u26aa Medium</b></a>",
+  "hashtags": [
+    "#BDX",
+    "#Beldex",
+    "#Privacy",
+    "#Blockchain"
+  ],
+  "public_url": "https://t.me/coinoswap/213"
+}
