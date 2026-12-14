@@ -56,10 +56,22 @@ class TagReservation:
             raise ReservationBlocked("this date is already reserved")
         if exists.returncode != 2:
             raise ReservationBlocked("reservation lookup unavailable (exit "+str(exists.returncode)+"); no post attempted")
+        if tag.startswith("coinoswap-telegram-"):
+            author_name = "CoinoSwap Telegram Bot"
+            author_email = "coinoswap-telegram@users.noreply.github.com"
+            reservation_label = "Telegram reservation: "
+        elif tag.startswith("coinoswap-facebook-"):
+            author_name = "CoinoSwap FB Publisher"
+            author_email = "coinoswap-fb@users.noreply.github.com"
+            reservation_label = "Facebook reservation: "
+        else:
+            author_name = "CoinoSwap Social Publisher"
+            author_email = "coinoswap-social@users.noreply.github.com"
+            reservation_label = "Social publishing reservation: "
         tag_command = [
-            "git", "-c", "user.name=CoinoSwap FB Publisher",
-            "-c", "user.email=coinoswap-fb@users.noreply.github.com",
-            "tag", "-a", tag, "-m", "FB daily rates reservation: " + request_id,
+            "git", "-c", "user.name=" + author_name,
+            "-c", "user.email=" + author_email,
+            "tag", "-a", tag, "-m", reservation_label + request_id,
         ]
         try:
             created = subprocess.run(tag_command, cwd=repo, capture_output=True,

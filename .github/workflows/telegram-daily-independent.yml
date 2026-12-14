@@ -7,6 +7,12 @@ on:
     paths:
       - .github/workflows/telegram-daily-independent.yml
       - ops/daily-rates-recovery.json
+      - social-publisher/telegram/daily_independent.py
+      - social-publisher/telegram/publisher.py
+      - social-publisher/telegram/public_reconcile.py
+      - social-publisher/live/tag_ledger.py
+      - social-publisher/telegram/tests/test_publisher.py
+      - social-publisher/telegram/tests/test_public_reconcile.py
   workflow_run:
     # Independent clock wakeup; never depend on Facebook publication success.
     workflows: ['CoinoSwap Why Swap independent clock', 'CoinoSwap Analytics — Lightweight Heartbeat (NO POST)']
@@ -55,8 +61,8 @@ jobs:
       - name: Verify Telegram safety and compile independent publisher
         if: steps.due.outputs.due == 'true'
         run: |
-          python -m unittest discover -s social-publisher/telegram/tests -p 'test_publisher.py' -v
-          python -m py_compile social-publisher/telegram/daily_independent.py
+          python -m unittest discover -s social-publisher/telegram/tests -p 'test_*.py' -v
+          python -m py_compile social-publisher/telegram/daily_independent.py social-publisher/telegram/publisher.py social-publisher/telegram/public_reconcile.py social-publisher/live/tag_ledger.py
       - name: Generate fresh rates and publish to Telegram only
         if: steps.due.outputs.due == 'true'
         env:

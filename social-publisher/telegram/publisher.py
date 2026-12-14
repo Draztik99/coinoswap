@@ -16,6 +16,7 @@ import sys
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'live'))
@@ -43,6 +44,13 @@ class NoRedirect(HTTPRedirectHandler):
         raise Block('Telegram redirect refused')
 
 
+def _safe_telegram_detail(value, token_base):
+    text = str(value or '').replace(token_base, '[redacted]')
+    text = re.sub(r'\b[0-9]{5,}:[A-Za-z0-9_-]{20,}\b', '[redacted]', text)
+    text = re.sub(r'https?://\S+', '[url]', text)
+    return re.sub(r'\s+', ' ', text).strip()[:180]
+
+
 class Telegram:
     def __init__(self, token):
         if not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]+', token or ''):
@@ -68,11 +76,31 @@ class Telegram:
         try:
             with self.opener.open(Request(self.base + method, data=data, headers={'Content-Type': content_type}), timeout=40) as response:
                 result = json.load(response)
-        except Exception:
-            # URLs contain a token. Never print underlying exceptions or responses.
-            raise Block('Telegram request failed; inspect reservation before any retry') from None
+        except HTTPError as exc:
+            detail = ''
+            try:
+                payload = json.loads(exc.read(65536).decode('utf-8', 'replace'))
+                detail = str(payload.get('description') or '')
+            except Exception:
+                pass
+            detail = _safe_telegram_detail(detail, self.base)
+            suffix = ': ' + detail if detail else ''
+            raise Block(f'Telegram HTTP {exc.code}{suffix}; reservation retained') from None
+        except URLError as exc:
+            detail = _safe_telegram_detail(str(exc.reason), self.base)
+            reason = detail or type(exc.reason).__name__
+            raise Block(f'Telegram transport error ({reason}); reservation retained') from None
+        except TimeoutError:
+            raise Block('Telegram request timed out; reservation retained') from None
+        except Exception as exc:
+            raise Block(f'Telegram request failed ({type(exc).__name__}); reservation retained') from None
         if result.get('ok') is not True:
-            raise Block('Telegram rejected request; delivery reservation retained')
+            detail = _safe_telegram_detail(str(result.get('description') or ''), self.base)
+            code = result.get('error_code')
+            suffix = f' (error {code})' if code is not None else ''
+            if detail:
+                suffix += ': ' + detail
+            raise Block('Telegram API rejected request' + suffix + '; reservation retained')
         return result['result']
 
 
@@ -171,7 +199,7 @@ def source_for(repo, series, receipt, now, upstream_run, *, caption_formatter=ma
     return audit, image, caption_formatter(audit['caption'])
 
 
-def publish(repo, api, chat, series, receipt, source, now):
+def publish(repo, api, chat, series, receipt, source, now, *, existing_reservation=False):
     from schedule_policy import holiday, repeat_allowed
     if holiday(now): raise Block('holiday blackout')
     if series=='why-swap' and not repeat_allowed(Path(repo)/'docs/why-swap',source[0]['coin_key'],now.date()): raise Block('Why Swap repeat cooldown')
@@ -185,11 +213,22 @@ def publish(repo, api, chat, series, receipt, source, now):
     tag = f'coinoswap-telegram-{series}-{day}'
     exists = subprocess.run(['git', 'ls-remote', '--exit-code', '--refs', 'origin', 'refs/tags/' + tag], cwd=repo, capture_output=True, timeout=20)
     if exists.returncode == 0:
-        print(f'{SERIES[series]}: already reserved; skipped (inspect prior run if receipt absent)')
-        return
-    if exists.returncode != 2:
-        raise Block('reservation lookup unavailable')
-    TagReservation(repo)._reserve_tag(tag, request_id=None)
+        if not existing_reservation:
+            print(f'{SERIES[series]}: already reserved; skipped (no second send)')
+            return
+        recovery_tag = tag + '-recovery-1'
+        recovery = subprocess.run(['git', 'ls-remote', '--exit-code', '--refs', 'origin', 'refs/tags/' + recovery_tag], cwd=repo, capture_output=True, timeout=20)
+        if recovery.returncode == 0:
+            raise Block('controlled recovery was already reserved; reconcile before any further send')
+        if recovery.returncode != 2:
+            raise Block('recovery reservation lookup unavailable; no send attempted')
+        TagReservation(repo)._reserve_tag(recovery_tag, request_id=None)
+        active_reservation = recovery_tag
+    elif exists.returncode == 2:
+        TagReservation(repo)._reserve_tag(tag, request_id=None)
+        active_reservation = tag
+    else:
+        raise Block('reservation lookup unavailable; no send attempted')
     # Durable reservation is pushed BEFORE the only send. Unknown outcome blocks retries.
     result = api.call('sendPhoto', {'chat_id': chat['id'], 'caption': caption, 'parse_mode': 'HTML'}, image=image)
     if (result.get('chat', {}).get('id') != chat['id'] or not result.get('message_id') or not result.get('photo')):
@@ -197,7 +236,7 @@ def publish(repo, api, chat, series, receipt, source, now):
     folder.mkdir(parents=True, exist_ok=True)
     record = dict(status='PUBLISHED', platform='telegram', post_name=SERIES[series], date_sast=day,
         provider_post_id=result['message_id'], source_commit=receipt['source_commit'],
-        source_image_sha256=receipt['source_image_sha256'], reservation_tag=tag,
+        source_image_sha256=receipt['source_image_sha256'], reservation_tag=active_reservation,
         published_at_sast=datetime.fromtimestamp(result['date'], SAST).isoformat(),
         github_run_id=os.getenv('GITHUB_RUN_ID'), upstream_run_id=receipt['github_run_id'],
         verification='TELEGRAM_SEND_RESPONSE', footer_links=[url for _, url in FOOTER_LINKS])

@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timedelta
+from io import BytesIO
+from urllib.error import HTTPError, URLError
 
 spec = importlib.util.spec_from_file_location('telegram_publisher', Path(__file__).resolve().parents[1] / 'publisher.py')
 p = importlib.util.module_from_spec(spec)
@@ -62,6 +64,32 @@ class TelegramSafety(unittest.TestCase):
                 self.assertIn('https://x.com/CoinoSwap',text)
                 self.assertIn('https://www.youtube.com/@coinoswap',text)
 
+    def test_telegram_http_error_is_useful_and_never_exposes_token(self):
+        token = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk'
+        api = p.Telegram(token)
+        api.opener = MagicMock()
+        body = json.dumps({'ok': False, 'error_code': 400,
+                           'description': 'Bad Request: caption is too long'}).encode()
+        api.opener.open.side_effect = HTTPError(
+            api.base + 'sendPhoto', 400, 'Bad Request', {}, BytesIO(body)
+        )
+        with self.assertRaises(p.Block) as caught:
+            api.call('sendPhoto', {'chat_id': -100}, image=self.image)
+        message = str(caught.exception)
+        self.assertIn('Telegram HTTP 400', message)
+        self.assertIn('caption is too long', message)
+        self.assertNotIn(token, message)
+
+    def test_telegram_transport_error_reports_safe_reason(self):
+        api = p.Telegram('123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk')
+        api.opener = MagicMock()
+        api.opener.open.side_effect = URLError('Temporary failure in name resolution')
+        with self.assertRaises(p.Block) as caught:
+            api.call('getMe', {})
+        self.assertIn('transport error', str(caught.exception))
+        self.assertIn('Temporary failure in name resolution', str(caught.exception))
+        self.assertNotIn('123456:', str(caught.exception))
+
     def test_caption_limit_fails_without_truncation(self):
         with self.assertRaises(p.Block): p.make_caption('a' * 1024)
     def test_same_day_source_verified_by_both_checksums(self):
@@ -113,6 +141,32 @@ class TelegramSafety(unittest.TestCase):
         api = MagicMock()
         with tempfile.TemporaryDirectory() as d, patch.object(p.subprocess, 'run', return_value=MagicMock(returncode=0)):
             p.publish(Path(d), api, {'id': -100}, 'daily-rates', self.receipt, self.load(), self.now)
+        api.call.assert_not_called()
+
+    def test_reserved_recovery_creates_second_lock_before_single_send(self):
+        api = MagicMock()
+        api.call.return_value = {'chat': {'id': -100}, 'message_id': 214, 'photo': [{'file_id': 'x'}],
+                                 'date': int(self.now.timestamp())}
+        reserved = []
+        with tempfile.TemporaryDirectory() as d, \
+             patch.object(p.subprocess, 'run', side_effect=[MagicMock(returncode=0), MagicMock(returncode=2)]), \
+             patch.object(p.TagReservation, '_reserve_tag', side_effect=lambda tag, request_id=None: reserved.append(tag)):
+            receipt = dict(self.receipt, mode='INDEPENDENT_TELEGRAM', source_audit_path='docs/source.json')
+            p.publish(Path(d), api, {'id': -100, 'username': 'coinoswap'}, 'daily-rates',
+                      receipt, (self.audit, self.image, 'caption'), self.now, existing_reservation=True)
+            self.assertEqual(reserved, ['coinoswap-telegram-daily-rates-2026-12-06-recovery-1'])
+            self.assertEqual(api.call.call_count, 1)
+            saved = json.loads((Path(d) / 'docs/daily-rates/telegram-publications/2026-12-06.json').read_text())
+            self.assertEqual(saved['reservation_tag'], reserved[0])
+
+    def test_reserved_recovery_never_sends_twice(self):
+        api = MagicMock()
+        with tempfile.TemporaryDirectory() as d, \
+             patch.object(p.subprocess, 'run', side_effect=[MagicMock(returncode=0), MagicMock(returncode=0)]):
+            receipt = dict(self.receipt, mode='INDEPENDENT_TELEGRAM', source_audit_path='docs/source.json')
+            with self.assertRaises(p.Block):
+                p.publish(Path(d), api, {'id': -100}, 'daily-rates', receipt,
+                          (self.audit, self.image, 'caption'), self.now, existing_reservation=True)
         api.call.assert_not_called()
 
 if __name__ == '__main__': unittest.main()
