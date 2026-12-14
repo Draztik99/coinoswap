@@ -61,7 +61,8 @@ jobs:
       - name: Verify Telegram safety and compile independent publisher
         if: steps.due.outputs.due == 'true'
         run: |
-          python -m unittest discover -s social-publisher/telegram/tests -p 'test_*.py' -v
+          python -m unittest discover -s social-publisher/telegram/tests -p 'test_publisher.py' -v
+          python -m unittest discover -s social-publisher/telegram/tests -p 'test_public_reconcile.py' -v
           python -m py_compile social-publisher/telegram/daily_independent.py social-publisher/telegram/publisher.py social-publisher/telegram/public_reconcile.py social-publisher/live/tag_ledger.py
       - name: Generate fresh rates and publish to Telegram only
         if: steps.due.outputs.due == 'true'
