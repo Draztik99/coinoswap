@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch, MagicMock
 from datetime import datetime, timedelta
+from io import BytesIO
+from urllib.error import HTTPError, URLError
 
 spec = importlib.util.spec_from_file_location('telegram_publisher', Path(__file__).resolve().parents[1] / 'publisher.py')
 p = importlib.util.module_from_spec(spec)
@@ -61,6 +63,32 @@ class TelegramSafety(unittest.TestCase):
                 self.assertNotIn('\n\n\n',text)
                 self.assertIn('https://x.com/CoinoSwap',text)
                 self.assertIn('https://www.youtube.com/@coinoswap',text)
+
+    def test_telegram_http_error_is_useful_and_never_exposes_token(self):
+        token = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk'
+        api = p.Telegram(token)
+        api.opener = MagicMock()
+        body = json.dumps({'ok': False, 'error_code': 400,
+                           'description': 'Bad Request: caption is too long'}).encode()
+        api.opener.open.side_effect = HTTPError(
+            api.base + 'sendPhoto', 400, 'Bad Request', {}, BytesIO(body)
+        )
+        with self.assertRaises(p.Block) as caught:
+            api.call('sendPhoto', {'chat_id': -100}, image=self.image)
+        message = str(caught.exception)
+        self.assertIn('Telegram HTTP 400', message)
+        self.assertIn('caption is too long', message)
+        self.assertNotIn(token, message)
+
+    def test_telegram_transport_error_reports_safe_reason(self):
+        api = p.Telegram('123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk')
+        api.opener = MagicMock()
+        api.opener.open.side_effect = URLError('Temporary failure in name resolution')
+        with self.assertRaises(p.Block) as caught:
+            api.call('getMe', {})
+        self.assertIn('transport error', str(caught.exception))
+        self.assertIn('Temporary failure in name resolution', str(caught.exception))
+        self.assertNotIn('123456:', str(caught.exception))
 
     def test_caption_limit_fails_without_truncation(self):
         with self.assertRaises(p.Block): p.make_caption('a' * 1024)
