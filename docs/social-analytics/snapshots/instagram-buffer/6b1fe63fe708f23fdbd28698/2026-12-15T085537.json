@@ -1,0 +1,29 @@
+{
+  "campaign_key": "daily_rates",
+  "post_name": "Daily Prices",
+  "date_sast": "2026-12-14",
+  "published_at_sast": "2026-12-14T14:51:22+02:00",
+  "public_url": "https://www.instagram.com/p/Dg7fqpUlrtg/",
+  "schema_version": 1,
+  "platform": "instagram",
+  "provider_post_id": "buffer:6b1fe63fe708f23fdbd28698",
+  "buffer_post_id": "6b1fe63fe708f23fdbd28698",
+  "collected_at_sast": "2026-12-14T14:51:11+02:00",
+  "fetched_at_sast": "2026-12-15T08:55:37+02:00",
+  "source": "Buffer API / verified automatic Instagram publication",
+  "metrics": {
+    "reach": null,
+    "unique_viewers": null,
+    "views": null,
+    "reactions": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "saves": null,
+    "interactions": null,
+    "link_clicks": null
+  },
+  "raw_metrics": null,
+  "metric_status": "awaiting_initial_sync",
+  "metric_note": "Daily provider refresh. Zero-filled Buffer values are ambiguous and remain N/A; raw provider values retained."
+}
