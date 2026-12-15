@@ -1,0 +1,31 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-15",
+  "provider_post_id": 215,
+  "source_commit": "0c7239b69dafd9e7fa548fb4329d6f050fdba437",
+  "source_image_sha256": "13145a989de5965fad74f75abdd402f8c2d0b377e685236ddc81d97b29adc7ae",
+  "reservation_tag": "coinoswap-telegram-why-swap-2026-12-15",
+  "published_at_sast": "2026-12-15T10:41:01+02:00",
+  "github_run_id": "49499696765",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/why-swap/telegram-sources/2026-12-15/49499696765-1/2026-12-15.json",
+  "coin_key": "10-TRX",
+  "telegram_caption_html": "What makes TRON different for on-chain transfers?\n\n(It starts with how network resources work.)\n\nBlockchains use different mechanisms to pay for computation and transfers.\n\nTRON uses Bandwidth and Energy to account for network activity.\n\nHere&#x27;s what makes TRON ($TRX) interesting:\n\n1. Delegated proof-of-stake consensus.\n2. Bandwidth and Energy resource model.\n3. TRON Virtual Machine for smart contracts.\n4. TRC-20 token standard.\n\nMake your next $TRX swap count. Explore the benefits of CoinoSwap.\n\nCompare competitive rates from multiple exchanges on CoinoSwap, with no-KYC options and private swaps where available. Explore 3,100+ trading pairs.\n\n\ud83d\udcb1 <a href=\"https://www.coinoswap.com/?to=trx&amp;toNetwork=trx&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=trx_20261215\">Swap for TRX</a>\n\n#TRX #TRON #CryptoPayments #Blockchain\n\n<a href=\"https://www.coinoswap.com/?to=trx&amp;toNetwork=trx&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=trx_20261215\"><b>\ud83d\udcb1 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>\ud835\udd4f  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>\ud83d\udd34 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>\u26aa Medium</b></a>",
+  "hashtags": [
+    "#TRX",
+    "#TRON",
+    "#CryptoPayments",
+    "#Blockchain"
+  ],
+  "public_url": "https://t.me/coinoswap/215"
+}
