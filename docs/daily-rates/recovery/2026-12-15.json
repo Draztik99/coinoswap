@@ -1,0 +1,75 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-15",
+  "checked_at_sast": "2026-12-15T14:46:08+02:00",
+  "target_sast": "2026-12-15T14:49:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 45825.03,
+      "coinmarketcap": {
+        "usd": 45825.02534922616,
+        "updated_sast": "2026-12-15T14:45:05+02:00",
+        "age_seconds": 56.6
+      },
+      "kraken": {
+        "usd": 45807.2,
+        "updated_sast": "2026-12-15T14:45:59+02:00",
+        "age_seconds": 2.4
+      },
+      "deviation_pct": 0.0389,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1401.49,
+      "coinmarketcap": {
+        "usd": 1401.4949040898698,
+        "updated_sast": "2026-12-15T14:45:05+02:00",
+        "age_seconds": 56.6
+      },
+      "kraken": {
+        "usd": 1401.38,
+        "updated_sast": "2026-12-15T14:45:53+02:00",
+        "age_seconds": 8.7
+      },
+      "deviation_pct": 0.0082,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 354.33,
+      "coinmarketcap": {
+        "usd": 354.32557242414174,
+        "updated_sast": "2026-12-15T14:45:05+02:00",
+        "age_seconds": 56.6
+      },
+      "kraken": {
+        "usd": 354.58,
+        "updated_sast": "2026-12-15T14:45:16+02:00",
+        "age_seconds": 45.9
+      },
+      "deviation_pct": 0.07181,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "13:30",
+    "week_start_sast": "2026-12-14",
+    "eligible": false,
+    "mode": "MANUAL_RECOVERY"
+  },
+  "image": {
+    "filename": "2026-12-15.png",
+    "sha256": "8c1a46b6d15905798792fd7ab7b79d022409ea6f2e9de1fcfdb1eb18217bce0f",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$45,825.03",
+    "ETH": "$1,401.49",
+    "XMR": "$354.33"
+  },
+  "caption": "Your 15 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nNo need to check exchanges one by one.\n\nKeep your next swap simple.\nCompare offers without creating a CoinoSwap account.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261215\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #Crypto",
+  "caption_format_version": 4,
+  "cta_text": "Keep your next swap simple.\nCompare offers without creating a CoinoSwap account.",
+  "recovery_trigger": "AUTOMATIC_FRESH_RETRY"
+}
