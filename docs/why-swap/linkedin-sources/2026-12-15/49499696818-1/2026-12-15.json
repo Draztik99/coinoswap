@@ -1,0 +1,15 @@
+{
+  "coin_key": "10-TRX",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "13145a989de5965fad74f75abdd402f8c2d0b377e685236ddc81d97b29adc7ae",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "10-TRX"
+  },
+  "caption": "What makes TRON different for on-chain transfers?\n\n(It starts with how network resources work.)\n\nBlockchains use different mechanisms to pay for computation and transfers.\n\nTRON uses Bandwidth and Energy to account for network activity.\n\nHere's what makes TRON ($TRX) interesting:\n\n1. Delegated proof-of-stake consensus.\n2. Bandwidth and Energy resource model.\n3. TRON Virtual Machine for smart contracts.\n4. TRC-20 token standard.\n\nNow that you know what makes TRON unique, compare your next swap on CoinoSwap.\n\nCompare available exchange offers on CoinoSwap, including no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.\n\n💱 Swap for TRX: https://www.coinoswap.com/?to=trx&toNetwork=trx&from=usdt&fromNetwork=trx&sell=500&amount=500&direction=direct&utm_source=linkedin&utm_medium=social&utm_campaign=why_swap&utm_content=trx_20261215\n\n#TRX #TRON #CryptoPayments #Blockchain",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-15",
+  "mode": "INDEPENDENT_LINKEDIN",
+  "image_sha256": "13145a989de5965fad74f75abdd402f8c2d0b377e685236ddc81d97b29adc7ae"
+}
