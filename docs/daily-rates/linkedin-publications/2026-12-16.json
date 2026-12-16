@@ -1,0 +1,22 @@
+{
+  "status": "ACCEPTED",
+  "platform": "linkedin",
+  "provider": "Buffer",
+  "post_name": "Daily Prices",
+  "campaign_key": "daily_rates",
+  "date_sast": "2026-12-16",
+  "buffer_post_id": "6b227fd4eae872bd1291a830",
+  "buffer_asset_id": "6b227fd19be81625a691a7cd",
+  "channel_id": "6b154be75ead0a865d310410",
+  "organization_id": "6b154a0d1b96fdd2e6ef9435",
+  "caption": "Your 16 December crypto market check 📊\n\n• Bitcoin: BTC is down 3.3% over 24h; 24h momentum is negative.\n\n• Ethereum: ETH is down 1.3% over 24h; outperforming BTC by 2.0 percentage points.\n\n• Monero: XMR is down 0.2% over 24h; outperforming BTC by 3.1 percentage points.\n\nFear & Greed: 6/100 — Extreme Fear.\n\nOne place to compare. More ways to swap.\nExplore the available offers on CoinoSwap.\n\n👉 https://www.coinoswap.com/?utm_source=linkedin&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261216\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #Crypto",
+  "source_commit": "e382aa05cbeee4bb0700cebedcc83eeb0d4bf535",
+  "source_audit_path": "docs/daily-rates/linkedin-sources/2026-12-16/49793360928-1/2026-12-16.json",
+  "source_image_sha256": "c832702f91796e0f2c79a54e4fa0db444e86ecc034bbc4a3439600b1b36ab37c",
+  "derivative_sha256": "0bc345338cecea094d4a2546ae3c6743eec365b009fe384daf6d77f538639a82",
+  "reservation_tag": "coinoswap-linkedin-buffer-daily-rates-2026-12-16",
+  "github_run_id": "49793360928",
+  "mode": "INDEPENDENT_LINKEDIN",
+  "created_at_sast": "2026-12-16T14:10:57.696427+02:00",
+  "buffer_status": "sending"
+}
