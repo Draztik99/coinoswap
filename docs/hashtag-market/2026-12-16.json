@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-16",
+  "categories": [
+    "Seigniorage",
+    "Frog-Themed",
+    "Liquid Staking",
+    "The Boy’s Club",
+    "Mobile Mining",
+    "Curve Ecosystem"
+  ],
+  "coins": [
+    {
+      "id": "pudgy-penguins",
+      "name": "Pudgy Penguins",
+      "symbol": "PENGU"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "frax-share",
+      "name": "Frax (prev. FXS)",
+      "symbol": "FRAX"
+    },
+    {
+      "id": "pearl-2",
+      "name": "Pearl",
+      "symbol": "PEARL"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "pi-network",
+      "name": "Pi Network",
+      "symbol": "PI"
+    },
+    {
+      "id": "cardano",
+      "name": "Cardano",
+      "symbol": "ADA"
+    },
+    {
+      "id": "pyth-network",
+      "name": "Pyth Network",
+      "symbol": "PYTH"
+    },
+    {
+      "id": "megaeth",
+      "name": "MegaETH",
+      "symbol": "MEGA"
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH"
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "symbol": "SUI"
+    },
+    {
+      "id": "lighter",
+      "name": "Lighter",
+      "symbol": "LIT"
+    },
+    {
+      "id": "near",
+      "name": "NEAR Protocol",
+      "symbol": "NEAR"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "pepe",
+      "name": "Pepe",
+      "symbol": "PEPE"
+    }
+  ]
+}
