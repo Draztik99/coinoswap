@@ -1,5 +1,5 @@
 {
-  "status": "ACCEPTED",
+  "status": "PUBLISHED",
   "platform": "linkedin",
   "provider": "Buffer",
   "post_name": "Daily Prices",
@@ -18,5 +18,8 @@
   "github_run_id": "49793360928",
   "mode": "INDEPENDENT_LINKEDIN",
   "created_at_sast": "2026-12-16T14:10:57.696427+02:00",
-  "buffer_status": "sending"
+  "buffer_status": "sent",
+  "verification": "BUFFER_AUTOMATIC_SENT_READBACK",
+  "published_at_sast": "2026-12-16T14:16:31+02:00",
+  "public_url": "https://www.linkedin.com/feed/update/urn:li:share:7538940118343024640"
 }
