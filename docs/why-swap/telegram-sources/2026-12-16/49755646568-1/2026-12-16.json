@@ -1,0 +1,16 @@
+{
+  "coin_key": "11-USDC",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "adf1afdbc585c3fdbef58a61714bdca0d364bec5fefca33cb6df72107582632f",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "11-USDC"
+  },
+  "caption": "Why use a dollar-linked digital asset?\n\n(It starts with the value a token targets.)\n\nMany cryptocurrencies fluctuate against the US dollar.\n\nUSD Coin is designed to maintain a one-dollar value.\n\nHere's what makes USD Coin ($USDC) interesting:\n\n1. US dollar stablecoin design.\n2. Dollar-denominated reserve assets.\n3. Availability on multiple blockchain networks.\n4. Use in digital payments and settlement.\n\nLooking for more flexibility when swapping $USDC? Compare your options on CoinoSwap.\n\nExplore several exchange providers in one place, including no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.\n\n💱 https://www.coinoswap.com/?to=usdc&toNetwork=eth&from=usdt&fromNetwork=trx&sell=500&amount=500&direction=direct&utm_source=telegram&utm_medium=social&utm_campaign=why_swap&utm_content=usdc_20261216\n\n#USDC #Stablecoins #CryptoPayments #DigitalMoney",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-16",
+  "image_sha256": "adf1afdbc585c3fdbef58a61714bdca0d364bec5fefca33cb6df72107582632f",
+  "mode": "INDEPENDENT_TELEGRAM",
+  "checked_at_sast": "2026-12-16T10:40:56.480060+02:00"
+}
