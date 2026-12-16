@@ -1,5 +1,7 @@
 # CoinoSwap Facebook-only publishing — release blockers and 24 Nov incident
 
+> **Historical incident record.** Page 108130358772133 is archive-only; the active Page is now 1585634904622925. Do not use this report as current deployment guidance.
+
 **Captured:** Tuesday 24 November 2026, after 17:34 SAST.  
 **Scope:** Facebook Page `108130358772133`. Instagram direct API remains on hold.  
 **Production policy:** No changes to `main`, GitHub Daily Rates scheduler, Metricool, or existing ChatGPT automations. This report does **not** authorize publishing.

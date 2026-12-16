@@ -203,7 +203,7 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(sum(r.get_method()=="POST" for r,_ in meta.requests),1)
     def test_same_day_feed_duplicate_and_unapproved_send_block(self):
         with self.assertRaises(why.Block):
-            why.check_feed({"data":[{"id":"108130358772133_1","created_time":NOW.isoformat(),"message":"Why swap Solana?"}]},DAY)
+            why.check_feed({"data":[{"id":"1585634904622925_1","created_time":NOW.isoformat(),"message":"Why swap Solana?"}]},DAY)
         with self.assertRaises(why.Block):
             why.publish(Path("unused"),NOW,COMMIT,True,env={})
 

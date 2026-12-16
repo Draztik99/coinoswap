@@ -2,7 +2,7 @@
 
 **Approved by operator:** 24 November 2026 (SAST), recurring PUBLIC direct Facebook Daily Rates posts, one each day between **11:30 and 14:30 SAST**.  
 **Platform boundaries:** Facebook via CoinoSwap Graph API on GitHub Actions; Instagram via existing Metricool ChatGPT automation watchers. Facebook delivery through Metricool remains disabled.  
-**Page:** 108130358772133.  
+**Active Page (updated 11 December 2026):** 1585634904622925. Former Page 108130358772133 is archive-only; existing publication receipts and analytics remain preserved.  
 **Status:** Prepared for production release after CI + merge; do not consider an actual next-day post verified until the next eligible scheduled run succeeds.
 
 ## Scheduling
