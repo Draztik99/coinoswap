@@ -1,0 +1,31 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-16",
+  "provider_post_id": 217,
+  "source_commit": "e258736e176823a6af9b13baa0dd18c5b999f99a",
+  "source_image_sha256": "adf1afdbc585c3fdbef58a61714bdca0d364bec5fefca33cb6df72107582632f",
+  "reservation_tag": "coinoswap-telegram-why-swap-2026-12-16",
+  "published_at_sast": "2026-12-16T10:41:02+02:00",
+  "github_run_id": "49755646568",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/why-swap/telegram-sources/2026-12-16/49755646568-1/2026-12-16.json",
+  "coin_key": "11-USDC",
+  "telegram_caption_html": "Why use a dollar-linked digital asset?\n\n(It starts with the value a token targets.)\n\nMany cryptocurrencies fluctuate against the US dollar.\n\nUSD Coin is designed to maintain a one-dollar value.\n\nHere&#x27;s what makes USD Coin ($USDC) interesting:\n\n1. US dollar stablecoin design.\n2. Dollar-denominated reserve assets.\n3. Availability on multiple blockchain networks.\n4. Use in digital payments and settlement.\n\nLooking for more flexibility when swapping $USDC? Compare your options on CoinoSwap.\n\nExplore several exchange providers in one place, including no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.\n\n\ud83d\udcb1 <a href=\"https://www.coinoswap.com/?to=usdc&amp;toNetwork=eth&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=usdc_20261216\">Swap for USDC</a>\n\n#USDC #Stablecoins #CryptoPayments #DigitalMoney\n\n<a href=\"https://www.coinoswap.com/?to=usdc&amp;toNetwork=eth&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=usdc_20261216\"><b>\ud83d\udcb1 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>\ud835\udd4f  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>\ud83d\udd34 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>\u26aa Medium</b></a>",
+  "hashtags": [
+    "#USDC",
+    "#Stablecoins",
+    "#CryptoPayments",
+    "#DigitalMoney"
+  ],
+  "public_url": "https://t.me/coinoswap/217"
+}
