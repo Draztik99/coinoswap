@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-17",
+  "categories": [
+    "Derivatives",
+    "Privacy Coins",
+    "Perpetuals",
+    "Decentralized Exchange (DEX)",
+    "DePIN",
+    "Privacy"
+  ],
+  "coins": [
+    {
+      "id": "notcoin",
+      "name": "Notcoin",
+      "symbol": "NOT"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "genlayer",
+      "name": "GenLayer",
+      "symbol": "GEN"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "symbol": "SUI"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "ripple",
+      "name": "XRP",
+      "symbol": "XRP"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "pearl-2",
+      "name": "Pearl",
+      "symbol": "PEARL"
+    },
+    {
+      "id": "lighter",
+      "name": "Lighter",
+      "symbol": "LIT"
+    },
+    {
+      "id": "chainlink",
+      "name": "Chainlink",
+      "symbol": "LINK"
+    },
+    {
+      "id": "pepe",
+      "name": "Pepe",
+      "symbol": "PEPE"
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH"
+    },
+    {
+      "id": "algorand",
+      "name": "Algorand",
+      "symbol": "ALGO"
+    }
+  ]
+}
