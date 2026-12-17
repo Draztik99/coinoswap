@@ -1,12 +1,12 @@
 {
-  "collected_at": "2026-12-16T12:56:01+02:00",
+  "collected_at": "2026-12-17T06:11:24+02:00",
   "end": "2026-12-17",
   "metrics": {
     "comments": 0,
-    "engagementRate": 9.55,
-    "impressions": 220,
+    "engagementRate": 9.42,
+    "impressions": 223,
     "postCount": 21,
-    "reach": 91,
+    "reach": 92,
     "reactions": 2,
     "views": 0
   },
