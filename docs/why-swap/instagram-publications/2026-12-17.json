@@ -1,5 +1,5 @@
 {
-  "status": "ACCEPTED",
+  "status": "PUBLISHED",
   "platform": "instagram",
   "provider": "Buffer",
   "post_name": "Why Swap",
@@ -20,5 +20,8 @@
   "mode": "INDEPENDENT_INSTAGRAM",
   "source_audit_path": "docs/why-swap/instagram-sources/2026-12-17/50010765641-1/2026-12-17.json",
   "coin_key": "12-USDT",
-  "buffer_status": "sending"
+  "buffer_status": "sent",
+  "verification": "BUFFER_AUTOMATIC_SENT_READBACK",
+  "published_at_sast": "2026-12-17T10:32:15+02:00",
+  "public_url": "https://www.instagram.com/p/DhCwVFsFauQ/"
 }
