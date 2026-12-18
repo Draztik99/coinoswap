@@ -1,0 +1,23 @@
+{
+  "status": "ACCEPTED",
+  "platform": "instagram",
+  "provider": "Buffer",
+  "post_name": "Weekly Top Gainers",
+  "campaign_key": "weekly_gainers",
+  "date_sast": "2026-12-18",
+  "buffer_post_id": "6b252fd118f908a548d530e8",
+  "channel_id": "6b154a4d5ead0a865d30f984",
+  "organization_id": "6b154a0d1b96fdd2e6ef9435",
+  "buffer_asset_id": "6b252fcfce613be17aad9b51",
+  "caption": "📈 CoinoSwap Weekly Top Gainers\n\nImpossible Cloud Network Token $ICNT +114.1%\nNUMA-X $CRX +40.5%\nBedrock $BR +40.5%\nMultiversX $EGLD +29.9%\nJelly-My-Jelly $JELLYJELLY +29.0%\n\nSwap for any of this week's Top 5 Gainers.\n\nExplore CoinoSwap at coinoswap.com.\n\n#ICNT #CRX #BR #EGLD #JELLYJELLY",
+  "source_commit": "89ae1963bf0ebe5bcd210a21c9e8d6bfab71f408",
+  "source_image_sha256": "ad30420c1aceab9a9ab1dca63b8fe498d0c3614534160556883e090231d6f3ea",
+  "derivative_sha256": "ee78bb9ac4a9dd39d303cbed26597850866eb0e8b0795a6520905920eeb5e91a",
+  "reservation_tag": "coinoswap-instagram-buffer-weekly-gainers-2026-12-18",
+  "github_run_id": "50301365609",
+  "upstream_run_id": null,
+  "created_at_sast": "2026-12-18T15:06:24+02:00",
+  "mode": "INDEPENDENT_INSTAGRAM",
+  "source_audit_path": "docs/weekly-gainers/instagram-sources/2026-12-18/50301365609-1/2026-12-18.json",
+  "buffer_status": "sending"
+}
