@@ -56,13 +56,16 @@ jobs:
         if: steps.due.outputs.due == 'true'
         run: python -m unittest discover -s social-publisher/live/tests -p 'test_auto_daily_recovery.py' -v
       - name: Generate fresh dual-source prices and approved artwork
+        id: candidate
         if: steps.due.outputs.due == 'true'
         env:
           CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
           EMERGENCY_RATES: 'true'
           COINOSWAP_RATES_RECOVERY: 'true'
           COINOSWAP_RATES_AUTO_RECOVERY: 'true'
-        run: python daily-rates/prepare_rates.py
+        run: |
+          echo "date_sast=$(TZ=Africa/Johannesburg date +%F)" >> "$GITHUB_OUTPUT"
+          python daily-rates/prepare_rates.py
       - name: Persist new immutable candidate (retry Git only)
         id: source
         if: steps.due.outputs.due == 'true'
@@ -118,13 +121,14 @@ jobs:
           done
           exit 1
       - name: Preserve recovery evidence even if receipt push fails
-        if: always() && steps.source.outputs.sha != ''
+        if: always() && steps.candidate.outputs.date_sast != ''
         uses: actions/upload-artifact@v6
         with:
           name: facebook-fresh-recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/coinoswap_fb_verified_result.json
-            docs/daily-rates/recovery/
-            docs/daily-rates/facebook-publications/
+            docs/daily-rates/recovery/${{ steps.candidate.outputs.date_sast }}.png
+            docs/daily-rates/recovery/${{ steps.candidate.outputs.date_sast }}.json
+            docs/daily-rates/facebook-publications/${{ steps.candidate.outputs.date_sast }}.json
           if-no-files-found: ignore
           retention-days: 14

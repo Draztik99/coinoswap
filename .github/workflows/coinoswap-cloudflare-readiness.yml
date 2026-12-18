@@ -140,4 +140,4 @@ jobs:
         with:
           name: coinoswap-cloudflare-locked-provisioning-preview
           path: dist/
-          retention-days: 14
+          retention-days: 7

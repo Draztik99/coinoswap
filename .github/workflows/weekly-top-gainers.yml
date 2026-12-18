@@ -82,19 +82,25 @@ jobs:
         if: github.event_name != 'workflow_run' || steps.clock_due.outputs.due == 'true'
         run: python -m unittest discover -s weekly-gainers -p 'test_*.py'
       - name: Read-only deployment readiness (push and unapproved manual runs)
+        id: readiness
         if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')) && steps.recovery.outputs.active != 'true'
         env:
           COINOSWAP_FB_PAGE_ACCESS_TOKEN: ${{ secrets.COINOSWAP_FB_PAGE_ACCESS_TOKEN }}
         run: |
           python social-publisher/facebook_health.py --check
+          echo "date_sast=$(TZ=Africa/Johannesburg date +%F)" >> "$GITHUB_OUTPUT"
           python weekly-gainers/weekly_gainers.py prepare --manual
           echo 'Fresh top-300 data, five provider logos, master renderer and Page identity verified. No post sent by readiness check.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Retain readiness preview
-        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && env.MANUAL != 'true')) && steps.recovery.outputs.active != 'true'
+      - name: Retain current readiness preview
+        if: always() && steps.readiness.outputs.date_sast != ''
         uses: actions/upload-artifact@v4
         with:
           name: weekly-gainers-readiness
-          path: docs/weekly-gainers/
+          path: |
+            docs/weekly-gainers/${{ steps.readiness.outputs.date_sast }}.png
+            docs/weekly-gainers/${{ steps.readiness.outputs.date_sast }}.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Check slot and durable reservation
         id: gate
         if: (github.event_name == 'schedule' || env.MANUAL == 'true' || steps.recovery.outputs.active == 'true' || github.event_name == 'workflow_run') && (github.event_name != 'workflow_run' || steps.clock_due.outputs.due == 'true')
@@ -105,8 +111,10 @@ jobs:
             python weekly-gainers/weekly_gainers.py gate
           fi
       - name: Prepare fresh ranked data and artwork
+        id: prepare
         if: steps.gate.outputs.selected == 'true'
         run: |
+          echo "date_sast=$(TZ=Africa/Johannesburg date +%F)" >> "$GITHUB_OUTPUT"
           if [ "$MANUAL" = true ]; then
             python weekly-gainers/weekly_gainers.py prepare --manual
           else
@@ -159,12 +167,18 @@ jobs:
           echo 'Facebook may already be live. Inspect receipt artifacts before any retry.' >&2
           exit 1
       - name: Retain source and receipts even if persistence fails
-        if: always()
+        # An idle heartbeat must not archive historical campaigns. Preserve even
+        # partial current-run evidence when preparation or receipt persistence fails.
+        if: always() && steps.prepare.outputs.date_sast != ''
         uses: actions/upload-artifact@v4
         with:
           name: weekly-gainers-source-and-receipts
-          path: docs/weekly-gainers/
+          path: |
+            docs/weekly-gainers/${{ steps.prepare.outputs.date_sast }}.png
+            docs/weekly-gainers/${{ steps.prepare.outputs.date_sast }}.json
+            docs/weekly-gainers/facebook-publications/${{ steps.prepare.outputs.date_sast }}.json
           if-no-files-found: ignore
+          retention-days: 14
       - name: Record failure for operator
         if: failure()
         run: echo 'Weekly Top Gainers failed. Inspect logs and any durable reservation before another publication attempt.' >> "$GITHUB_STEP_SUMMARY"
