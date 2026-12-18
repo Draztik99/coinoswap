@@ -1,0 +1,16 @@
+{
+  "coin_key": "13-DCR",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "3d27be153a040556736860fcbd0780a191ab60a3506254a4049d22672155f231",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "13-DCR"
+  },
+  "caption": "Can blockchain governance combine two consensus approaches?\n\n(It starts with who participates in network decisions.)\n\nMining and governance do not have to rely on the same mechanism.\n\nDecred combines mining with stakeholder participation.\n\nHere's what makes Decred ($DCR) interesting:\n\n1. Proof-of-work mining.\n2. Proof-of-stake ticket voting.\n3. Community-driven governance.\n4. Project treasury governance.\n\nReady to swap $DCR? Why settle for one exchange offer?\n\nCompare competitive rates from multiple exchanges on CoinoSwap, with no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.\n\n💱 https://www.coinoswap.com/?to=dcr&toNetwork=dcr&from=usdt&fromNetwork=trx&sell=500&amount=500&direction=direct&utm_source=telegram&utm_medium=social&utm_campaign=why_swap&utm_content=dcr_20261218\n\n#DCR #Decred #OnChainGovernance #Blockchain",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-18",
+  "image_sha256": "3d27be153a040556736860fcbd0780a191ab60a3506254a4049d22672155f231",
+  "mode": "INDEPENDENT_TELEGRAM",
+  "checked_at_sast": "2026-12-18T10:31:03.190068+02:00"
+}
