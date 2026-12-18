@@ -2,7 +2,7 @@
   "status": "VALIDATED",
   "date_sast": "2026-12-18",
   "target_sast": "2026-12-18T15:00:00+02:00",
-  "prepared_at_sast": "2026-12-18T16:16:19.485188+02:00",
+  "prepared_at_sast": "2026-12-18T16:51:09.049556+02:00",
   "source": "CoinGecko",
   "universe": "market_cap_rank_1_to_300",
   "period": "7d",
@@ -13,8 +13,8 @@
       "symbol": "ICNT",
       "gain": 107.0069,
       "logo_url": "https://coin-images.coingecko.com/coins/images/55484/large/ICNT_token_%281%29_%281%29.png?1751614146",
-      "market_cap_rank": 184,
-      "quote_updated_at": "2026-12-18T14:15:57+00:00"
+      "market_cap_rank": 185,
+      "quote_updated_at": "2026-12-18T14:49:57+00:00"
     },
     {
       "id": "numa-x",
@@ -22,8 +22,8 @@
       "symbol": "CRX",
       "gain": 43.6947,
       "logo_url": "https://coin-images.coingecko.com/coins/images/102179656/large/NUMA-X-256x256.png?1792507613",
-      "market_cap_rank": 285,
-      "quote_updated_at": "2026-12-18T14:15:57+00:00"
+      "market_cap_rank": 283,
+      "quote_updated_at": "2026-12-18T14:50:56+00:00"
     },
     {
       "id": "bedrock-token",
@@ -31,8 +31,8 @@
       "symbol": "BR",
       "gain": 40.0155,
       "logo_url": "https://coin-images.coingecko.com/coins/images/54908/large/BR_200px.png?1742453499",
-      "market_cap_rank": 220,
-      "quote_updated_at": "2026-12-18T14:15:57+00:00"
+      "market_cap_rank": 221,
+      "quote_updated_at": "2026-12-18T14:49:57+00:00"
     },
     {
       "id": "jelly-my-jelly",
@@ -40,8 +40,8 @@
       "symbol": "JELLYJELLY",
       "gain": 34.4584,
       "logo_url": "https://coin-images.coingecko.com/coins/images/54087/large/jellyjelly-logo.webp?1738218050",
-      "market_cap_rank": 293,
-      "quote_updated_at": "2026-12-18T14:15:57+00:00"
+      "market_cap_rank": 295,
+      "quote_updated_at": "2026-12-18T14:50:56+00:00"
     },
     {
       "id": "elrond-erd-2",
@@ -49,8 +49,8 @@
       "symbol": "EGLD",
       "gain": 29.7736,
       "logo_url": "https://coin-images.coingecko.com/coins/images/12335/large/egld-token-logo.png?1696512162",
-      "market_cap_rank": 271,
-      "quote_updated_at": "2026-12-18T14:15:57+00:00"
+      "market_cap_rank": 270,
+      "quote_updated_at": "2026-12-18T14:50:56+00:00"
     }
   ],
   "caption": "📈 CoinoSwap Weekly Top Gainers\n\nImpossible Cloud Network Token $ICNT +107.0%\nNUMA-X $CRX +43.7%\nBedrock $BR +40.0%\nJelly-My-Jelly $JELLYJELLY +34.5%\nMultiversX $EGLD +29.8%\n\nSwap for any of this week's Top 5 Gainers.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=weekly_gainers&utm_content=weekly_gainers_20261218\n\n#ICNT #CRX #BR #JELLYJELLY #EGLD",
