@@ -45,4 +45,4 @@ jobs:
         with:
           name: coinoswap-social-analytics-readonly-preview
           path: ${{ runner.temp }}/coinoswap-social-analytics.html
-          retention-days: 14
+          retention-days: 7

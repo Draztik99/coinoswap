@@ -1,0 +1,55 @@
+name: CoinoSwap GitHub storage audit (NO POST)
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Monday 08:00 SAST
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Audit, plan legacy idle cleanup, or delete ONLY conclusively idle legacy artifacts'
+        type: choice
+        options:
+          - audit
+          - plan
+          - cleanup
+        default: audit
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: coinoswap-storage-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode != 'cleanup')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Audit storage without writing or uploading
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_MODE: ${{ inputs.mode || 'audit' }}
+        run: python .github/scripts/storage_audit.py --mode "$AUDIT_MODE"
+  confirmed-cleanup:
+    if: github.repository == 'Draztik99/coinoswap' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'cleanup'
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify then remove a bounded batch of idle legacy artifacts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/storage_audit.py --mode cleanup
