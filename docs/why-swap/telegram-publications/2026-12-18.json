@@ -1,0 +1,31 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-18",
+  "provider_post_id": 221,
+  "source_commit": "0ad3b166048a8b8a8f901e993d3db864663b0175",
+  "source_image_sha256": "3d27be153a040556736860fcbd0780a191ab60a3506254a4049d22672155f231",
+  "reservation_tag": "coinoswap-telegram-why-swap-2026-12-18",
+  "published_at_sast": "2026-12-18T10:31:08+02:00",
+  "github_run_id": "50257427986",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/why-swap/telegram-sources/2026-12-18/50257427986-1/2026-12-18.json",
+  "coin_key": "13-DCR",
+  "telegram_caption_html": "Can blockchain governance combine two consensus approaches?\n\n(It starts with who participates in network decisions.)\n\nMining and governance do not have to rely on the same mechanism.\n\nDecred combines mining with stakeholder participation.\n\nHere&#x27;s what makes Decred ($DCR) interesting:\n\n1. Proof-of-work mining.\n2. Proof-of-stake ticket voting.\n3. Community-driven governance.\n4. Project treasury governance.\n\nReady to swap $DCR? Why settle for one exchange offer?\n\nCompare competitive rates from multiple exchanges on CoinoSwap, with no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.\n\n\ud83d\udcb1 <a href=\"https://www.coinoswap.com/?to=dcr&amp;toNetwork=dcr&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=dcr_20261218\">Swap for DCR</a>\n\n#DCR #Decred #OnChainGovernance #Blockchain\n\n<a href=\"https://www.coinoswap.com/?to=dcr&amp;toNetwork=dcr&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=dcr_20261218\"><b>\ud83d\udcb1 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>\ud835\udd4f  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>\ud83d\udd34 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>\u26aa Medium</b></a>",
+  "hashtags": [
+    "#DCR",
+    "#Decred",
+    "#OnChainGovernance",
+    "#Blockchain"
+  ],
+  "public_url": "https://t.me/coinoswap/221"
+}
