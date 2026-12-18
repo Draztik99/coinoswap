@@ -1,0 +1,31 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Weekly Top Gainers",
+  "date_sast": "2026-12-18",
+  "provider_post_id": 223,
+  "source_commit": "13648e36bc275fed6bda3a5339cd78918d1f3a65",
+  "source_image_sha256": "ad30420c1aceab9a9ab1dca63b8fe498d0c3614534160556883e090231d6f3ea",
+  "reservation_tag": "coinoswap-telegram-weekly-gainers-2026-12-18",
+  "published_at_sast": "2026-12-18T15:06:34+02:00",
+  "github_run_id": "50301365487",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/weekly-gainers/telegram-sources/2026-12-18/50301365487-1/2026-12-18.json",
+  "telegram_caption_html": "\ud83d\udcc8 CoinoSwap Weekly Top Gainers\n\nImpossible Cloud Network Token $ICNT <b>+114.1%</b>\nNUMA-X $CRX <b>+40.5%</b>\nBedrock $BR <b>+40.5%</b>\nMultiversX $EGLD <b>+29.9%</b>\nJelly-My-Jelly $JELLYJELLY <b>+29.0%</b>\n\nSwap for any of this week&#x27;s Top 5 Gainers.\n\n\ud83d\udc49 <a href=\"https://www.coinoswap.com/?utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=weekly_gainers&amp;utm_content=weekly_gainers_20261218\">https://coinoswap.com</a>\n\n#ICNT #CRX #BR #EGLD #JELLYJELLY\n\n<a href=\"https://www.coinoswap.com/?utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=weekly_gainers&amp;utm_content=weekly_gainers_20261218\"><b>\ud83d\udcb1 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>\ud835\udd4f  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>\ud83d\udd34 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>\u26aa Medium</b></a>",
+  "hashtags": [
+    "#ICNT",
+    "#CRX",
+    "#BR",
+    "#EGLD",
+    "#JELLYJELLY"
+  ],
+  "public_url": "https://t.me/coinoswap/223"
+}
