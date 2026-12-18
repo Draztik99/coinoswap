@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-18",
+  "categories": [
+    "Telegram Apps",
+    "DeFAI",
+    "RPG",
+    "Options",
+    "Derivatives",
+    "Robotics"
+  ],
+  "coins": [
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "natix-network",
+      "name": "NATIX Network",
+      "symbol": "NATIX"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "world-liberty-financial",
+      "name": "World Liberty Financial",
+      "symbol": "WLFI"
+    },
+    {
+      "id": "lighter",
+      "name": "Lighter",
+      "symbol": "LIT"
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH"
+    },
+    {
+      "id": "derive",
+      "name": "Derive",
+      "symbol": "DRV"
+    },
+    {
+      "id": "elrond-erd-2",
+      "name": "MultiversX",
+      "symbol": "EGLD"
+    },
+    {
+      "id": "ethena",
+      "name": "Ethena",
+      "symbol": "ENA"
+    },
+    {
+      "id": "aptos",
+      "name": "Aptos",
+      "symbol": "APT"
+    },
+    {
+      "id": "floki",
+      "name": "FLOKI",
+      "symbol": "FLOKI"
+    },
+    {
+      "id": "initia",
+      "name": "Initia",
+      "symbol": "INIT"
+    },
+    {
+      "id": "eigenlayer",
+      "name": "EigenCloud (prev. EigenLayer)",
+      "symbol": "EIGEN"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    }
+  ]
+}

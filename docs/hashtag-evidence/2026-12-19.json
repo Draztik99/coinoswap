@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "observed_on": "2026-12-18",
+  "effective_from": "2026-12-19",
+  "records": [
+    {
+      "platform": "linkedin",
+      "campaign": "daily-rates",
+      "asset": "",
+      "tag": "Crypto",
+      "method": "public_post_sample",
+      "posts": [
+        {
+          "url": "https://fr.linkedin.com/posts/crypto-market-africa_marketpulse-bitcoin-crypto-activity-7535755423597912065-IwbN",
+          "account": "crypto-market-africa",
+          "published_on": "2026-12-07",
+          "relevant": true,
+          "spam": false
+        },
+        {
+          "url": "https://it.linkedin.com/posts/attimo-fuggente-editore_bitcoin-verso-i-48-mila-dollari-ma-standard-activity-7535618533238644736-pWHu",
+          "account": "attimo-fuggente-editore",
+          "published_on": "2026-12-07",
+          "relevant": true,
+          "spam": false
+        },
+        {
+          "url": "https://it.linkedin.com/posts/spaziocrypto_bitcoin-a-60-dal-record-dal-2017-%C3%A8-la-activity-7535976542175318016-M5Ub",
+          "account": "spaziocrypto",
+          "published_on": "2026-12-08",
+          "relevant": true,
+          "spam": false
+        },
+        {
+          "url": "https://it.linkedin.com/posts/finanzaflash_crypto-si-concentra-sui-segnali-della-fomc-activity-7536115327273951232-4XhL",
+          "account": "finanzaflash",
+          "published_on": "2026-12-08",
+          "relevant": true,
+          "spam": false
+        }
+      ],
+      "performance": []
+    }
+  ],
+  "owned_posts": [
+    {
+      "platform": "instagram",
+      "campaign": "daily-rates",
+      "url": "https://www.instagram.com/p/DgpW6CjGxCf/",
+      "published_on": "2026-12-07",
+      "tags": [
+        "coinoswap",
+        "crypto"
+      ],
+      "broad": false,
+      "age_hours": 22.9822,
+      "metric": "reach",
+      "exposure": 2,
+      "interaction_metric": "likes",
+      "interactions": 1,
+      "source": "https://github.com/Draztik99/coinoswap/blob/main/docs/social-analytics/snapshots/instagram-buffer/6b169d0388378321a59f8a2b/2026-12-08T163052.json"
+    },
+    {
+      "platform": "instagram",
+      "campaign": "why-swap",
+      "url": "https://www.instagram.com/p/DguJ6-tEbQT/",
+      "published_on": "2026-12-09",
+      "tags": [
+        "coinoswap",
+        "crypto",
+        "cryptoswap",
+        "gram"
+      ],
+      "broad": false,
+      "age_hours": 23.1992,
+      "metric": "reach",
+      "exposure": 2,
+      "interaction_metric": "likes",
+      "interactions": 1,
+      "source": "https://github.com/Draztik99/coinoswap/blob/main/docs/social-analytics/snapshots/instagram-buffer/6b1911afa4122246e0ed4692/2026-12-10T120115.json"
+    },
+    {
+      "platform": "linkedin",
+      "campaign": "why-swap",
+      "url": "https://www.linkedin.com/feed/update/urn:li:share:7536346689478062080",
+      "published_on": "2026-12-09",
+      "tags": [
+        "coinoswap",
+        "cryptoswap",
+        "gram"
+      ],
+      "broad": false,
+      "age_hours": 24.2939,
+      "metric": "reach",
+      "exposure": 1,
+      "interaction_metric": "reactions",
+      "interactions": 1,
+      "source": "https://github.com/Draztik99/coinoswap/blob/main/docs/social-analytics/snapshots/linkedin-buffer/6b1911b13df816a45e4dbc7e/2026-12-10T120116.json"
+    }
+  ]
+}
