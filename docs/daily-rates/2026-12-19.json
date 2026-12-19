@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-19",
+  "checked_at_sast": "2026-12-19T11:56:54+02:00",
+  "target_sast": "2026-12-19T12:00:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47022.0,
+      "coinmarketcap": {
+        "usd": 47022.000615498946,
+        "updated_sast": "2026-12-19T11:56:05+02:00",
+        "age_seconds": 42.8
+      },
+      "kraken": {
+        "usd": 47021.4,
+        "updated_sast": "2026-12-19T11:56:45+02:00",
+        "age_seconds": 2.0
+      },
+      "deviation_pct": 0.00128,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1567.15,
+      "coinmarketcap": {
+        "usd": 1567.1477738079893,
+        "updated_sast": "2026-12-19T11:56:05+02:00",
+        "age_seconds": 42.8
+      },
+      "kraken": {
+        "usd": 1567.16,
+        "updated_sast": "2026-12-19T11:56:44+02:00",
+        "age_seconds": 3.5
+      },
+      "deviation_pct": 0.00078,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 360.89,
+      "coinmarketcap": {
+        "usd": 360.89221708423423,
+        "updated_sast": "2026-12-19T11:56:05+02:00",
+        "age_seconds": 42.8
+      },
+      "kraken": {
+        "usd": 359.29,
+        "updated_sast": "2026-12-19T11:56:41+02:00",
+        "age_seconds": 6.5
+      },
+      "deviation_pct": 0.44396,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "12:00",
+    "week_start_sast": "2026-12-14",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-19.png",
+    "sha256": "80563179e5221070cace33f8c3cd949c717a75a3ce550a4f8464888eb598e8b5",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$47,022.00",
+    "ETH": "$1,567.15",
+    "XMR": "$360.89"
+  },
+  "caption": "Your 19 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nLess searching, more choice for your next swap.\n\nCompare multiple exchange offers.\nNo account needed.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261219\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #Crypto",
+  "caption_format_version": 4,
+  "cta_text": "Compare multiple exchange offers.\nNo account needed."
+}
