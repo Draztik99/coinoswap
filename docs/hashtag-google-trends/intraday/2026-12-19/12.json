@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "source": "https://trends.google.com/trending/rss",
+  "observed_on": "2026-12-19",
+  "markets": {
+    "US": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=US",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "GB": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=GB",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "CA": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=CA",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "AU": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=AU",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "ZA": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=ZA",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "IN": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=IN",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "NG": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=NG",
+      "crypto_related": [
+        {
+          "query": "cryptocurrency",
+          "approx_searches": "100+",
+          "published_at": "Fri, 18 Dec 2026 23:50:00 -0800",
+          "query_rank": 3,
+          "asset_matches": [],
+          "topic_tags": [
+            "Crypto",
+            "CryptoMarket"
+          ]
+        }
+      ],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 1,
+        "rejected": 9,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "KE": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=KE",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "DE": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=DE",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "FR": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=FR",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "BR": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=BR",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "SG": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=SG",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    }
+  },
+  "slot_sast": "12",
+  "collected_at_sast": "2026-12-19T12:12:33+02:00"
+}

@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-19",
+  "categories": [
+    "Venice Ecosystem",
+    "Play To Earn",
+    "Launchpad",
+    "AI Agents",
+    "Gaming Platform",
+    "DePIN"
+  ],
+  "coins": [
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "pons",
+      "name": "Pons",
+      "symbol": "PONS"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH"
+    },
+    {
+      "id": "render-token",
+      "name": "Render",
+      "symbol": "RENDER"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "pump-fun",
+      "name": "Pump.fun",
+      "symbol": "PUMP"
+    },
+    {
+      "id": "lighter",
+      "name": "Lighter",
+      "symbol": "LIT"
+    },
+    {
+      "id": "aave",
+      "name": "Aave",
+      "symbol": "AAVE"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "pi-network",
+      "name": "Pi Network",
+      "symbol": "PI"
+    },
+    {
+      "id": "ethena",
+      "name": "Ethena",
+      "symbol": "ENA"
+    },
+    {
+      "id": "gala",
+      "name": "GALA",
+      "symbol": "GALA"
+    },
+    {
+      "id": "akash-network",
+      "name": "Akash Network",
+      "symbol": "AKT"
+    },
+    {
+      "id": "pendle",
+      "name": "Pendle",
+      "symbol": "PENDLE"
+    }
+  ]
+}
