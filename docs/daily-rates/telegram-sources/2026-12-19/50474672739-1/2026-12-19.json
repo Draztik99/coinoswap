@@ -1,0 +1,110 @@
+{
+  "status": "VALIDATED",
+  "date_sast": "2026-12-19",
+  "checked_at_sast": "2026-12-19T12:10:54.744027+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 46994.07,
+      "coinmarketcap": {
+        "usd": 46994.06767530725,
+        "updated_sast": "2026-12-19T12:10:05+02:00",
+        "age_seconds": 42.9,
+        "change_24h": 6.288712965054,
+        "change_1h": 0.063249557568,
+        "change_7d": -1.375956340632
+      },
+      "kraken": {
+        "usd": 46991.0,
+        "updated_sast": "2026-12-19T12:10:46+02:00",
+        "age_seconds": 1.4
+      },
+      "deviation_pct": 0.00653,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1566.8,
+      "coinmarketcap": {
+        "usd": 1566.8044465950932,
+        "updated_sast": "2026-12-19T12:10:05+02:00",
+        "age_seconds": 42.9,
+        "change_24h": 10.126298305035,
+        "change_1h": 0.215345083472,
+        "change_7d": 7.16648480318
+      },
+      "kraken": {
+        "usd": 1567.28,
+        "updated_sast": "2026-12-19T12:10:43+02:00",
+        "age_seconds": 4.9
+      },
+      "deviation_pct": 0.03035,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 358.0,
+      "coinmarketcap": {
+        "usd": 357.99624830734683,
+        "updated_sast": "2026-12-19T12:10:05+02:00",
+        "age_seconds": 42.9,
+        "change_24h": 0.460093141667,
+        "change_1h": -0.68572206719,
+        "change_7d": 6.647409021944
+      },
+      "kraken": {
+        "usd": 357.17,
+        "updated_sast": "2026-12-19T12:10:30+02:00",
+        "age_seconds": 17.4
+      },
+      "deviation_pct": 0.2308,
+      "threshold_pct": 2.0
+    }
+  },
+  "display_prices": {
+    "BTC": "$46,994.07",
+    "ETH": "$1,566.80",
+    "XMR": "$358.00"
+  },
+  "mode": "INDEPENDENT_TELEGRAM",
+  "image": {
+    "filename": "2026-12-19.png",
+    "sha256": "b28b8eeb2c0323a84a430c999df9e9737384b86e455514144cc0d2aaa83f074e",
+    "width": 1920,
+    "height": 1080
+  },
+  "caption": "Ethereum in focus 📊\n\n• Daily move: ETH is up 10.1%, rising more strongly than BTC and XMR.\n\n• Short-term trend: Up 0.2% over the past hour, with gains continuing.\n\n• Weekly picture: Up 7.2% over seven days.\n\nFear & Greed: 12/100 — Extreme Fear.\n\nYour next swap starts with a comparison.\nExplore exchange offers on CoinoSwap.\n\n👉 https://www.coinoswap.com/?utm_source=telegram&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261219",
+  "telegram_market_context": {
+    "checked_at_sast": "2026-12-19T12:10:47+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 46994.06767530725,
+        "updated_sast": "2026-12-19T12:10:05+02:00",
+        "age_seconds": 42.9,
+        "change_24h": 6.288712965054,
+        "change_1h": 0.063249557568,
+        "change_7d": -1.375956340632
+      },
+      "ETH": {
+        "usd": 1566.8044465950932,
+        "updated_sast": "2026-12-19T12:10:05+02:00",
+        "age_seconds": 42.9,
+        "change_24h": 10.126298305035,
+        "change_1h": 0.215345083472,
+        "change_7d": 7.16648480318
+      },
+      "XMR": {
+        "usd": 357.99624830734683,
+        "updated_sast": "2026-12-19T12:10:05+02:00",
+        "age_seconds": 42.9,
+        "change_24h": 0.460093141667,
+        "change_1h": -0.68572206719,
+        "change_7d": 6.647409021944
+      }
+    },
+    "fear_greed": {
+      "value": 12,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-19T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  }
+}
