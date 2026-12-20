@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-20",
+  "categories": [
+    "Made in USA",
+    "TON Meme",
+    "Tap to Earn",
+    "Internet of Things (IOT)",
+    "Meme",
+    "Base Native"
+  ],
+  "coins": [
+    {
+      "id": "natix-network",
+      "name": "NATIX Network",
+      "symbol": "NATIX"
+    },
+    {
+      "id": "vechain",
+      "name": "VeChain",
+      "symbol": "VET"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "lighter",
+      "name": "Lighter",
+      "symbol": "LIT"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "worldcoin-wld",
+      "name": "Worldcoin",
+      "symbol": "WLD"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "notcoin",
+      "name": "Notcoin",
+      "symbol": "NOT"
+    },
+    {
+      "id": "pons",
+      "name": "Pons",
+      "symbol": "PONS"
+    },
+    {
+      "id": "ripple",
+      "name": "XRP",
+      "symbol": "XRP"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "pearl-2",
+      "name": "Pearl",
+      "symbol": "PEARL"
+    },
+    {
+      "id": "gala",
+      "name": "GALA",
+      "symbol": "GALA"
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH"
+    }
+  ]
+}
