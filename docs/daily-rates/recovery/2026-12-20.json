@@ -2,52 +2,52 @@
   "status": "VALIDATED",
   "approval_state": "NOT_PUBLISHED",
   "date_sast": "2026-12-20",
-  "checked_at_sast": "2026-12-20T17:31:22+02:00",
-  "target_sast": "2026-12-20T17:34:00+02:00",
+  "checked_at_sast": "2026-12-20T18:11:14+02:00",
+  "target_sast": "2026-12-20T18:14:00+02:00",
   "coins": {
     "BTC": {
-      "display_usd": 46329.75,
+      "display_usd": 46499.95,
       "coinmarketcap": {
-        "usd": 46329.75397178616,
-        "updated_sast": "2026-12-20T17:30:05+02:00",
-        "age_seconds": 70.0
+        "usd": 46499.947101906306,
+        "updated_sast": "2026-12-20T18:10:05+02:00",
+        "age_seconds": 64.1
       },
       "kraken": {
-        "usd": 46325.3,
-        "updated_sast": "2026-12-20T17:31:14+02:00",
-        "age_seconds": 0.9
+        "usd": 46505.0,
+        "updated_sast": "2026-12-20T18:11:08+02:00",
+        "age_seconds": 1.0
       },
-      "deviation_pct": 0.00961,
+      "deviation_pct": 0.01087,
       "threshold_pct": 1.0
     },
     "ETH": {
-      "display_usd": 1530.31,
+      "display_usd": 1535.4,
       "coinmarketcap": {
-        "usd": 1530.3108351621895,
-        "updated_sast": "2026-12-20T17:30:05+02:00",
-        "age_seconds": 70.0
+        "usd": 1535.4046726977494,
+        "updated_sast": "2026-12-20T18:10:05+02:00",
+        "age_seconds": 64.1
       },
       "kraken": {
-        "usd": 1530.44,
-        "updated_sast": "2026-12-20T17:31:14+02:00",
-        "age_seconds": 1.2
+        "usd": 1536.33,
+        "updated_sast": "2026-12-20T18:11:07+02:00",
+        "age_seconds": 1.4
       },
-      "deviation_pct": 0.00844,
+      "deviation_pct": 0.06027,
       "threshold_pct": 1.0
     },
     "XMR": {
-      "display_usd": 373.83,
+      "display_usd": 374.76,
       "coinmarketcap": {
-        "usd": 373.8278299722582,
-        "updated_sast": "2026-12-20T17:30:05+02:00",
-        "age_seconds": 70.0
+        "usd": 374.7647478008095,
+        "updated_sast": "2026-12-20T18:10:05+02:00",
+        "age_seconds": 64.1
       },
       "kraken": {
-        "usd": 372.62,
-        "updated_sast": "2026-12-20T17:31:11+02:00",
-        "age_seconds": 4.0
+        "usd": 373.75,
+        "updated_sast": "2026-12-20T18:10:24+02:00",
+        "age_seconds": 44.7
       },
-      "deviation_pct": 0.3231,
+      "deviation_pct": 0.27077,
       "threshold_pct": 2.0
     }
   },
@@ -59,14 +59,14 @@
   },
   "image": {
     "filename": "2026-12-20.png",
-    "sha256": "fefc5cd842a238af9248aac091f0b08a685a699025bb14268b675c6b103328c6",
+    "sha256": "f6b8d2d1637ee686d27029023709bf0f6c4371affd76ba2632e3ac73e7ef64ac",
     "width": 1920,
     "height": 1080
   },
   "display_prices": {
-    "BTC": "$46,329.75",
-    "ETH": "$1,530.31",
-    "XMR": "$373.83"
+    "BTC": "$46,499.95",
+    "ETH": "$1,535.40",
+    "XMR": "$374.76"
   },
   "caption": "Your 20 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nNo need to check exchanges one by one.\n\nCompare multiple exchanges and find competitive rates on one platform.\nNo account needed when swapping on CoinoSwap.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261220\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #Crypto",
   "caption_format_version": 4,
