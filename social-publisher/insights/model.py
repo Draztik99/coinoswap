@@ -8,10 +8,10 @@ from __future__ import annotations
 from datetime import datetime
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
-from post_catalog import campaign_key, post_name
+from post_catalog import campaign_key, post_name, PAGE_IDS
 
 SAST = ZoneInfo("Africa/Johannesburg")
-PAGE_ID = "108130358772133"
+PAGE_ID = "1585634904622925"
 FIELDS = ("reach","unique_viewers","views","reactions","likes","comments","shares","saves","interactions","link_clicks")
 
 
@@ -64,9 +64,12 @@ def facebook_post_snapshot(post: dict, receipt: dict, *, collected_at: datetime,
         raise AnalyticsError("not a verified Facebook publication")
     receipt = {"campaign_key": "daily_rates", **receipt}
     pid = receipt.get("provider_post_id")
-    if not isinstance(pid, str) or not pid.startswith(PAGE_ID + "_") or not pid[len(PAGE_ID)+1:].isdigit():
+    page_id = receipt.get("page_id", PAGE_ID)
+    if (not isinstance(page_id, str) or page_id not in PAGE_IDS
+            or not isinstance(pid, str) or not pid.startswith(page_id + "_")
+            or not pid[len(page_id)+1:].isdigit()):
         raise AnalyticsError("invalid CoinoSwap Page post ID")
-    if post.get("id") != pid or not isinstance(post.get("from"), dict) or post["from"].get("id") != PAGE_ID:
+    if post.get("id") != pid or not isinstance(post.get("from"), dict) or post["from"].get("id") != page_id:
         raise AnalyticsError("Graph readback does not belong to CoinoSwap")
     date_sast = receipt.get("date_sast")
     if not isinstance(date_sast, str) or len(date_sast) != 10:

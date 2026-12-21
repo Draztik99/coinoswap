@@ -1,8 +1,8 @@
 """Offline Facebook Page authorization audit. Never logs or returns tokens.
 
-This module makes NO API calls and cannot publish. Only accepts the JSON result
-from Graph API Explorer /me/accounts and returns a safe summary of the expected
-Page. Callers must not print or persist the raw JSON, which can contain secrets.
+This module makes NO API calls and cannot publish. It accepts a private result
+from an authorized Meta Page-access lookup and returns a safe summary of the
+expected Page. Callers must not print or persist raw JSON, which can contain secrets.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 
 from contracts import ContractRejected, META_API_VERSION, RequestSpec
 
-COINOSWAP_PAGE_ID = "108130358772133"
+COINOSWAP_PAGE_ID = "1585634904622925"
 CREATE_CONTENT_TASKS = frozenset({
     "CREATE_CONTENT",
     "PROFILE_PLUS_CREATE_CONTENT",

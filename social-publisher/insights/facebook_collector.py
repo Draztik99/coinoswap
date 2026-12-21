@@ -356,6 +356,9 @@ def collect(*, token: str, now: datetime, root: Path = RECEIPT_DIR,
         return {"status":"NO_VERIFIED_RECEIPTS","snapshots_created":0,"posts_eligible":0}
     try:
         receipts = load_receipts(sources)
+        # The active Page token cannot read the retired Page. Existing receipts
+        # and snapshots from that Page stay available to the dashboard archive.
+        receipts = [r for r in receipts if r.get("page_id") == PAGE_ID]
     except ReceiptError as exc:
         raise CollectorUnavailable(str(exc),reason='receipt_validation') from exc
     prepared = []
