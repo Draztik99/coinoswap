@@ -1,0 +1,31 @@
+{
+  "status": "PUBLISHED",
+  "platform": "telegram",
+  "post_name": "Why Swap",
+  "date_sast": "2026-12-21",
+  "provider_post_id": 226,
+  "source_commit": "93412db0e614f7b124b2a718923d54b3027bd10a",
+  "source_image_sha256": "24d13ac5a1909c22b5186312d1f7b7a87947e25e55fb3684414fc84c1f596f74",
+  "reservation_tag": "coinoswap-telegram-why-swap-2026-12-21",
+  "published_at_sast": "2026-12-21T11:21:14+02:00",
+  "github_run_id": "50768752780",
+  "upstream_run_id": null,
+  "verification": "TELEGRAM_SEND_RESPONSE",
+  "footer_links": [
+    "https://www.coinoswap.com/",
+    "https://x.com/CoinoSwap",
+    "https://www.youtube.com/@coinoswap",
+    "https://medium.com/@CoinoSwap"
+  ],
+  "mode": "INDEPENDENT_TELEGRAM",
+  "source_audit_path": "docs/why-swap/telegram-sources/2026-12-21/50768752780-1/2026-12-21.json",
+  "coin_key": "14-LTC",
+  "telegram_caption_html": "A 2.5-minute block target: what makes Litecoin different?\n\n(It starts with how transactions are confirmed.)\n\nDifferent payment networks target different block intervals.\n\nLitecoin aims for a new block roughly every two and a half minutes.\n\nHere&#x27;s what makes Litecoin ($LTC) interesting:\n\n1. Scrypt proof-of-work.\n2. Approximately 2.5-minute target blocks.\n3. Public transaction ledger.\n4. Peer-to-peer digital payments.\n\nMake your next $LTC swap count. Explore the benefits of CoinoSwap.\n\nCompare competitive rates from multiple exchanges on CoinoSwap, with no-KYC options and private swaps where available. Explore 3,100+ trading pairs.\n\n\ud83d\udcb1 <a href=\"https://www.coinoswap.com/?to=ltc&amp;toNetwork=ltc&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=ltc_20261221\">Swap for LTC</a>\n\n#LTC #Litecoin #ProofOfWork #CryptoPayments\n\n<a href=\"https://www.coinoswap.com/?to=ltc&amp;toNetwork=ltc&amp;from=usdt&amp;fromNetwork=trx&amp;sell=500&amp;amount=500&amp;direction=direct&amp;utm_source=telegram&amp;utm_medium=social&amp;utm_campaign=why_swap&amp;utm_content=ltc_20261221\"><b>\ud83d\udcb1 Exchange</b></a> | <a href=\"https://x.com/CoinoSwap\"><b>\ud835\udd4f  X (Twitter)</b></a> | <a href=\"https://www.youtube.com/@coinoswap\"><b>\ud83d\udd34 YouTube</b></a> | <a href=\"https://medium.com/@CoinoSwap\"><b>\u26aa Medium</b></a>",
+  "hashtags": [
+    "#LTC",
+    "#Litecoin",
+    "#ProofOfWork",
+    "#CryptoPayments"
+  ],
+  "public_url": "https://t.me/coinoswap/226"
+}
