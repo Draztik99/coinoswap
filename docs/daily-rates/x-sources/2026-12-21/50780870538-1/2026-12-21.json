@@ -1,0 +1,110 @@
+{
+  "coins": {
+    "BTC": {
+      "display_usd": 45139.42,
+      "coinmarketcap": {
+        "usd": 45139.41653556603,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 63.5,
+        "change_24h": -2.639195965794,
+        "change_1h": -0.411002574001,
+        "change_7d": -3.603603959524
+      },
+      "kraken": {
+        "usd": 45132.4,
+        "updated_sast": "2026-12-21T12:31:06+02:00",
+        "age_seconds": 2.3
+      },
+      "deviation_pct": 0.01554,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1490.47,
+      "coinmarketcap": {
+        "usd": 1490.471732179064,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 63.5,
+        "change_24h": -3.891850329431,
+        "change_1h": -0.420175669083,
+        "change_7d": 2.421148039402
+      },
+      "kraken": {
+        "usd": 1490.45,
+        "updated_sast": "2026-12-21T12:31:06+02:00",
+        "age_seconds": 2.2
+      },
+      "deviation_pct": 0.00146,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 365.44,
+      "coinmarketcap": {
+        "usd": 365.4370755006117,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 63.5,
+        "change_24h": -1.789003568431,
+        "change_1h": -0.822507685745,
+        "change_7d": 5.59938307213
+      },
+      "kraken": {
+        "usd": 364.54,
+        "updated_sast": "2026-12-21T12:31:04+02:00",
+        "age_seconds": 4.0
+      },
+      "deviation_pct": 0.24548,
+      "threshold_pct": 2.0
+    }
+  },
+  "display_prices": {
+    "BTC": "$45,139.42",
+    "ETH": "$1,490.47",
+    "XMR": "$365.44"
+  },
+  "instagram_market_context": {
+    "checked_at_sast": "2026-12-21T12:31:08+02:00",
+    "coins": {
+      "BTC": {
+        "usd": 45139.41653556603,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 63.5,
+        "change_24h": -2.639195965794,
+        "change_1h": -0.411002574001,
+        "change_7d": -3.603603959524
+      },
+      "ETH": {
+        "usd": 1490.471732179064,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 63.5,
+        "change_24h": -3.891850329431,
+        "change_1h": -0.420175669083,
+        "change_7d": 2.421148039402
+      },
+      "XMR": {
+        "usd": 365.4370755006117,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 63.5,
+        "change_24h": -1.789003568431,
+        "change_1h": -0.822507685745,
+        "change_7d": 5.59938307213
+      }
+    },
+    "fear_greed": {
+      "value": 14,
+      "classification": "Extreme Fear",
+      "updated_at_sast": "2026-12-21T02:00:00+02:00",
+      "source": "Alternative.me",
+      "scope": "Bitcoin sentiment"
+    }
+  },
+  "image": {
+    "filename": "2026-12-21.png",
+    "width": 1920,
+    "height": 1080,
+    "sha256": "981458326c101e34e7e05f03f269ddddf0c38bf50c616e30a6f32b7d959d14b6"
+  },
+  "status": "VALIDATED",
+  "date_sast": "2026-12-21",
+  "mode": "INDEPENDENT_X",
+  "image_sha256": "981458326c101e34e7e05f03f269ddddf0c38bf50c616e30a6f32b7d959d14b6",
+  "caption": "Your 21 December crypto price check 📊\n\n$BTC: $45,139.42\n$ETH: $1,490.47\n$XMR: $365.44\n\nCompare your options without hopping between exchanges.\n\nCompare swap offers. No account needed.\n\nhttps://www.coinoswap.com/?utm_source=x&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261221\n\n#CoinoSwap"
+}
