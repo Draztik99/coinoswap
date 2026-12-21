@@ -1,0 +1,17 @@
+{
+  "coin_key": "14-LTC",
+  "brand": {
+    "master_sha256": "5e2e228c2694992ea2aa3501c305a3eb949a68c7cbad5265fed970b776fa145a",
+    "artwork_sha256": "24d13ac5a1909c22b5186312d1f7b7a87947e25e55fb3684414fc84c1f596f74",
+    "logo_sha256": "980dc65cc978db2a815bdaa0f67dfed0ffea5edc78bbd39e55c60887348f2fcb",
+    "logo_variant": "horizontal_white",
+    "coin_key": "14-LTC"
+  },
+  "caption": "A 2.5-minute block target: what makes Litecoin different?\n\n(It starts with how transactions are confirmed.)\n\nHere's what makes Litecoin ($LTC) interesting:\n\n1. Scrypt proof-of-work.\n2. Approximately 2.5-minute target blocks.\n3. Public transaction ledger.\n4. Peer-to-peer digital payments.\n\nReady to swap $LTC? Why settle for one exchange offer?\n\nCompare competitive rates from multiple exchanges on CoinoSwap, with no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.\n\n💱 Swap for LTC: https://www.coinoswap.com/?to=ltc&toNetwork=ltc&from=usdt&fromNetwork=trx&sell=500&amount=500&direction=direct&utm_source=instagram&utm_medium=social&utm_campaign=why_swap&utm_content=ltc_20261221\n\n#LTC #Litecoin #ProofOfWork #CryptoPayments",
+  "cta_text": "Ready to swap $LTC? Why settle for one exchange offer?\n\nCompare competitive rates from multiple exchanges on CoinoSwap, with no-KYC options and private swaps where available. No CoinoSwap account registration needed to swap.",
+  "status": "VALIDATED",
+  "date_sast": "2026-12-21",
+  "mode": "INDEPENDENT_INSTAGRAM",
+  "checked_at_sast": "2026-12-21T11:20:59.653544+02:00",
+  "image_sha256": "24d13ac5a1909c22b5186312d1f7b7a87947e25e55fb3684414fc84c1f596f74"
+}
