@@ -1,0 +1,75 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-21",
+  "checked_at_sast": "2026-12-21T12:31:42+02:00",
+  "target_sast": "2026-12-21T12:34:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 45127.71,
+      "coinmarketcap": {
+        "usd": 45127.705190633904,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 90.8
+      },
+      "kraken": {
+        "usd": 45112.0,
+        "updated_sast": "2026-12-21T12:31:31+02:00",
+        "age_seconds": 4.4
+      },
+      "deviation_pct": 0.0348,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1489.65,
+      "coinmarketcap": {
+        "usd": 1489.6472732855168,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 90.8
+      },
+      "kraken": {
+        "usd": 1488.58,
+        "updated_sast": "2026-12-21T12:31:35+02:00",
+        "age_seconds": 0.7
+      },
+      "deviation_pct": 0.07165,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 365.41,
+      "coinmarketcap": {
+        "usd": 365.41444950542694,
+        "updated_sast": "2026-12-21T12:30:05+02:00",
+        "age_seconds": 90.8
+      },
+      "kraken": {
+        "usd": 364.54,
+        "updated_sast": "2026-12-21T12:31:04+02:00",
+        "age_seconds": 31.3
+      },
+      "deviation_pct": 0.2393,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "12:00",
+    "week_start_sast": "2026-12-21",
+    "eligible": false,
+    "mode": "MANUAL_RECOVERY"
+  },
+  "image": {
+    "filename": "2026-12-21.png",
+    "sha256": "af537dc8ea3e908b8024373d1bd6b6472af0efd4805c20264d51b9564219cf72",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$45,127.71",
+    "ETH": "$1,489.65",
+    "XMR": "$365.41"
+  },
+  "caption": "Your 21 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nCompare your options without hopping between exchanges.\n\nNo login. No account. Just swap.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261221\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap",
+  "caption_format_version": 4,
+  "cta_text": "No login. No account. Just swap.",
+  "recovery_trigger": "AUTOMATIC_FRESH_RETRY"
+}
