@@ -1,0 +1,23 @@
+{
+  "status": "ACCEPTED",
+  "platform": "instagram",
+  "provider": "Buffer",
+  "post_name": "Daily Prices",
+  "campaign_key": "daily_rates",
+  "date_sast": "2026-12-21",
+  "buffer_post_id": "6b28fff6aad1801a04e922b5",
+  "channel_id": "6b154a4d5ead0a865d30f984",
+  "organization_id": "6b154a0d1b96fdd2e6ef9435",
+  "buffer_asset_id": "6b28fff42ac6ae0084610220",
+  "caption": "Your 21 December crypto market check 📊\n\n• Bitcoin: BTC is down 2.6% over 24h; 24h momentum is negative.\n\n• Ethereum: ETH is down 3.9% over 24h; underperforming BTC by 1.2 percentage points.\n\n• Monero: XMR is down 1.8% over 24h; outperforming BTC by 0.9 percentage points.\n\nFear & Greed: 14/100 — Extreme Fear.\n\nKeep your next swap simple.\nCompare offers without creating a CoinoSwap account.\n\nExplore CoinoSwap at coinoswap.com.\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #MarketUpdate",
+  "source_commit": "fc3ef2d0a4454efdeb275f3fd2ec4bfd799bbb01",
+  "source_image_sha256": "99b31788112037bdf816f4f93684ebeec23eb5b30a87e907de51013e1da31c7d",
+  "derivative_sha256": "af3955de532eb22e00f89213b673815b4b93e5a00b1533636e1ba3cb348fb278",
+  "reservation_tag": "coinoswap-instagram-buffer-daily-rates-2026-12-21",
+  "github_run_id": "50780870618",
+  "upstream_run_id": null,
+  "created_at_sast": "2026-12-21T12:31:17+02:00",
+  "mode": "INDEPENDENT_INSTAGRAM",
+  "source_audit_path": "docs/daily-rates/instagram-sources/2026-12-21/50780870618-1/2026-12-21.json",
+  "buffer_status": "sending"
+}
