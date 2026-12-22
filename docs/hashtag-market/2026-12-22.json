@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-22",
+  "categories": [
+    "Real World Assets (RWA)",
+    "Made in USA",
+    "NFT",
+    "Binance Launchpool",
+    "Privacy Coins",
+    "Privacy"
+  ],
+  "coins": [
+    {
+      "id": "ondo-finance",
+      "name": "Ondo",
+      "symbol": "ONDO"
+    },
+    {
+      "id": "fetch-ai",
+      "name": "Artificial Superintelligence Alliance",
+      "symbol": "FET"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "initia",
+      "name": "Initia",
+      "symbol": "INIT"
+    },
+    {
+      "id": "monad",
+      "name": "Monad",
+      "symbol": "MON"
+    },
+    {
+      "id": "injective-protocol",
+      "name": "Injective",
+      "symbol": "INJ"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "symbol": "SUI"
+    },
+    {
+      "id": "starknet",
+      "name": "Starknet",
+      "symbol": "STRK"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "the-open-network",
+      "name": "Gram (prev. Toncoin)",
+      "symbol": "GRAM"
+    },
+    {
+      "id": "pons",
+      "name": "Pons",
+      "symbol": "PONS"
+    }
+  ]
+}
