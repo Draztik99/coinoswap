@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "source": "https://trends.google.com/trending/rss",
+  "observed_on": "2026-12-24",
+  "markets": {
+    "US": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=US",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "GB": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=GB",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "CA": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=CA",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "AU": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=AU",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "ZA": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=ZA",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "IN": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=IN",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "NG": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=NG",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "KE": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=KE",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "DE": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=DE",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "FR": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=FR",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "BR": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=BR",
+      "crypto_related": [],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 0,
+        "rejected": 10,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    },
+    "SG": {
+      "status": "ok",
+      "feed": "https://trends.google.com/trending/rss?geo=SG",
+      "crypto_related": [
+        {
+          "query": "singapore police stolen crypto recovery",
+          "approx_searches": "1000+",
+          "published_at": "Wed, 23 Dec 2026 20:30:00 -0800",
+          "query_rank": 7,
+          "asset_matches": [],
+          "topic_tags": [
+            "Crypto",
+            "CryptoMarket"
+          ]
+        }
+      ],
+      "coverage": {
+        "feed_entries": 10,
+        "examined": 10,
+        "matched": 1,
+        "rejected": 9,
+        "duplicates": 0,
+        "scan_truncated": false,
+        "matches_truncated": false
+      }
+    }
+  },
+  "slot_sast": "10",
+  "collected_at_sast": "2026-12-24T11:00:36+02:00"
+}
