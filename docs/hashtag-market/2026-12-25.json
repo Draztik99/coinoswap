@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-25",
+  "categories": [
+    "Mobile Mining",
+    "Meme",
+    "Proof of Stake (PoS)",
+    "World Liberty Financial Portfolio",
+    "Privacy Coins",
+    "x402 Ecosystem"
+  ],
+  "coins": [
+    {
+      "id": "official-trump",
+      "name": "Official Trump",
+      "symbol": "TRUMP"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "monad",
+      "name": "Monad",
+      "symbol": "MON"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "ondo-finance",
+      "name": "Ondo",
+      "symbol": "ONDO"
+    },
+    {
+      "id": "ethena",
+      "name": "Ethena",
+      "symbol": "ENA"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH"
+    },
+    {
+      "id": "pi-network",
+      "name": "Pi Network",
+      "symbol": "PI"
+    },
+    {
+      "id": "antseed",
+      "name": "AntSeed",
+      "symbol": "ANTS"
+    },
+    {
+      "id": "kaspa",
+      "name": "Kaspa",
+      "symbol": "KAS"
+    },
+    {
+      "id": "algorand",
+      "name": "Algorand",
+      "symbol": "ALGO"
+    },
+    {
+      "id": "chainlink",
+      "name": "Chainlink",
+      "symbol": "LINK"
+    }
+  ]
+}
