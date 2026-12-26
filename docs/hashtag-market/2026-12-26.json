@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-26",
+  "categories": [
+    "Real World Assets (RWA)",
+    "Made in USA",
+    "Proof of Work (PoW)",
+    "Zero Knowledge (ZK)",
+    "Layer 1 (L1)",
+    "Smart Contract Platform"
+  ],
+  "coins": [
+    {
+      "id": "skyai",
+      "name": "SkyAI",
+      "symbol": "SKYAI"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "ondo-finance",
+      "name": "Ondo",
+      "symbol": "ONDO"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH"
+    },
+    {
+      "id": "movement",
+      "name": "Movement",
+      "symbol": "MOVE"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "ripple",
+      "name": "XRP",
+      "symbol": "XRP"
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "symbol": "SUI"
+    },
+    {
+      "id": "initia",
+      "name": "Initia",
+      "symbol": "INIT"
+    },
+    {
+      "id": "morpho",
+      "name": "Morpho",
+      "symbol": "MORPHO"
+    },
+    {
+      "id": "aave",
+      "name": "Aave",
+      "symbol": "AAVE"
+    },
+    {
+      "id": "lighter",
+      "name": "Lighter",
+      "symbol": "LIT"
+    }
+  ]
+}

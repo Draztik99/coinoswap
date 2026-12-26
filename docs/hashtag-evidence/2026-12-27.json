@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "observed_on": "2026-12-26",
+  "effective_from": "2026-12-27",
+  "records": [],
+  "owned_posts": [
+    {
+      "platform": "instagram",
+      "campaign": "daily-rates",
+      "url": "https://www.instagram.com/p/DgpW6CjGxCf/",
+      "published_on": "2026-12-07",
+      "tags": [
+        "coinoswap",
+        "crypto"
+      ],
+      "broad": false,
+      "age_hours": 22.9822,
+      "metric": "reach",
+      "exposure": 2,
+      "interaction_metric": "likes",
+      "interactions": 1,
+      "source": "https://github.com/Draztik99/coinoswap/blob/main/docs/social-analytics/snapshots/instagram-buffer/6b169d0388378321a59f8a2b/2026-12-08T163052.json"
+    },
+    {
+      "platform": "instagram",
+      "campaign": "why-swap",
+      "url": "https://www.instagram.com/p/DguJ6-tEbQT/",
+      "published_on": "2026-12-09",
+      "tags": [
+        "coinoswap",
+        "crypto",
+        "cryptoswap",
+        "gram"
+      ],
+      "broad": false,
+      "age_hours": 23.1992,
+      "metric": "reach",
+      "exposure": 2,
+      "interaction_metric": "likes",
+      "interactions": 1,
+      "source": "https://github.com/Draztik99/coinoswap/blob/main/docs/social-analytics/snapshots/instagram-buffer/6b1911afa4122246e0ed4692/2026-12-10T120115.json"
+    },
+    {
+      "platform": "linkedin",
+      "campaign": "why-swap",
+      "url": "https://www.linkedin.com/feed/update/urn:li:share:7536346689478062080",
+      "published_on": "2026-12-09",
+      "tags": [
+        "coinoswap",
+        "cryptoswap",
+        "gram"
+      ],
+      "broad": false,
+      "age_hours": 24.2939,
+      "metric": "reach",
+      "exposure": 1,
+      "interaction_metric": "reactions",
+      "interactions": 1,
+      "source": "https://github.com/Draztik99/coinoswap/blob/main/docs/social-analytics/snapshots/linkedin-buffer/6b1911b13df816a45e4dbc7e/2026-12-10T120116.json"
+    }
+  ]
+}
