@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-28",
+  "categories": [
+    "Derivatives",
+    "Yield Farming",
+    "AI Agents",
+    "SocialFi",
+    "Perpetuals",
+    "Decentralized Exchange (DEX)"
+  ],
+  "coins": [
+    {
+      "id": "magma-finance",
+      "name": "Magma Finance",
+      "symbol": "MAGMA"
+    },
+    {
+      "id": "official-trump",
+      "name": "Official Trump",
+      "symbol": "TRUMP"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "pepe",
+      "name": "Pepe",
+      "symbol": "PEPE"
+    },
+    {
+      "id": "antseed",
+      "name": "AntSeed",
+      "symbol": "ANTS"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "pump-fun",
+      "name": "Pump.fun",
+      "symbol": "PUMP"
+    },
+    {
+      "id": "near",
+      "name": "NEAR Protocol",
+      "symbol": "NEAR"
+    },
+    {
+      "id": "ripple",
+      "name": "XRP",
+      "symbol": "XRP"
+    },
+    {
+      "id": "layerzero",
+      "name": "LayerZero",
+      "symbol": "ZRO"
+    },
+    {
+      "id": "home",
+      "name": "HOME",
+      "symbol": "HOME"
+    },
+    {
+      "id": "ondo-finance",
+      "name": "Ondo",
+      "symbol": "ONDO"
+    },
+    {
+      "id": "raydium",
+      "name": "Raydium",
+      "symbol": "RAY"
+    }
+  ]
+}
