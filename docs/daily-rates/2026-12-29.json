@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-29",
+  "checked_at_sast": "2026-12-29T13:56:54+02:00",
+  "target_sast": "2026-12-29T14:00:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 48249.58,
+      "coinmarketcap": {
+        "usd": 48249.57575093067,
+        "updated_sast": "2026-12-29T13:56:05+02:00",
+        "age_seconds": 43.0
+      },
+      "kraken": {
+        "usd": 48267.7,
+        "updated_sast": "2026-12-29T13:56:46+02:00",
+        "age_seconds": 2.0
+      },
+      "deviation_pct": 0.03756,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1547.44,
+      "coinmarketcap": {
+        "usd": 1547.4400184496874,
+        "updated_sast": "2026-12-29T13:56:05+02:00",
+        "age_seconds": 43.0
+      },
+      "kraken": {
+        "usd": 1547.6,
+        "updated_sast": "2026-12-29T13:56:45+02:00",
+        "age_seconds": 3.2
+      },
+      "deviation_pct": 0.01034,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 389.41,
+      "coinmarketcap": {
+        "usd": 389.41140197586265,
+        "updated_sast": "2026-12-29T13:56:05+02:00",
+        "age_seconds": 43.0
+      },
+      "kraken": {
+        "usd": 388.87,
+        "updated_sast": "2026-12-29T13:56:46+02:00",
+        "age_seconds": 2.4
+      },
+      "deviation_pct": 0.13903,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "14:00",
+    "week_start_sast": "2026-12-28",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-29.png",
+    "sha256": "1d153472ee76e1c8f3a795be90419dac284c3af292ada38c84dbdab94546e141",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$48,249.58",
+    "ETH": "$1,547.44",
+    "XMR": "$389.41"
+  },
+  "caption": "Your 29 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nLess searching, more choice for your next swap.\n\nReady for your next swap?\nCompare providers, check the terms and choose your offer.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261229\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap",
+  "caption_format_version": 4,
+  "cta_text": "Ready for your next swap?\nCompare providers, check the terms and choose your offer."
+}
