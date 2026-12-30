@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-30",
+  "categories": [
+    "Real World Assets (RWA)",
+    "Made in USA",
+    "Bitcoin Sidechains",
+    "Data Availability",
+    "SideChain",
+    "Rollup"
+  ],
+  "coins": [
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "magma-finance",
+      "name": "Magma Finance",
+      "symbol": "MAGMA"
+    },
+    {
+      "id": "starknet",
+      "name": "Starknet",
+      "symbol": "STRK"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "redstone-oracles",
+      "name": "RedStone",
+      "symbol": "RED"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "near",
+      "name": "NEAR Protocol",
+      "symbol": "NEAR"
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "symbol": "SUI"
+    },
+    {
+      "id": "skyai",
+      "name": "SkyAI",
+      "symbol": "SKYAI"
+    },
+    {
+      "id": "lighter",
+      "name": "Lighter",
+      "symbol": "LIT"
+    },
+    {
+      "id": "pearl-2",
+      "name": "Pearl",
+      "symbol": "PEARL"
+    },
+    {
+      "id": "algorand",
+      "name": "Algorand",
+      "symbol": "ALGO"
+    },
+    {
+      "id": "canton-network",
+      "name": "Canton",
+      "symbol": "CC"
+    },
+    {
+      "id": "layerzero",
+      "name": "LayerZero",
+      "symbol": "ZRO"
+    }
+  ]
+}
