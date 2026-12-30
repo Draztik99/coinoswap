@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2026-12-30",
+  "checked_at_sast": "2026-12-30T14:26:54+02:00",
+  "target_sast": "2026-12-30T14:30:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 48686.02,
+      "coinmarketcap": {
+        "usd": 48686.022762810244,
+        "updated_sast": "2026-12-30T14:26:02+02:00",
+        "age_seconds": 45.8
+      },
+      "kraken": {
+        "usd": 48685.7,
+        "updated_sast": "2026-12-30T14:26:42+02:00",
+        "age_seconds": 4.9
+      },
+      "deviation_pct": 0.00066,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1576.82,
+      "coinmarketcap": {
+        "usd": 1576.815253763212,
+        "updated_sast": "2026-12-30T14:26:02+02:00",
+        "age_seconds": 45.8
+      },
+      "kraken": {
+        "usd": 1577.05,
+        "updated_sast": "2026-12-30T14:26:46+02:00",
+        "age_seconds": 1.6
+      },
+      "deviation_pct": 0.01489,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 402.62,
+      "coinmarketcap": {
+        "usd": 402.61862266489015,
+        "updated_sast": "2026-12-30T14:26:02+02:00",
+        "age_seconds": 45.8
+      },
+      "kraken": {
+        "usd": 402.57,
+        "updated_sast": "2026-12-30T14:26:18+02:00",
+        "age_seconds": 29.7
+      },
+      "deviation_pct": 0.01208,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "14:30",
+    "week_start_sast": "2026-12-28",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2026-12-30.png",
+    "sha256": "ff77b203c0058415392d998a4a8565630e2f0ee5742bee70efd6965571098391",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$48,686.02",
+    "ETH": "$1,576.82",
+    "XMR": "$402.62"
+  },
+  "caption": "Your 30 December crypto price check 📊\n$BTC, $ETH and $XMR.\n\nNo need to check exchanges one by one.\n\nWith CoinoSwap, compare multiple exchange providers, explore competitive offers and find the swap option that works for you.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20261230\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap #CryptoPrices",
+  "caption_format_version": 4,
+  "cta_text": "With CoinoSwap, compare multiple exchange providers, explore competitive offers and find the swap option that works for you."
+}
