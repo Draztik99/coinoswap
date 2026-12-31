@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2026-12-31",
+  "categories": [
+    "Cybersecurity",
+    "Launchpad",
+    "CoinList Launchpad",
+    "Privacy Blockchain",
+    "Oracle",
+    "Infrastructure"
+  ],
+  "coins": [
+    {
+      "id": "starknet",
+      "name": "Starknet",
+      "symbol": "STRK"
+    },
+    {
+      "id": "magma-finance",
+      "name": "Magma Finance",
+      "symbol": "MAGMA"
+    },
+    {
+      "id": "near",
+      "name": "NEAR Protocol",
+      "symbol": "NEAR"
+    },
+    {
+      "id": "zcash",
+      "name": "Zcash",
+      "symbol": "ZEC"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "pyth-network",
+      "name": "Pyth Network",
+      "symbol": "PYTH"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "hyperliquid",
+      "name": "Hyperliquid",
+      "symbol": "HYPE"
+    },
+    {
+      "id": "aero",
+      "name": "Aero",
+      "symbol": "AERO"
+    },
+    {
+      "id": "bitway",
+      "name": "Bitway",
+      "symbol": "BTW"
+    },
+    {
+      "id": "qanplatform",
+      "name": "QANplatform",
+      "symbol": "QANX"
+    },
+    {
+      "id": "canton-network",
+      "name": "Canton",
+      "symbol": "CC"
+    },
+    {
+      "id": "raydium",
+      "name": "Raydium",
+      "symbol": "RAY"
+    },
+    {
+      "id": "genlayer",
+      "name": "GenLayer",
+      "symbol": "GEN"
+    }
+  ]
+}
