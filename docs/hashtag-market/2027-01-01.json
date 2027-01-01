@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source": "https://api.coingecko.com/api/v3/search/trending",
+  "observed_on": "2027-01-01",
+  "categories": [
+    "Real World Assets (RWA)",
+    "Made in USA",
+    "Automated Market Maker (AMM)",
+    "Mobile Mining",
+    "Data Availability",
+    "Solana Meme"
+  ],
+  "coins": [
+    {
+      "id": "official-trump",
+      "name": "Official Trump",
+      "symbol": "TRUMP"
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC"
+    },
+    {
+      "id": "magma-finance",
+      "name": "Magma Finance",
+      "symbol": "MAGMA"
+    },
+    {
+      "id": "bittensor",
+      "name": "Bittensor",
+      "symbol": "TAO"
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "symbol": "SOL"
+    },
+    {
+      "id": "pearl-2",
+      "name": "Pearl",
+      "symbol": "PEARL"
+    },
+    {
+      "id": "near",
+      "name": "NEAR Protocol",
+      "symbol": "NEAR"
+    },
+    {
+      "id": "pi-network",
+      "name": "Pi Network",
+      "symbol": "PI"
+    },
+    {
+      "id": "monero",
+      "name": "Monero",
+      "symbol": "XMR"
+    },
+    {
+      "id": "venice-token",
+      "name": "Venice Token",
+      "symbol": "VVV"
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "symbol": "SUI"
+    },
+    {
+      "id": "fetch-ai",
+      "name": "Artificial Superintelligence Alliance",
+      "symbol": "FET"
+    },
+    {
+      "id": "algorand",
+      "name": "Algorand",
+      "symbol": "ALGO"
+    },
+    {
+      "id": "chainlink",
+      "name": "Chainlink",
+      "symbol": "LINK"
+    },
+    {
+      "id": "kaspa",
+      "name": "Kaspa",
+      "symbol": "KAS"
+    }
+  ]
+}
