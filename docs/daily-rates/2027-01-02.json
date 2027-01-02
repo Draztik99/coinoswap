@@ -1,0 +1,74 @@
+{
+  "status": "VALIDATED",
+  "approval_state": "NOT_PUBLISHED",
+  "date_sast": "2027-01-02",
+  "checked_at_sast": "2027-01-02T12:56:54+02:00",
+  "target_sast": "2027-01-02T13:00:00+02:00",
+  "coins": {
+    "BTC": {
+      "display_usd": 47111.13,
+      "coinmarketcap": {
+        "usd": 47111.12782021806,
+        "updated_sast": "2027-01-02T12:56:02+02:00",
+        "age_seconds": 45.7
+      },
+      "kraken": {
+        "usd": 47110.1,
+        "updated_sast": "2027-01-02T12:56:46+02:00",
+        "age_seconds": 1.1
+      },
+      "deviation_pct": 0.00218,
+      "threshold_pct": 1.0
+    },
+    "ETH": {
+      "display_usd": 1523.51,
+      "coinmarketcap": {
+        "usd": 1523.5052443352,
+        "updated_sast": "2027-01-02T12:56:02+02:00",
+        "age_seconds": 45.7
+      },
+      "kraken": {
+        "usd": 1523.33,
+        "updated_sast": "2027-01-02T12:56:43+02:00",
+        "age_seconds": 4.5
+      },
+      "deviation_pct": 0.0115,
+      "threshold_pct": 1.0
+    },
+    "XMR": {
+      "display_usd": 387.58,
+      "coinmarketcap": {
+        "usd": 387.58398968585016,
+        "updated_sast": "2027-01-02T12:56:02+02:00",
+        "age_seconds": 45.7
+      },
+      "kraken": {
+        "usd": 387.66,
+        "updated_sast": "2027-01-02T12:56:45+02:00",
+        "age_seconds": 2.7
+      },
+      "deviation_pct": 0.01961,
+      "threshold_pct": 2.0
+    }
+  },
+  "experiment": {
+    "slot_sast": "13:00",
+    "week_start_sast": "2026-12-28",
+    "eligible": true,
+    "mode": "RANDOMIZED"
+  },
+  "image": {
+    "filename": "2027-01-02.png",
+    "sha256": "9d07b0df4a9f898db2a9154fe35e98ccf700bc131b9ff39d68c0b32d8e24a380",
+    "width": 1920,
+    "height": 1080
+  },
+  "display_prices": {
+    "BTC": "$47,111.13",
+    "ETH": "$1,523.51",
+    "XMR": "$387.58"
+  },
+  "caption": "Your 2 January crypto price check 📊\n$BTC, $ETH and $XMR.\n\nSee your swap options together in one place.\n\nNo login. No account. Just swap.\n\n👉 https://www.coinoswap.com/?utm_source=facebook&utm_medium=social&utm_campaign=daily_rates&utm_content=daily_rates_20270102\n\n#CryptoMarket #Cryptocurrency #DigitalAssets #CryptoSwap",
+  "caption_format_version": 4,
+  "cta_text": "No login. No account. Just swap."
+}
